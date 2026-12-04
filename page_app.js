@@ -157,10 +157,14 @@ const gmesh = (fn, col) => { const gg = new THREE.PlaneGeometry((gx1 - gx0) / 10
 const groundEx = gmesh(O.GL, 0x5f7a43), groundPr = gmesh(O.PGL, 0x5f7a43);
 // ---- surroundings: fields and sky (illustrative) ----
 const land = new THREE.Group(); scene.add(land);
-{ const R = 420000, st = 4000, n = R * 2 / st + 1, pos = [], col = [], idx = [], c = new THREE.Color();
+{ // section-based ground (PGL) on and round the site mesh, fading to the survey surface further out
+  const SV = SPEC.ground.survey, boxD = (X, Y) => Math.hypot(Math.max(gx0 - X, 0, X - gx1), Math.max(gy0 - Y, 0, Y - gy1));
+  const landGL = (X, Y) => { const t = SV ? Math.min(Math.max((boxD(X, Y) - SV.fadeFrom) / SV.fadeOver, 0), 1) : 0, s = t * t * (3 - 2 * t);
+    return s ? O.PGL(X, Y) * (1 - s) + O.surveyGL(X, Y) * s : O.PGL(X, Y); };
+  const R = 420000, st = 4000, n = R * 2 / st + 1, pos = [], col = [], idx = [], c = new THREE.Color();
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const X = -R + i * st, Y = -R + j * st;
-    pos.push(X / 1000, (O.PGL(X, Y) - 15) / 1000, -Y / 1000); c.setHSL(0.24 + rnd() * 0.03, 0.26 + rnd() * 0.06, 0.30 + rnd() * 0.04); col.push(c.r, c.g, c.b); }
+    pos.push(X / 1000, (landGL(X, Y) - 15) / 1000, -Y / 1000); c.setHSL(0.24 + rnd() * 0.03, 0.26 + rnd() * 0.06, 0.30 + rnd() * 0.04); col.push(c.r, c.g, c.b); }
   for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const x0 = -R + i * st, y0 = -R + j * st;
     if (x0 >= gx0 && x0 + st <= gx1 && y0 >= gy0 && y0 + st <= gy1) continue; // the site mesh covers this
     const a = j * n + i; idx.push(a, a + 1, a + n, a + 1, a + n + 1, a + n); }

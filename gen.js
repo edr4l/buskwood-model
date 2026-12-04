@@ -20,6 +20,11 @@ function generate(S) {
   const PGL = (x, y) => { const g = GL(x, y); if (x >= 0) return g;
     const dx = Math.max(PR.x0 - x, 0, x - PR.x1), dy = Math.max(PR.y0 - y, 0, y - PR.y1), d = Math.hypot(dx, dy);
     if (d === 0) return PF.z; return g > PF.z ? Math.min(g, PF.z + d / PF.batter) : Math.max(g, PF.z - d / PF.batter); };
+  // survey ground (IDW over AIA topo spot levels), Z mm vs FFL A; used for the landscape beyond the site mesh
+  const surveyGL = (x, y) => { const SV = G.survey; if (!SV) return GL(x, y); let ws = 0, vs = 0;
+    for (const [sx, sy, aod] of SV.spots) { const d2 = (x - sx) ** 2 + (y - sy) ** 2 + SV.smooth ** 2;
+      const w = 1 / Math.pow(d2, SV.power / 2); ws += w; vs += w * aod; }
+    return (vs / ws - S.datum.FFL_A) * 1000; };
   const digGL = (x, y) => Math.min(GL(x, y), PGL(x, y)); // ground you dig from after levelling (fill is never a bearing stratum)
   const finishT = F.build.reduce((a, b) => a + b.t, 0);
   const joistTop = -finishT, joistBot = joistTop - F.joistDepth;
@@ -891,6 +896,6 @@ function generate(S) {
       row(lab, "Services", `${ph} cable 2.5 mm² T&E (power)`, "rings, radials, drops", L("ring") + L("radial"), "m", 10, E.src, "assumed");
       row(lab, "Services", `${ph} cable 1.5 mm² T&E lighting`, "incl. switch drops (+60%)", L("light") * 1.6, "m", 10, E.src, "assumed");
       if (L("cooker")) row(lab, "Services", `${ph} cable 6 mm² T&E (hob)`, "", L("cooker"), "m", 10, E.src, "assumed"); }); }
-  return { rooms: O_rooms, PGL, pCut, pFill, cut, stripSteps, bCut, bFill, wCut, bCells, members: M, takeoff: T, levels: { finishT, joistTop, joistBot, beamSoffit, pierTop, voidZ }, GL, digCells, digArea, digVol, pierList };
+  return { rooms: O_rooms, PGL, surveyGL, pCut, pFill, cut, stripSteps, bCut, bFill, wCut, bCells, members: M, takeoff: T, levels: { finishT, joistTop, joistBot, beamSoffit, pierTop, voidZ }, GL, digCells, digArea, digVol, pierList };
 }
 if (typeof module !== "undefined") module.exports = generate;

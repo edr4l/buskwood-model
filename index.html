@@ -49,7 +49,8 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .warn{border-left:4px solid var(--brick);padding:8px 12px;background:var(--panel);margin:10px 0;font-size:15px}
 button{font:inherit;min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 button:focus-visible,input:focus-visible{outline:2px solid var(--brick);outline-offset:2px}
-@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.fig{height:62vh;min-height:320px}.walkhelp{bottom:auto;top:64px;left:12px;right:12px;transform:none;text-align:center}}
+.side{position:sticky;top:16px;align-self:start}
+@media(max-width:900px){.side{position:static}.wrap{grid-template-columns:minmax(0,1fr)}.fig{height:62vh;min-height:320px}.walkhelp{bottom:auto;top:64px;left:12px;right:12px;transform:none;text-align:center}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
@@ -63,6 +64,20 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brick);outline-
     <div class="figcol">
     <div class="fig" id="fig"><div class="hint">Drag to orbit · scroll to zoom · right-drag to pan · click a member</div></div>
       <div id="info">Click any member to see its size, length, level and where the number came from.</div>
+      <div style="margin-top:24px">
+        <h2>Quantity takeoff — Phase A floor, foundations and deck</h2>
+        <div class="warn" id="warn"></div>
+        <div class="scroll"><table class="stack" id="takeoff"></table></div>
+      </div>
+      <div style="margin-top:24px">
+        <h2>Phase A pad and pier levels</h2>
+        <p class="sub">Existing ground is interpolated from the two GA801 sections, before any cut and fill, so it needs checking against a levels survey at each pad before digging. Formation is 1.0 m below ground (GI report minimum). Beam soffit is −392 mm (FFL − 42 build-up − 350 beam).</p>
+        <div class="scroll" style="margin-top:12px"><table class="stack" id="levels"></table></div>
+        <h2 style="margin-top:28px">Phase B strip, stepped to follow the ground</h2>
+        <p class="sub">Formation is rounded down to 225 mm steps. Ground rises steeply west of Phase B, so the west strip sits deepest below today's ground and the area outside the west wall needs cutting back (gap G-25).</p>
+        <div class="scroll" style="margin-top:12px"><table class="stack" id="strips"></table></div>
+        <details style="margin-top:24px"><summary>Source codes</summary><p class="sub">JV/JC = Jengo drawings/calcs (Andy) · FA = Folia (Matt) · IC = Idealcombi · BA = Broadaxe quote (proposal, not design) · MAR = you · ASM = assumed by Claude, needs confirming · H+H = drainage strategy.</p></details>
+      </div>
     </div>
     <aside class="side">
       <h3>Shearing layers</h3>
@@ -92,20 +107,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brick);outline-
     </aside>
   </div>
 </section>
-<section class="band" style="padding-top:0">
-  <h2>Quantity takeoff — Phase A floor, foundations and deck</h2>
-  <div class="warn" id="warn"></div>
-  <div class="scroll"><table class="stack" id="takeoff"></table></div>
-</section>
-<section class="band" style="padding-top:0">
-  <h2>Phase A pad and pier levels</h2>
-  <p class="sub">Existing ground is interpolated from the two GA801 sections, before any cut and fill, so it needs checking against a levels survey at each pad before digging. Formation is 1.0 m below ground (GI report minimum). Beam soffit is −392 mm (FFL − 42 build-up − 350 beam).</p>
-  <div class="scroll" style="margin-top:12px"><table class="stack" id="levels"></table></div>
-  <h2 style="margin-top:28px">Phase B strip, stepped to follow the ground</h2>
-  <p class="sub">Formation is rounded down to 225 mm steps. Ground rises steeply west of Phase B, so the west strip sits deepest below today's ground and the area outside the west wall needs cutting back (gap G-25).</p>
-  <div class="scroll" style="margin-top:12px"><table class="stack" id="strips"></table></div>
-  <details style="margin-top:24px"><summary>Source codes</summary><p class="sub">JV/JC = Jengo drawings/calcs (Andy) · FA = Folia (Matt) · IC = Idealcombi · BA = Broadaxe quote (proposal, not design) · MAR = you · ASM = assumed by Claude, needs confirming · H+H = drainage strategy.</p></details>
-</section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
@@ -128,6 +129,14 @@ const SPEC = {
     sec7_alongX: [[-12750,-1950],[-7550,-709],[71,455],[7038,455],[9314,695],[11798,956],[14800,956],[16500,956]], // at Y≈1500
     sec6_alongY: [[-1500,744],[14,744],[2290,829],[3970,917],[4184,914],[9840,1274]],    // at X≈10900
     sec6_refY: 1500,
+    survey: { // landscape beyond the site mesh: spot levels from the AIA plan's topo base (DGA, Feb 2025, from TOPO-J517-01), positions taken from the PDF vectors
+      // plan -> model: house outline at 27.8 deg on the sheet; X = u - 33913, Y = v + 65887 (mm, u/v along the house axes). Fits FA roof outlines to ~0.3 m.
+      spots: [[39691,22730,143.02],[48379,18068,143.2],[14448,35517,145.25],[31519,24124,143.66],[25431,23615,144.28],[-12580,43077,148.76],[1867,33914,146.75],[42956,9460,143.99],[50644,4598,143.73],[13768,22255,145.73],[32690,10905,144.73],[-25397,39363,150.39],[54545,-3987,144.63],[-9353,29372,148.75],[2689,19941,147.04],[46000,-3565,144.8],[25607,9533,145.43],[-34031,36612,151.62],[52964,-11208,145.33],[34310,-2100,145.69],[-21723,26897,150.58],[-8416,15382,148.67],[14922,1005,147.7],[21577,-3030,147.73],[46917,-16568,145.46],[56780,-21979,145.35],[-31899,23800,151.83],[-39158,26134,153.5],[36066,-13484,146.51],[-18290,15098,150.23],[24343,-10074,148.05],[17730,-7167,148.15],[-9258,6067,149.63],[3904,-1911,148.13],[24615,-13817,148.15],[8150,-6873,148.26],[47326,-27538,146.25],[1925,-5055,148.48],[-15493,4454,150.26],[17642,-13361,148.45],[14860,-13618,148.56],[25365,-19510,148.36],[27705,-20792,148.25],[11349,-13025,148.62],[6055,-10248,148.56],[-2295,-5898,149.32],[-11486,-717,149.9],[-10109,151,149.78],[55544,-28817,145.67],[37556,-26680,147.3],[58734,-38798,146.86],[1162,-9798,148.92],[6588,-12769,148.7],[6373,-13158,148.69],[3322,-12200,148.89],[-21740,975,151.18],[25254,-24233,148.42],[25827,-25133,148.32],[-13534,-4165,150.39],[16759,-26636,148.56],[-736,-18345,149.408],[31148,-33495,148.4],[4061,-19305,149.46],[5452,-20316,149.98],[20553,-26732,148.51],[-31198,-2022,153.29],[48715,-40527,147.01],[22640,-26784,148.53],[-2683,-13940,149.37],[-12690,-8157,150.52],[24803,-26321,148.3],[2879,-14819,149.02],[4522,-16432,148.93],[4099,-16755,149.12],[-219,-13052,149.16],[57420,-41599,146.91],[-6189,-9335,149.47],[-9571,-7733,149.71],[-3329,-10436,149.3],[23464,-31076,148.44],[14030,-26566,149.01],[60154,-51028,147.5],[15506,-27924,148.63],[38158,-40206,148.02],[4621,-22763,149.98],[-18304,-11179,151.29],[-426,-20715,149.61],[-6874,-19857,151.96],[49197,-49089,147.66],[9259,-29071,149.69],[1382,-26191,150.14],[2714,-29076,150.3],[-1911,-27943,150.57],[23634,-37852,149.22],[39609,-50544,148.71],[-1987,-34235,151.23],[16744,-49649,150.76],[12794,-46203,150.813],[-10760,-37857,153.79],[-22947,-31197,154.87],[35144,-52659,149.83],[25744,-47957,149.76],[8401,-39076,150.85],[-25769,-21218,153.55],[33360,-44114,148.98],[13773,-36840,150.65],[-14447,-24824,152.66],[5348,-26349,150.03],[13182,-28148,149.12],[9486,-26453,149.61],[14028,-50988,150.88],[14796,-51584,150.85],[22970,-56995,150.75],[-7600,-49028,154.53],[-17893,-49071,156.35],[-2907,-65626,155.63],[11202,-55859,153.1],[28161,-61564,150.57],[8127,-46714,150.98],[-13746,-63735,157.68],[-10878,-3350,149.95],[-15093,-1142,150.48],[2813,-10233,148.68],[-29115,11741,152.18]], // [X, Y, AOD m]
+      power: 2,           // IDW exponent
+      smooth: 6000,       // mm added to IDW distance; removes spikes at each spot (6 m: steepest modelled slope ~1 in 5)
+      fadeFrom: 4000,     // mm beyond the site ground mesh edge where the survey starts taking over from the section-based ground
+      fadeOver: 20000,    // mm over which it blends from section ground to survey
+      src: "DGA AIA plan Feb 2025 (1:200 @ A1) text layer + building outline", status: "ASM: label positions approx +-0.3 m; DWG not read (G-08)" },
     src: "FA GA801 S6 & S7 ground lines/fills vs FFL datum (Phase B west from S7 fill); existing land, no cut & fill",
     status: "ASM", gap: "G-08"
   },
@@ -485,6 +494,11 @@ function generate(S) {
   const PGL = (x, y) => { const g = GL(x, y); if (x >= 0) return g;
     const dx = Math.max(PR.x0 - x, 0, x - PR.x1), dy = Math.max(PR.y0 - y, 0, y - PR.y1), d = Math.hypot(dx, dy);
     if (d === 0) return PF.z; return g > PF.z ? Math.min(g, PF.z + d / PF.batter) : Math.max(g, PF.z - d / PF.batter); };
+  // survey ground (IDW over AIA topo spot levels), Z mm vs FFL A; used for the landscape beyond the site mesh
+  const surveyGL = (x, y) => { const SV = G.survey; if (!SV) return GL(x, y); let ws = 0, vs = 0;
+    for (const [sx, sy, aod] of SV.spots) { const d2 = (x - sx) ** 2 + (y - sy) ** 2 + SV.smooth ** 2;
+      const w = 1 / Math.pow(d2, SV.power / 2); ws += w; vs += w * aod; }
+    return (vs / ws - S.datum.FFL_A) * 1000; };
   const digGL = (x, y) => Math.min(GL(x, y), PGL(x, y)); // ground you dig from after levelling (fill is never a bearing stratum)
   const finishT = F.build.reduce((a, b) => a + b.t, 0);
   const joistTop = -finishT, joistBot = joistTop - F.joistDepth;
@@ -1356,7 +1370,7 @@ function generate(S) {
       row(lab, "Services", `${ph} cable 2.5 mm² T&E (power)`, "rings, radials, drops", L("ring") + L("radial"), "m", 10, E.src, "assumed");
       row(lab, "Services", `${ph} cable 1.5 mm² T&E lighting`, "incl. switch drops (+60%)", L("light") * 1.6, "m", 10, E.src, "assumed");
       if (L("cooker")) row(lab, "Services", `${ph} cable 6 mm² T&E (hob)`, "", L("cooker"), "m", 10, E.src, "assumed"); }); }
-  return { rooms: O_rooms, PGL, pCut, pFill, cut, stripSteps, bCut, bFill, wCut, bCells, members: M, takeoff: T, levels: { finishT, joistTop, joistBot, beamSoffit, pierTop, voidZ }, GL, digCells, digArea, digVol, pierList };
+  return { rooms: O_rooms, PGL, surveyGL, pCut, pFill, cut, stripSteps, bCut, bFill, wCut, bCells, members: M, takeoff: T, levels: { finishT, joistTop, joistBot, beamSoffit, pierTop, voidZ }, GL, digCells, digArea, digVol, pierList };
 }
 
 {
@@ -1518,10 +1532,14 @@ const gmesh = (fn, col) => { const gg = new THREE.PlaneGeometry((gx1 - gx0) / 10
 const groundEx = gmesh(O.GL, 0x5f7a43), groundPr = gmesh(O.PGL, 0x5f7a43);
 // ---- surroundings: fields and sky (illustrative) ----
 const land = new THREE.Group(); scene.add(land);
-{ const R = 420000, st = 4000, n = R * 2 / st + 1, pos = [], col = [], idx = [], c = new THREE.Color();
+{ // section-based ground (PGL) on and round the site mesh, fading to the survey surface further out
+  const SV = SPEC.ground.survey, boxD = (X, Y) => Math.hypot(Math.max(gx0 - X, 0, X - gx1), Math.max(gy0 - Y, 0, Y - gy1));
+  const landGL = (X, Y) => { const t = SV ? Math.min(Math.max((boxD(X, Y) - SV.fadeFrom) / SV.fadeOver, 0), 1) : 0, s = t * t * (3 - 2 * t);
+    return s ? O.PGL(X, Y) * (1 - s) + O.surveyGL(X, Y) * s : O.PGL(X, Y); };
+  const R = 420000, st = 4000, n = R * 2 / st + 1, pos = [], col = [], idx = [], c = new THREE.Color();
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const X = -R + i * st, Y = -R + j * st;
-    pos.push(X / 1000, (O.PGL(X, Y) - 15) / 1000, -Y / 1000); c.setHSL(0.24 + rnd() * 0.03, 0.26 + rnd() * 0.06, 0.30 + rnd() * 0.04); col.push(c.r, c.g, c.b); }
+    pos.push(X / 1000, (landGL(X, Y) - 15) / 1000, -Y / 1000); c.setHSL(0.24 + rnd() * 0.03, 0.26 + rnd() * 0.06, 0.30 + rnd() * 0.04); col.push(c.r, c.g, c.b); }
   for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const x0 = -R + i * st, y0 = -R + j * st;
     if (x0 >= gx0 && x0 + st <= gx1 && y0 >= gy0 && y0 + st <= gy1) continue; // the site mesh covers this
     const a = j * n + i; idx.push(a, a + 1, a + n, a + 1, a + n + 1, a + n); }
