@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Buskwood Phase A model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: site engineer's working sheet — exact, quiet, every number traceable
+   IDEA: a builder's set-out drawing you can pick up and turn
+   PICTURE: the 3D frame on its ground, layer by layer
+   COLOUR+TYPE: stone ground, black ink, brick for warnings; Schibsted Grotesk
+   LAYOUT: model first, controls beside, then takeoff and pad levels tables */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#141210,#ece8e2);--mute:light-dark(#615b53,#a59d92);--line:light-dark(#cfcac2,#3a3530);--brick:#c8371e;--ok:light-dark(#2f6b3a,#7fbf8a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+h2{font-size:24px;margin:0 0 10px}
+.sub{color:var(--mute);margin:0;max-width:75ch}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.fig{position:relative;height:min(calc(100vh - 190px),640px);min-height:360px;background:var(--panel);border:1px solid var(--line)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.walkbtn{position:absolute;right:12px;top:12px;z-index:3;font:inherit;font-weight:600;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg,#fff);color:inherit;cursor:pointer}
+.jump{position:absolute;left:12px;top:12px;z-index:3;font:inherit;font-size:14px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg,#fff);color:inherit;max-width:46%}
+.walkhelp{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:12px;font-size:13px;background:rgba(0,0,0,.55);color:#fff;padding:6px 12px;border-radius:6px;pointer-events:none}
+.joy{display:none;position:absolute;left:24px;bottom:24px;width:110px;height:110px;border-radius:50%;background:rgba(0,0,0,.18);border:2px solid rgba(255,255,255,.6);touch-action:none;z-index:3}
+.joy div{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.85)}
+.fig.walking .walkhelp,.fig.walking .joy{display:block}.fig.walking .hint{display:none}.fig.walking canvas{touch-action:none;cursor:grab}
+.hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--mute);pointer-events:none}
+.side{background:var(--panel);border:1px solid var(--line);padding:14px}
+.side h3{font-size:16px;margin:12px 0 6px}.side h3:first-child{margin-top:0}
+label.t{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;min-height:36px;cursor:pointer}
+label.t input{width:20px;height:20px;flex:none;accent-color:var(--brick)}
+label.t > span{flex:1;min-width:0}
+.sw{width:14px;height:14px;border-radius:2px;flex:none}
+.t small{color:var(--mute);font-size:12.5px;flex-basis:100%;padding-left:30px;margin-top:-4px;margin-bottom:4px}
+input[type=range]{width:100%;accent-color:var(--brick);height:36px}
+.figcol{min-width:0}
+#info{font-size:14px;background:var(--panel);border:1px solid var(--line);border-top:none;padding:10px 14px;min-height:72px}
+#info b{display:block;font-size:15px}
+.tag{display:inline-block;font-size:13px;padding:1px 7px;border-radius:3px;border:1px solid var(--line)}
+.tag.assumed{border-color:var(--brick);color:var(--brick)}.tag.later{color:var(--mute)}.tag.drawn{color:var(--ok);border-color:var(--ok)}
+table{border-collapse:collapse;width:100%;background:var(--panel);font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;background:light-dark(#f3f1ed,#1c1a17)}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.kpis{display:flex;flex-wrap:wrap;gap:10px 28px;margin:14px 0 0}
+.kpis div{font-size:14px;color:var(--mute)}.kpis b{display:block;font-size:22px;color:var(--ink)}
+.warn{border-left:4px solid var(--brick);padding:8px 12px;background:var(--panel);margin:10px 0;font-size:15px}
+button{font:inherit;min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--brick);outline-offset:2px}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.fig{height:62vh;min-height:320px}.walkhelp{bottom:auto;top:64px;left:12px;right:12px;transform:none;text-align:center}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+<section class="band">
+  <h1>Buskwood — foundations, floors and roof structure, member by member</h1>
+  <p class="sub">v2 of the parametric model: Phase A floor and foundations, plus Phase B foundations, substructure, deferred slab and first-floor joists. Geometry comes from Jengo's 1:50 vector drawings and is checked against the calcs. Ground is the existing profile from Folia GA801. Roof structure for both phases is from Andy's sheets 1003, 1005 and 1006. Walls are massing only until the wall decision.</p>
+  <div class="kpis" id="kpis"></div>
+</section>
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <div class="figcol">
+    <div class="fig" id="fig"><div class="hint">Drag to orbit · scroll to zoom · right-drag to pan · click a member</div></div>
+      <div id="info">Click any member to see its size, length, level and where the number came from.</div>
+    </div>
+    <aside class="side">
+      <h3>Shearing layers</h3>
+      <div id="layers"></div>
+      <h3>Explode layers</h3>
+      <input type="range" id="explode" min="0" max="3000" value="0" aria-label="Explode layers">
+      <h3>Show</h3>
+      <label class="t">Build stage <select id="stage" style="font:inherit;margin-left:6px"><option value="s1">Stage 1: Phase A + all footings</option><option value="all" selected>Whole house (A + B)</option><option value="custom">Custom (use ticks)</option></select></label>
+      <label class="t"><input type="checkbox" data-ph="A" checked>Phase A</label>
+      <label class="t"><input type="checkbox" id="phB" checked><b>Phase B</b> <small>on / off</small></label>
+      <label class="t" style="padding-left:28px"><input type="checkbox" data-ph="Bf" checked>B foundations <small>cast with A, Stage 1</small></label>
+      <label class="t" style="padding-left:28px"><input type="checkbox" data-ph="B" checked>B slab, walls, floor &amp; roof <small>later</small></label>
+      <label class="t">Ground <select id="gnd" style="font:inherit;margin-left:6px"><option value="pr" selected>proposed (levelled)</option><option value="ex">existing</option><option value="off">off</option></select></label>
+      <label class="t"><input type="checkbox" id="ffoff">Take Phase B first floor off <small>cuts Phase B just under the ground-floor ceiling, to look down into the ground floor</small></label>
+      <label class="t"><input type="checkbox" id="roofoff">Take the roof off <small>rafters, ridge, roof build-up and vault ceilings hidden, to look in from above</small></label>
+      <label class="t"><input type="checkbox" id="mvhr" checked>MVHR ducts &amp; vents <small>indicative, blue supply / orange extract</small></label>
+      <label class="t"><input type="checkbox" id="el" checked>Electrics <small>provisional: consumer unit, sockets, lights, circuits</small></label>
+      <label class="t"><input type="checkbox" id="plb" checked>Hot &amp; cold water <small>provisional, red hot / blue cold, in wall service zones</small></label>
+      <label class="t"><input type="checkbox" id="ufh" checked>Underfloor heating, Phase B <small>provisional, heat source TBC</small></label>
+      <label class="t"><input type="checkbox" id="pvrain" checked>PV panels, gutters &amp; downpipes</label>
+      <label class="t"><input type="checkbox" id="skirt" checked><span id="skirtLbl">Stone skirt round A platform </span><small>option, G-45</small></label>
+      <label class="t"><input type="checkbox" id="intw" checked>Internal walls, stair &amp; FF deck <small>GA100/101</small></label>
+      <label class="t"><input type="checkbox" id="rooms" checked>Room names</label>
+      <label class="t"><input type="checkbox" id="ctx">Walls &amp; roof massing</label>
+      <label class="t"><input type="checkbox" id="asm">Highlight assumed items</label>
+      <button id="reset">Reset view</button>
+    </aside>
+  </div>
+</section>
+<section class="band" style="padding-top:0">
+  <h2>Quantity takeoff — Phase A floor, foundations and deck</h2>
+  <div class="warn" id="warn"></div>
+  <div class="scroll"><table class="stack" id="takeoff"></table></div>
+</section>
+<section class="band" style="padding-top:0">
+  <h2>Phase A pad and pier levels</h2>
+  <p class="sub">Existing ground is interpolated from the two GA801 sections, before any cut and fill, so it needs checking against a levels survey at each pad before digging. Formation is 1.0 m below ground (GI report minimum). Beam soffit is −392 mm (FFL − 42 build-up − 350 beam).</p>
+  <div class="scroll" style="margin-top:12px"><table class="stack" id="levels"></table></div>
+  <h2 style="margin-top:28px">Phase B strip, stepped to follow the ground</h2>
+  <p class="sub">Formation is rounded down to 225 mm steps. Ground rises steeply west of Phase B, so the west strip sits deepest below today's ground and the area outside the west wall needs cutting back (gap G-25).</p>
+  <div class="scroll" style="margin-top:12px"><table class="stack" id="strips"></table></div>
+  <details style="margin-top:24px"><summary>Source codes</summary><p class="sub">JV/JC = Jengo drawings/calcs (Andy) · FA = Folia (Matt) · IC = Idealcombi · BA = Broadaxe quote (proposal, not design) · MAR = you · ASM = assumed by Claude, needs confirming · H+H = drainage strategy.</p></details>
+</section>

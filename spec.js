@@ -1,0 +1,354 @@
+// Buskwood Farm — Phase A parametric spec (single source of truth)
+// Units: mm. Origin: X east from inside face of west wall line (Jengo unrotated y=771),
+// Y north from south external frame face, Z up from Phase A FFL 148.510 (Z=0).
+// src codes: JV = Jengo vector geometry (J1340-JSD-1000/1001, scaled 1:50), JC = Jengo calcs CA-2000 p.n,
+// FA = Folia drawing, IC = Idealcombi quote 562436-1, MAR = Mar stated, ASM = assumed (needs confirming), GAP = see gap register id
+const SPEC = {
+  rev: "v1 · floor + foundations pilot · 29 Nov 2026",
+  datum: { FFL_A: 148.510, FFL_B: 148.954, src: "FA GA800/GA801" },
+
+  frame: { // external timber-frame line
+    lengthX: 13547, widthY: 9328, wall: 320, y0: -50, westOwnWallFromY: 6655, decision: "MAR 1 Dec: double-stud walls, Warmcel fill 320 for now (TBC); outer face kept on the 29 Nov line (footprint as before), inner face 30 in from the 350 version",
+    src: "JV 1001 wall lines (688.9/706.0/1197.8/1214.9/1519.2/1536.2pt)"
+  },
+
+  // Existing ground below FFL (mm, positive = below). From GA801 vectors, 1:100.
+  ground: {
+    sec7_alongX: [[-12750,-1950],[-7550,-709],[71,455],[7038,455],[9314,695],[11798,956],[14800,956],[16500,956]], // at Y≈1500
+    sec6_alongY: [[-1500,744],[14,744],[2290,829],[3970,917],[4184,914],[9840,1274]],    // at X≈10900
+    sec6_refY: 1500,
+    src: "FA GA801 S6 & S7 ground lines/fills vs FFL datum (Phase B west from S7 fill); existing land, no cut & fill",
+    status: "ASM", gap: "G-08"
+  },
+
+  substructure: {
+    formationBelowGL: 1000, src: "GI report SP Associates (1.0m min, 140kPa); Jengo calcs assume 450 cover = 900", gap: "G-06",
+    pad1200: { b: 1200, h: 450, mix: "GEN1 mass", src: "JC p24 Annex 2030 / JV 1000" },
+    pad600:  { b: 600,  h: 450, mix: "GEN1 mass", src: "JC p24 Annex 2031 / JV 1000" },
+    minVoid: 150, src_void: "ASM: Building Regs C2 ventilated void min 150 below timber",
+    dpc: 10,
+    brickPerM3: 580, brickSrc: "ASM 215x102.5x65 + 10mm joints",
+    stripB: { b: 750, h: 450, src: "JC p23 Annex 2029 / JV 1000 (Phase B, cast with Phase A)",
+      // centreline rectangle + north extension, mm in this frame
+      rect: [[-7072,-4980],[-20,6637]], ext: [[-20,7015],[-20,9852]] }
+  },
+
+  // Brick piers under ground beams (centre X, centre Y, sizeX, sizeY)
+  piers: {
+    rows: {
+      south: { y: 126,  xs: [3502,6734,8843,11132,13373], size:[[440,350],[440,350],[440,350],[440,350],[350,350]] },
+      mid:   { y: 5251, xs: [3492,6735,9966,13373],       size:[[440,215],[440,215],[440,215],[350,440]] },
+      north: { y: 9151, xs: [3502,6734,8843,11132,13373], size:[[440,350],[440,350],[440,350],[440,350],[350,350]] },
+      wc:    { y: 3599, xs: [3491],                       size:[[440,215]] }
+    },
+    src: "JV 1000 pier/pad rectangles; spans match JC p20 (3.4/3.2/2.1/2.3/2.2)"
+  },
+
+  // Canopy/deck posts 150x150 on 215 brick piers on 600 pads (unless on 1200 pad / strip)
+  posts: {
+    section: [150,150], grade: "C18 (Folia: Douglas fir, OSMO TBC)", topZ: 2400,
+    list: [
+      [556,-1147,"pad600"],[4555,-1147,"pad600"],[8956,-1147,"pad600"],[12955,-1147,"pad600"],[15990,-1147,"pad600"],
+      [15990,2454,"pad600"],[15990,5950,"pad600"],[15990,9551,"pad600"],
+      [156,9551,"strip"],[4555,9551,"pad600"],[8957,9551,"pad1200"],[12956,9551,"pad1200"]
+    ],
+    src: "JV 1000/1001 (P markers, 215 piers, 600 pads)", topSrc: "ASM ≈ eaves, FA GA800 scaled"
+  },
+
+  floor: {
+    build: [ // top down from FFL - FA DD100
+      { name: "Solid ash boards (finish zone 20)", t: 20, src: "MAR stated (ash); FA DD100 20 finish zone TBC", status:"MAR" },
+      { name: "38x50 battens - service zone", t: 38, src: "FA DD100", status:"drawn" },
+      { name: "12 Propassiv board, taped (airtight deck)", t: 12, src: "FA DD100", status:"drawn" }
+    ],
+    joistDepth: 300, joistDepthSrc: "MAR 1 Dec: 300 I-joists filled with Warmcel (JC JoistMaster checked 300x47, cut 4.95 m; JV 1001 / Annex 2022 drew 350x47)", gap: "G-03",
+    joistB: 47,
+    southBay: { spacing: 400, xs: [97,497,897,1297,1697,2097,2497,2897,3297,3697,4097,4497,4897,5297,5697,6155,6555,6955,7355,7755,8155,8611,9011,9411,9811,10211,10611,11011,11411,11811,12211,12611,13010], src:"JV 1001 (33 No.) / JC p19" },
+    northBay: { spacing: 600, xs: [354,954,1553,2154,2211,2753,3354,3953,4554,5153,5755,6354,6411,7011,7611,8211,8811,8868,9467,10068,10667,11268,11867,12469,13068], src:"JV 1001 (22 + 3 doubled under stabilising walls)" },
+    noggins: { rule: "1 row at mid-span ≤4.5m; 2 rows at third points >4.5m", src: "Jengo note 27" },
+    insulation: { name: "Warmcel fully filled between joists", density: 45, src: "FA DD100 fully filled with Warmcel (density ASM)", gap: "G-06" },
+    underside: { name: "12 cement-bonded particleboard (Viroc / Cembrit) under joists, non-combustible, + Solitex Plus above", t: 12, src: "MAR 30 Nov: non-combustible underside for fire safety (replaces FA DD100 unlabelled 13 board); product ASM", gap: "G-45" },
+    plinth: { // MAR 30 Nov / 4 Dec: skirt round the Phase A platform, Herefordshire STONE (Mar 4 Dec: back to stone, works better / ties in with Phase B), 175 in from the deck edge; ground to underside of deck joists/floor; replaces the Tricoya fascia (fire risk)
+      material: "stone", // "stone" | "earth blocks" (alternative kept below: earthSrc, block, baseAboveGL)
+      stoneSrc: "MAR 4 Dec: Herefordshire rubble stone, 300 thick, NHL lime mortar, from footing to underside of the deck joists/floor; DPC 150 above ground",
+      baseAboveGL: 200, earthSrc: "MAR 2 Dec: Mar-made stabilised compressed/rammed earth blocks (site soil + sharp sand, ~7% cement or NHL), about 290x140x90, two blocks wide, earth-lime mortar, built after the house on a stone base course 200 above ground with DPC; mix to be tested", block: { l: 290, w: 140, h: 90, joint: 10 },
+      t: 300, footing: { b: 450, d: 200, topBelowGL: 100 },
+      runs: [ // centre line of the 300 wall; set 175 in from the deck edge (MAR 2 Dec: 6-8 in under the deck for shelter). top: "joists" = under the deck joists (FFL-170), "floor" = under the ring beam (FFL-420)
+        { side: "S, under deck", ax: "X", at: -872, from: 0, to: 15865, top: "joists" },
+        { side: "E, under deck", ax: "Y", at: 15715, from: -1022, to: 9426, top: "joists" },
+        { side: "N, under deck (NE)", ax: "X", at: 9276, from: 13547, to: 15865, top: "joists" },
+        { side: "N house wall", ax: "X", at: 9178, from: 270, to: 13547, top: "floor" } ],
+      vents: { n: 10, w: 215, h: 140, net: 6500, src: "Approved Doc C 1.12: ≥1500 mm²/m of wall or ≥500 mm²/m² of floor, whichever greater → ≈63,500 mm²; 10 No. 215x140 SS louvre + 3 mm mesh ASM" },
+      hatch: { side: "N house wall", x0: 11700, x1: 12400, h: 650, src: "MAR 30 Nov: locked access door for Mar; steel, size/position ASM" },
+      src: "MAR 30 Nov / 4 Dec: stone skirt from ground to underside of the deck/floor, set 175 in from the deck edge, replaces Tricoya fascia (fire safety, G-45)",
+      footSrc: "450x200 GEN1 shallow footing, top 100 below ground; non-loadbearing skirt ASM (Andy to confirm)", gap: "G-45" },
+    hangerPerJoistEnd: 1
+  },
+
+  groundBeams: [ // FA DD100: the 2 plies are separate ring beams under each stud leaf, 120 apart, Warmcel between
+    { id:"GB1-S out", name:"350x90 GL28 ring beam (outer ply)", b:90, d:350, axis:"X", from:0, to:13547, at:-5, src:"JC Annex 2023 / JV 1001 / FA DD100" },
+    { id:"GB1-S in",  name:"350x90 GL28 ring beam (inner ply)", b:90, d:350, axis:"X", from:0, to:13497, at:255, src:"JC Annex 2023 / JV 1001 / FA DD100" },
+    { id:"GB1-N out", name:"350x90 GL28 ring beam (outer ply)", b:90, d:350, axis:"X", from:0, to:13547, at:9283, src:"JC Annex 2023 / JV 1001 / FA DD100" },
+    { id:"GB1-N in",  name:"350x90 GL28 ring beam (inner ply)", b:90, d:350, axis:"X", from:0, to:13497, at:9023, src:"JC Annex 2023 / JV 1001 / FA DD100" },
+    { id:"GB2-E out", name:"350x90 GL28 ring beam (outer ply)", b:90, d:350, axis:"Y", from:300, to:8978, at:13502, src:"JC Annex 2024 / JV 1001 / FA DD100" },
+    { id:"GB2-E in",  name:"350x90 GL28 ring beam (inner ply)", b:90, d:350, axis:"Y", from:300, to:8978, at:13242, src:"JC Annex 2024 / JV 1001 / FA DD100" },
+    { id:"GB3-M", name:"1 No. 350x100 GL28 glulam", b:100, d:350, axis:"X", from:0, to:13197, at:5251, src:"JC p20 Annex 2025 / JV 1001" }
+  ],
+
+  deck: {
+    joist: { b:50, d:150, name:"150x50 C18 decking joist", src:"JC p21 Annex 2028 / JV 1001" },
+    beam:  { b:100, d:200, name:"200x100 C18 deck beam", src:"JC p21 Annex 2026/2027 / JV 1001" },
+    boardT: 20, boardSrc: "FA DD100: 20 Chestnut or Douglas decking, top at FFL, laid to falls / 5mm gaps",
+    south: { joistXs:[390,990,1590,2190,2790,3390,3990,4590,5189,5790,6390,6991,7590,8190,8790,9390,9990,10590,11190,11790,12390,12990,13590,14190,14791,15390], y0:-1068, y1:-24 },
+    east:  { joistYs:[26,85,626,1226,1825,2426,3025,3625,4225,4825,5425,6025,6626,7226,7826,8426,9026], x0:13547, x1:15929 },
+    beamS: { y:-1147, x0:0, x1:16065 }, beamE: { x:15990, y0:-1068, y1:9488 }, beamN: { y:9551, x0:12955, x1:15990 }
+  },
+
+  context: { wallH: 2320, ridgeZ: 4495, pitch: 20, src: "FA GA801 S6 roof outline (top of roof) / JC wind calc 20°; walls & roof not yet modelled",
+    B: { eavesZ: 5183, ridgeZ: 7748, src: "FA GA801 S7 roof outline; GA601" } },
+
+  // ---------------- PHASE B (two-storey west wing) ----------------
+  phaseB: {
+    FFLrel: 444, src_ffl: "FA GA800/GA801: 148.954 vs 148.510",
+    outer: [[-7354,-5262],[268,6918]],  // outer face of 370 brick/block outer skin (JV 1000)
+    skinT: 362, blockT: 100,             // JV 1000: 362 outer skin, 102 thermal block
+    blockSrc: "JV 1000: 370 brick/block outer skin (carries 200 stone + outer stud); 100 thermal block 3.6N (carries inner stud)",
+    westOwnBlock: { x0:-200, x1:-101, y0:6556, y1:9175, src:"JV 1000: 100 thermal block under Phase A's own short west wall, on strip extension" },
+    internalBlocks: [ { y0:-302, y1:-203 }, { y0:1870, y1:1969 } ], internalSrc: "JV 1000/1001: 100 thermal block under internal loadbearing stud walls (no foundation drawn)", internalGap: "G-22",
+    dpcBelowFFL: 150,
+    screed: { t: 75, src: "MAR 29 Nov: concrete screed finished floor in B (overrides DD101 power-floated slab); 75 sand-cement with UFH pipes ASM" },
+    platform: { z: 135, apron: 1500, batter: 3, src: "FA DD101 external level 148.645 (FFL B −309); 1:3 batter as GA600; 1.5 m apron W/S/N ASM; MAR: level the ground under B" },
+    slab: { // FA DD101: 150 slab top = FFL B, DPM, 250 EPS70, sand blinding, hardcore; strip top FFL B -705
+      rc: 150, eps: 250, sand: 50, hardcore: 150, stripTopBelowFFL: 780, // DD101 705 + 75 screed (slab dropped for screed)
+      src: "FA DD101 (slab finish = FFL, DPM, 250 EPS70 Jabfloor HP, sand, hardcore); JC p22 (150 RC20/25 A193)",
+      status: "later" },
+    dd101: { celcon: 100, core: 120, cavity: 62, stone: 200, stoneAboveFFL: 40, src: "FA DD101: 2 x 100 Celcon thermal block (3.6) with EPS core under the twin studs; 12 + 50 Surecav cavity; 200 stone/blockwork below ground" },
+    ffJoists: { depth: 300, topRel: 3288, src: "JV 1003 (300x72 metal web @600) vs JC Annex 2011 (300x47)", gap: "G-26",
+      list: [ // [X0,X1,Y0,Y1] from JV 1003 vectors
+        [-6414,-6366,-4699,-203],[-5813,-5767,-4699,-203],[-5214,-5165,-4699,-203],
+        [-4626,-4554,-4699,756],[-4568,-4497,-4699,756],
+        [-4145,-4073,-4699,6355],[-3546,-3474,-4699,6355],[-2945,-2873,-4699,6355],[-2346,-2274,-4699,6355],[-1745,-1673,-4699,6355],[-1146,-1074,-4699,6355],[-545,-473,-4699,6355],
+        [-4088,-4016,-302,1969],
+        [-6545,-6473,1869,6355],[-5946,-5874,1869,6355],[-5345,-5273,1869,6355],[-4746,-4674,1869,6355],
+        [-4590,-4135,709,756] ] },
+    stepRound: 225
+  },
+
+  // ---------------- ROOF STRUCTURE (Andy / Jengo 1003, 1005, 1006 + calcs) ----------------
+  roofA: {
+    pitch: 20, ridgeY: 4636, topAtRidge: 4420, src: "JV 1003 plan positions; JV 1006 truss elevations (scaled 1:50); pitch 20° (JC wind calc); top-of-structure from GA801 S6 roof line",
+    rafters: { b: 60, d: 300, name: "300x60 I-joist rafter @600 (MAR 1 Dec; JC JoistMaster checked 300x63; to manufacturer's design)", y0: -199, y1: 9477, xs: [444,1044,1644,2244,2843,3444,4043,4644,5243,5844,6443,7044,7643,8243,9444,10044,10644,11244,11844,12444,13044], src: "JV 1003 / JC Annex 2002" },
+    ridge: { b: 90, d: 400, name: "400x90 GL28 glulam ridge beam", x0: -299, x1: 13696, src: "JV 1003 / JC Annex 2003 (span 5.3, 225 spreaders)" },
+    intTruss: { x: 8844, /* MAR 29 Nov: rafters lined in with the vault, tie beam exposed below the ceiling */ y0: -199, y1: 9477, tie: { b: 90, d: 300, topZ: 2596, name: "300x90 GL28 tie beam" }, rafter: { b: 90, d: 350, name: "350x90 GL28 truss rafter" }, src: "JV 1006 internal feature truss; JC Annex 2004 (section sizes conflict, G-16)" },
+    canopyS: { b: 50, d: 125, y0: -1223, y1: -199, xs: [555,955,1355,1755,2155,2556,2956,3356,3756,4156,4556,4956,5356,5756,6156,6556,6956,7355,7755,8155,8555,8955,9355,9755,10155,10556,10956,11356,11756,12156,12556,12956,13356], name: "125x50 C18 canopy rafter @400", src: "JV 1003 / JC Annex 2005" },
+    canopyN: { b: 50, d: 125, y0: 9477, y1: 10478, xs: [-246,555,955,1355,1755,2155,2556,2956,3356,3756,4156,4956,5356,5756,6156,6556,6956,7355,7755,8155,8555,9355,9755,10155,10556,10956,11356,11756,12156,12556,13356], name: "125x50 C18 canopy rafter @400", src: "JV 1003" },
+    canopyE: { b: 50, d: 125, y0: -1223, y1: 10478, xs: [13756,14156,14556,14956,15356,15756], name: "125x50 C18 canopy rafter @400", src: "JV 1003" },
+    braces: { xs: [155,4555,8956,12955], y0: 9551, y1: 10478, b: 100, d: 125, drop: 700, name: "125x100 C18 cantilever brace & rafter", src: "JV 1003/1006 cantilever brace elevation (drop ASM)" },
+    eavesS: { y: -1148, x0: 281, x1: 15915, name: "200x100 C18 canopy eaves beam", src: "JV 1003 / JC Annex 2006-07" },
+    eavesN: { y: 10428, x0: -371, x1: 15991, name: "200x100 C18 canopy eaves beam", src: "JV 1003 / JC Annex 2006" },
+    purlinsE: { ys: [1739, 4637, 7515], x0: 13696, x1: 15991, names: ["200x100 C18 canopy purlin", "200x100 C18 canopy ridge beam", "200x100 C18 canopy purlin"], src: "JV 1003/1006 (hung onto external truss)" },
+    extTruss: { x: 15990, y0: -1223, y1: 10478, sec: { b: 100, d: 175 }, tieTopZ: 2229, strutTo: [1739, 7515], name: "175x100 C18 exposed local timber", src: "JV 1006 external feature truss / JC Annex 2008" }
+  },
+  roofB: {
+    pitch: 30, ridgeX: -3546, topAtRidge: 7650, src: "JV 1005 plan; pitch 30° from GA801 S7 roof line (BA also 30°)",
+    rafters: { b: 47, d: 300, x0: -7353, x1: 111, trimNote: "clipped flush with cladding both eaves (JV 1005 tails to 255 on east trimmed, G-40)", ys: [-5233,-4632,-4033,-3432,-2833,-2232,-1632,-1032,-432,168,568,1088,1488,2088,2688,3288,3888,4489,5088,5689,6288,6888], name: "300 deep I-joist rafter @600 (MAR 1 Dec)", src: "JV 1005 / JC Annex 2000" },
+    ridge: { b: 90, d: 350, y0: -5255, y1: 6911, name: "350x90 GL28 glulam ridge beam", src: "JV 1005 / JC Annex 2001 (span 4.5)" },
+    ridgeLintels: { ys: [-250, 1908], x0: -4266, x1: -3087, b: 180, d: 150, name: "4 No. 150x45 C24 lintel under ridge", src: "JV 1004/1005 / JC Annex 2009" },
+    plates: { xs: [-7323, 233], b: 45, d: 90, y0: -5232, y1: 6888, name: "wall plate (size ASM)", src: "JV 1005 outline" }
+  },
+
+  // ---------------- INTERIOR (Folia GA100 / GA101, Stage 4 initial – walls likely to move, MAR 29 Nov) ----------------
+  interior: {
+    src: "FA GA100 / GA101 (Stage 4 initial, 23 Jun 25), traced from vectors; Folia building ~1.5% larger than JV frame, fitted to frame faces",
+    partition: { stud: "89x38 C16 @600", board: 12.5, note: "stud size, boards and acoustic fill ASM" },
+    ceilingZoneA: 377, ceilingZoneB: 443, /* 300 rafters + 12 Propassiv + 50 battens + plaster (MAR 1 Dec: was 350 rafters) */ ffDeck: { t: 22, src: "22 T&G chipboard/ply deck on FF joists ASM" },
+    stair: { x0: -6881, xTop: -4268, xStart1: -4481, landingX: -5981, yS: [-194, 806], yN: [860, 1860], risers: 15, landingAfter: 7, width: 1000,
+      src: "FA GA100: half-turn stair, up westward on the north side, landing at the west wall (lit by W2), up eastward to the FF landing; going/rise ASM (15 x 191)" },
+    link: { src: "FA GA100: opening in the B/A party wall, Entrance (Upper) down to Entrance (Lower); 3 steps down 444 ASM" },
+    walls: [{"lv": "A", "box": [1959, 6286, 2124, 8916], "name": "En-suite / Bedroom 1", "kind": "partition"}, {"lv": "A", "box": [6208, 5334, 6370, 8916], "name": "Bedroom 1 / Pantry", "kind": "partition"}, {"lv": "A", "box": [8708, 5174, 8873, 7210], "name": "Pantry / Kitchen (part)", "kind": "partition"}, {"lv": "A", "box": [62, 5174, 3666, 5334], "name": "Corridor wall west (En-suite, Plant)", "kind": "partition"}, {"lv": "A", "box": [4530, 5174, 8873, 5334], "name": "Corridor wall east (Bedroom 1, Pantry)", "kind": "partition"}, {"lv": "A", "box": [1618, 3677, 1780, 5174], "name": "Plant / Cloaks-St", "kind": "partition"}, {"lv": "A", "box": [969, 3517, 3329, 3677], "name": "Plant & Cloaks / WC", "kind": "partition"}, {"lv": "A", "box": [1278, 1942, 3329, 2101], "name": "WC / Entrance", "kind": "partition"}, {"lv": "A", "box": [3329, 1942, 3494, 5174], "name": "Cloaks-St & WC / Living", "kind": "partition"}, {"lv": "A", "box": [1278, 3202, 1439, 3517], "name": "WC west (by door)", "kind": "partition"}, {"lv": "A", "box": [1278, 2101, 1439, 2424], "name": "WC west (by door)", "kind": "partition"}, {"lv": "BG", "box": [-6954, 1860, -1908, 2026], "name": "Snug / Stair", "kind": "partition"}, {"lv": "BG", "box": [-1908, 1911, -456, 1975], "name": "Snug / Entrance glazed sliding screen", "kind": "screen"}, {"lv": "BG", "box": [-6954, -356, -1828, -194], "name": "Stair / Study & Cloaks", "kind": "partition"}, {"lv": "BG", "box": [-3564, -3755, -3397, -356], "name": "Study / Cloaks & Entrance", "kind": "partition"}, {"lv": "BG", "box": [-1992, -742, -1828, -356], "name": "Cloaks east (by door)", "kind": "partition"}, {"lv": "BG", "box": [-1992, -2003, -1828, -1607], "name": "Cloaks east (by curve)", "kind": "partition"}, {"lv": "BG", "box": [-2816, -2166, -1908, -2003], "name": "Cloaks curved wall (faceted)", "kind": "partition"}, {"lv": "BG", "box": [-3397, -2670, -2743, -2508], "name": "Cloaks curved wall (faceted)", "kind": "partition"}, {"lv": "BG", "box": [-2907, -2670, -2743, -2003], "name": "Cloaks curved wall (faceted)", "kind": "partition"}, {"lv": "BF", "box": [-5201, 5100, -5056, 6398], "name": "En-suite 2 / Bedroom 2", "kind": "partition"}, {"lv": "BF", "box": [-5201, 2145, -5056, 4019], "name": "En-suite 2 / Bedroom 2", "kind": "partition"}, {"lv": "BF", "box": [-6961, 1819, -4275, 1998], "name": "En-suite 2 / Stair \u2013 ridge support wall", "kind": "structural"}, {"lv": "BF", "box": [-6961, -340, -4275, -161], "name": "Stair / En-suite 1 \u2013 ridge support wall", "kind": "structural"}, {"lv": "BF", "box": [-5201, -2739, -5056, -468], "name": "En-suite 1 / Bedroom 1", "kind": "partition"}, {"lv": "BF", "box": [-5201, -4721, -5056, -3820], "name": "En-suite 1 / Bedroom 1", "kind": "partition"}, {"lv": "BF", "box": [-3277, 3208, -427, 3352], "name": "Bedroom 2 / Dressing 2", "kind": "partition"}, {"lv": "BF", "box": [-3277, -522, -3113, 2217], "name": "Landing / Dressing rooms", "kind": "partition"}, {"lv": "BF", "box": [-3113, 739, -427, 920], "name": "Dressing 2 / Dressing 1", "kind": "partition"}, {"lv": "BF", "box": [-3277, -1693, -427, -1531], "name": "Dressing 1 / Bedroom 1", "kind": "partition"}],
+    finishes: { walls: "lime plaster", ceilings: "lime plaster", bathrooms: "clay plaster", src: "MAR 29 Nov: lime plaster to all walls and ceilings, clay plaster in bathrooms; timber boarding only to close the void above the internal truss tie" },
+    bathrooms: [
+      { lv: "A", name: "A En-suite", rect: [62, 5334, 1959, 8916], doors: [["E", 5334, 6286]] },
+      { lv: "A", name: "A WC", rect: [1439, 2101, 3329, 3517], doors: [["W", 2424, 3202]] },
+      { lv: "BF", name: "B first En-suite 2", rect: [-6954, 1998, -5201, 6394], doors: [["E", 4019, 5100]] },
+      { lv: "BF", name: "B first En-suite 1", rect: [-6954, -4738, -5201, -340], doors: [["E", -3820, -2739]] } ],
+    mvhr: { // INDICATIVE layout pending 21 Degrees' design (quote 21° MVHR-307-26: Zehnder ComfoAir Q450, radial semi-rigid ducts assumed)
+      src: "Indicative only: layout by Claude from the GA100/GA101 room plan, pending 21 Degrees' duct design (G-50, G-51)", tube: 90, trunk: 160,
+      manifold: { x: 900, y: 4300, z: 2450, w: 600, d: 300, h: 250 },
+      unitTop: 1800, unitPorts: [[300, 4864], [600, 4864]], roofPorts: [[250, 5000], [600, 5000]], terminalUp: 300,
+      runZ: { A: 2480, Abulk: 2275, B: 3140 }, /* A runs sit in the voids above the flat ceilings; Abulk inside the bedroom-side bulkhead */
+      flatCeilings: [ // flat ceilings under the vault, at FFL + z. 2350 is a working choice (just under where the vault meets the outside walls, ~2460), not a requirement: centre block could go to ~2900, en-suite/pantry part-flat at ~2900 (MAR 1 Dec: leave at 2350 for now)
+        { name: "A plant, cloaks & WC", lv: "A", rect: [62, 2101, 3329, 5174], z: 2350 },
+        { name: "A en-suite", lv: "A", rect: [62, 5334, 1959, 8916], z: 2350 },
+        { name: "A pantry", lv: "A", rect: [6370, 5334, 8708, 8916], z: 2350 } ],
+      bulkheads: [ { name: "A bulkhead on the bedroom side of the corridor wall, between en-suite and pantry partitions (walls at both ends)", rect: [2124, 5334, 6208, 5534], z0: 2380, z1: 2580, faceSide: "N" /* underside 2.38 m; ducts pass straight through from the en-suite void to the pantry void at the void height, no ups and downs */ } ],
+      valves: [ // type: supply / extract; mount: ceiling, wall, floor; path: waypoints [x, y, runZ key] from the manifold
+        { room: "A WC", type: "extract", mount: "ceiling", at: [2384, 2809, 2350], path: [[900, 2809, "A"], [2384, 2809, "A"]] },
+        { room: "A En-suite", type: "extract", mount: "ceiling", at: [1010, 7125, 2350], path: [[900, 7125, "A"], [1010, 7125, "A"]] },
+        { room: "A Bedroom 1", type: "supply", mount: "wall", face: "E", at: [2124, 7600, 2250], path: [[900, 7600, "A"], [2050, 7600, "A"]] },
+        { room: "A Living", type: "supply", mount: "wall", face: "E", at: [3494, 4300, 2250], path: [[3420, 4300, "A"]] },
+        { room: "A Pantry", type: "extract", mount: "ceiling", at: [7539, 7125, 2350], path: [[900, 5394, "A"], [7539, 5394, "A"], [7539, 7125, "A"]] },
+        { room: "A Kitchen (grease-filter extract)", type: "extract", mount: "wall", face: "E", at: [8873, 6500, 2250], path: [[860, 5434, "A"], [7400, 5434, "A"], [7400, 6500, "A"], [8790, 6500, "A"]] },
+        { room: "A Living / Dining (east)", type: "supply", mount: "wall", face: "S", at: [8300, 5174, 2250], path: [[820, 5474, "A"], [8300, 5474, "A"], [8300, 5254, "A"]] },
+        { room: "B Snug", type: "supply", mount: "ceiling", at: [-2747, 4300, 2976], path: [[900, 4300, "B"], [-2747, 4300, "B"]] },
+        { room: "B Entrance (Upper)", type: "supply", mount: "ceiling", at: [-1200, -3715, 2976], path: [[900, 4340, "B"], [-760, 4340, "B"], [-760, -3715, "B"], [-1200, -3715, "B"]] },
+        { room: "B Study / Guest", type: "supply", mount: "ceiling", at: [-4997, -3326, 2976], path: [[900, 4380, "B"], [-840, 4380, "B"], [-840, -3326, "B"], [-4997, -3326, "B"]] },
+        { room: "B Cloaks", type: "extract", mount: "ceiling", at: [-2598, -1275, 2976], path: [[900, 4420, "B"], [-920, 4420, "B"], [-920, -1275, "B"], [-2598, -1275, "B"]] },
+        { room: "B FF Bedroom 1", type: "supply", mount: "floor", at: [-3665, -3500, 3330], path: [[900, 4460, "B"], [-1000, 4460, "B"], [-1000, -3500, "B"], [-3665, -3500, "B"]] },
+        { room: "B FF Bedroom 2", type: "supply", mount: "floor", at: [-3647, 5300, 3330], path: [[900, 4500, "B"], [-1080, 4500, "B"], [-1080, 5300, "B"], [-3647, 5300, "B"]] },
+        { room: "B FF En-suite 1", type: "extract", mount: "wall", face: "W", at: [-5350, -600, 5530], riser: true, path: [[900, 4540, "B"], [-1160, 4540, "B"], [-1160, -600, "B"], [-5350, -600, "B"]] },
+        { room: "B FF En-suite 2", type: "extract", mount: "wall", face: "W", at: [-5350, 2300, 5530], riser: true, path: [[900, 4260, "B"], [-5350, 4260, "B"], [-5350, 2300, "B"]] } ] },
+    plumbing: { // PROVISIONAL hot & cold water and Phase B underfloor heating (MAR 1 Dec). Heat source not chosen yet (G-52)
+      src: "Provisional layout by Claude from the GA100/GA101 fixtures; heat source TBC; to be designed by plumber/heating designer (G-52)",
+      cylinder: { name: "Unvented hot water cylinder ~210 L (size TBC with heat source)", x: 1240, y: 4110, d: 580, h: 1650 },
+      heatStub: { x: 1240, y: 3790, z: 300, note: "primary flow/return capped for the future heat source (ASHP or other, TBC)" },
+      zRun: 250, /* low-level runs behind the skirting, in the 50 service batten zone inside the Propassiv (never through the airtight layer) */ zB: 3060, /* B pipes in the FF joist zone (inside the envelope) */
+      aRoutes: { // Phase A: waypoints [x, y] along the wall service zones (party wall x≈40, north wall y≈8960, south wall y≈307, partitions at their centre lines)
+        "En-suite basin": [[40, 4110], [40, 5822]], "En-suite WC": [[40, 4110], [40, 6742]], "En-suite bath": [[40, 4110], [40, 8960], [1600, 8960]],
+        "Kitchen sink (double)": [[40, 4110], [40, 8960], [11300, 8960]], "WC: basin": [[1240, 3597], [2085, 3597]], "WC: WC": [[1240, 3597], [3411, 3597], [3411, 2955]],
+        "Outside tap (east end of south deck)": [[40, 4110], [40, 307], [13150, 307], [13150, -60]] },
+      airtightNote: "Passivhaus approach: all pipes in the service zones on the warm side of the Propassiv; only the outside tap, the mains entry and the A/B party-wall crossing pass through the airtight layer, each in a taped grommet/sleeve",
+      riserAtoB: [400, 3800], /* rise in the plant room, cross the party wall in the B FF joist zone */
+      conn: { sink: 600, basin: 600, bath: 500, shower: 1000, wc: 300 },
+      outsideTap: { x: 13400, y: -60, z: 600, name: "Outside tap (east end of south deck)" },
+      ufh: { /* MAR 2 Dec: no UFH in the snug or the study/guest bedroom */ zones: [ 
+                      { name: "Entrance (Upper) + Cloaks", rect: [-3397, -4800, -350, -356] }, { name: "Hall east of stair", rect: [-4268, -194, -350, 1860] } ],
+        pipe: 16, spacing: 200, edge: 150, maxLoop: 90000, zInScreedBelowFFL: 45,
+        manifold: { x: -6840, y0: 1250, y1: 1800, z0: 300, z1: 900, name: "UFH manifold (5-6 port), under the stair" },
+        primaryDrop: [-6700, 1940], src: "16 mm PE-RT @200 in the 75 screed (MAR screed + UFH, G-06); loops and spacing to be designed from a heat-loss calc" } },
+    electrics: { // PROVISIONAL small-power and lighting layout (MAR 1 Dec: "a decent number for a modern house, not over the top"). Positions are indicative; electrician to design to BS 7671
+      src: "Provisional electrical layout by Claude (room-by-room allowance, positions indicative); electrician to design and certify (G-53)",
+      cu: { name: "Consumer unit, 18-way dual-RCD / RCBO board (A cloaks, inside the envelope)", x: 3290, y: 4400, z0: 1500, z1: 1900 },
+      meter: { name: "Meter box, recessed in the north wall under the canopy (MAR 2 Dec: not on the south or west; position TBC with the DNO)", side: "N", x: 2450, y: 9439, yIn: 9178, z0: 500, z1: 1100 },
+      sockZ: 300, worktopZ: 1100, runLow: 250, crossZ: 3000, crossY: 4400,
+      rooms: [ // rect [x0,y0,x1,y1]; open = sides with no wall (open plan / stair), no sockets there; sk = double sockets (wall, low), wt = double sockets over the worktop, lt = ceiling lights, circuit names below
+        { n: "A Entrance (Lower)", lv: "A", rect: [62, 270, 3329, 1942], sk: 2, lt: 2, c: ["A sockets 1", "A lights"] },
+        { n: "A WC", lv: "A", rect: [1439, 2101, 3329, 3517], sk: 0, lt: 1, c: ["A sockets 1", "A lights"] },
+        { n: "A Plant", lv: "A", rect: [62, 3677, 1618, 5174], sk: 1, lt: 1, c: ["A sockets 1", "A lights"] },
+        { n: "A Cloaks / St.", lv: "A", rect: [1780, 3677, 3329, 5174], sk: 1, lt: 1, c: ["A sockets 1", "A lights"] },
+        { n: "A Living", open: ["E"], lv: "A", rect: [3494, 270, 8800, 5174], sk: 6, lt: 4, c: ["A sockets 1", "A lights"] },
+        { n: "A Dining", open: ["W", "N"], lv: "A", rect: [8800, 270, 13227, 5174], sk: 3, lt: 3, c: ["A sockets 1", "A lights"] },
+        { n: "A Kitchen", open: ["S"], lv: "A", rect: [8873, 5334, 13227, 8916], sk: 2, wt: 4, lt: 4, c: ["A kitchen sockets", "A lights"] },
+        { n: "A Pantry", lv: "A", rect: [6370, 5334, 8708, 8916], sk: 1, wt: 1, lt: 1, c: ["A kitchen sockets", "A lights"] },
+        { n: "A Bedroom 1", lv: "A", rect: [2124, 5334, 6208, 8916], sk: 4, lt: 2, c: ["A sockets 2", "A lights"] },
+        { n: "A En-suite", lv: "A", rect: [62, 5334, 1959, 8916], sk: 0, lt: 2, c: ["A sockets 2", "A lights"] },
+        { n: "B Snug", lv: "BG", rect: [-6892, 2026, -350, 6456], sk: 5, lt: 4, c: ["B ground sockets", "B ground lights"] },
+        { n: "B Stair hall", open: ["W"], lv: "BG", rect: [-4268, -194, -350, 1860], sk: 1, lt: 2, c: ["B ground sockets", "B ground lights"] },
+        { n: "B Study / Guest", lv: "BG", rect: [-6892, -4800, -3564, -356], sk: 4, lt: 2, c: ["B ground sockets", "B ground lights"] },
+        { n: "B Cloaks", lv: "BG", rect: [-3397, -2003, -1992, -356], sk: 1, lt: 1, c: ["B ground sockets", "B ground lights"] },
+        { n: "B Entrance (Upper)", lv: "BG", rect: [-3397, -4800, -350, -2003], sk: 2, lt: 3, c: ["B ground sockets", "B ground lights"] },
+        { n: "B Bedroom 1", lv: "BF", rect: [-5056, -4800, -350, -1693], sk: 4, lt: 2, c: ["B first sockets", "B first lights"] },
+        { n: "B En-suite 1", lv: "BF", rect: [-6954, -4738, -5201, -340], sk: 0, lt: 2, c: ["B first sockets", "B first lights"] },
+        { n: "B Dressing 1", lv: "BF", rect: [-3113, -1531, -427, 739], sk: 1, lt: 1, c: ["B first sockets", "B first lights"] },
+        { n: "B Landing", open: ["W", "N", "S"], lv: "BF", rect: [-4268, -468, -3277, 2145], sk: 1, lt: 2, c: ["B first sockets", "B first lights"] },
+        { n: "B Dressing 2", lv: "BF", rect: [-3113, 920, -427, 3208], sk: 1, lt: 1, c: ["B first sockets", "B first lights"] },
+        { n: "B Bedroom 2", lv: "BF", rect: [-5056, 3352, -350, 6456], sk: 4, lt: 2, c: ["B first sockets", "B first lights"] },
+        { n: "B En-suite 2", lv: "BF", rect: [-6954, 1998, -5201, 6394], sk: 0, lt: 2, c: ["B first sockets", "B first lights"] } ],
+      spurs: [ // fixed appliances on their own radial (fused spur or isolator)
+        { n: "Induction hob 32A radial", lv: "A", at: [11659, 6866], z: 900, c: "A hob 32A" },
+        { n: "Oven / appliances spur (kitchen run)", lv: "A", at: [9300, 8940], z: 600, c: "A kitchen sockets" },
+        { n: "MVHR unit fused spur (party wall beside the unit)", lv: "A", at: [80, 4450], z: 1950, c: "A spurs (MVHR, cylinder, alarms)" },
+        { n: "Cylinder immersion / controls spur (plant-room south wall)", lv: "A", at: [1240, 3695], z: 1200, c: "A spurs (MVHR, cylinder, alarms)" },
+        { n: "UFH manifold wiring centre", lv: "BG", at: [-6870, 1525], z: 1100, c: "B ground sockets" },
+        { n: "Outside lights + outdoor socket (deck), on the wall between the living-room windows", lv: "A", at: [4600, 290], z: 1800, c: "A lights" },
+        { n: "Outside light (B entrance), on the stone beside the door", lv: "BG", at: [-2300, -4820], z: 2200, c: "B ground lights" } ],
+      alarms: [ { n: "Smoke alarm, A entrance", lv: "A", at: [1700, 1100] }, { n: "Smoke alarm, A by bedroom", lv: "A", at: [4000, 5000] }, { n: "Heat alarm, A kitchen", lv: "A", at: [10500, 7000] },
+                { n: "Smoke alarm, B entrance", lv: "BG", at: [-1800, -3400] }, { n: "Smoke alarm, B landing", lv: "BF", at: [-3800, 800] } ],
+      circuits: { "A sockets 1": "ring", "A sockets 2": "ring", "A kitchen sockets": "ring", "A lights": "light", "A hob 32A": "cooker", "A spurs (MVHR, cylinder, alarms)": "radial",
+                  "B ground sockets": "ring", "B first sockets": "ring", "B ground lights": "light", "B first lights": "light" } },
+    stuffSrc: "Folia GA100/GA101 furniture & fittings, traced (indicative, not specified); heights ASM",
+    stuff: [{"lv": "A", "name": "Kitchen run along north wall (base units + worktop)", "kind": "unit", "box": [6388, 8318, 13137, 8916]}, {"lv": "A", "name": "Kitchen sink (double)", "kind": "sink", "box": [10906, 8406, 11695, 8866]}, {"lv": "A", "name": "Kitchen island with hob", "kind": "unit", "box": [9902, 6247, 12089, 7203]}, {"lv": "A", "name": "Hob", "kind": "hob", "box": [11336, 6672, 11982, 7061]}, {"lv": "A", "name": "Bar stool 1", "kind": "stool", "box": [10261, 5928, 10583, 6211]}, {"lv": "A", "name": "Bar stool 2", "kind": "stool", "box": [10870, 5928, 11193, 6211]}, {"lv": "A", "name": "Bar stool 3", "kind": "stool", "box": [11480, 5928, 11803, 6211]}, {"lv": "A", "name": "Pantry units (U)", "kind": "unit", "box": [6388, 5928, 6997, 7203]}, {"lv": "A", "name": "Pantry units (U)", "kind": "unit", "box": [6997, 5928, 8073, 6318]}, {"lv": "A", "name": "Pantry units (U)", "kind": "unit", "box": [8073, 5928, 8719, 7203]}, {"lv": "A", "name": "Dining table (6 seats)", "kind": "table", "box": [10440, 1999, 11444, 4123], "h": 750}, {"lv": "A", "name": "Dining chair", "kind": "chair", "box": [10153, 3415, 10404, 3840], "back": "W"}, {"lv": "A", "name": "Dining chair", "kind": "chair", "box": [11480, 3415, 11731, 3840], "back": "E"}, {"lv": "A", "name": "Dining chair", "kind": "chair", "box": [10153, 2813, 10404, 3238], "back": "W"}, {"lv": "A", "name": "Dining chair", "kind": "chair", "box": [11480, 2813, 11731, 3238], "back": "E"}, {"lv": "A", "name": "Dining chair", "kind": "chair", "box": [10153, 2211, 10404, 2636], "back": "W"}, {"lv": "A", "name": "Dining chair", "kind": "chair", "box": [11480, 2211, 11731, 2636], "back": "E"}, {"lv": "A", "name": "Living corner sofa", "kind": "sofa", "box": [5061, 4158, 7930, 5079], "back": "N"}, {"lv": "A", "name": "Living corner sofa (chaise)", "kind": "sofa", "box": [5061, 3309, 6029, 4158], "back": "W"}, {"lv": "A", "name": "Living coffee table", "kind": "table", "box": [6459, 2565, 7643, 3167], "h": 400}, {"lv": "A", "name": "Living armchair", "kind": "armchair", "box": [5168, 1574, 6137, 2565], "back": "S"}, {"lv": "A", "name": "Living armchair", "kind": "armchair", "box": [7679, 1716, 8611, 2636], "back": "S"}, {"lv": "A", "name": "Bedroom 1 bed (double)", "kind": "bed", "box": [2192, 6884, 4164, 8406], "head": "W"}, {"lv": "A", "name": "Bedside table", "kind": "table", "box": [2192, 8442, 2551, 8831], "h": 550}, {"lv": "A", "name": "En-suite bath", "kind": "bath", "box": [1260, 7273, 1941, 8866]}, {"lv": "A", "name": "En-suite WC", "kind": "wc", "box": [62, 6530, 507, 6955], "back": "W"}, {"lv": "A", "name": "En-suite basin", "kind": "basin", "box": [62, 5610, 399, 6034]}, {"lv": "A", "name": "WC: WC", "kind": "wc", "box": [2802, 2601, 3329, 3309], "back": "E"}, {"lv": "A", "name": "WC: basin", "kind": "basin", "box": [1869, 3096, 2300, 3517]}, {"lv": "A", "name": "MVHR unit Zehnder ComfoAir Q450 (21 Degrees quote; about 722 wide x 570 deep, confirm)", "kind": "mvhr", "box": [76, 4579, 798, 5149]}, {"lv": "BG", "name": "Snug armchair", "kind": "armchair", "box": [-6373, 5133, -5357, 6070], "back": "N"}, {"lv": "BG", "name": "Snug coffee table", "kind": "table", "box": [-5103, 4448, -3941, 5061], "h": 400}, {"lv": "BG", "name": "Snug sofa (2-seat)", "kind": "sofa", "box": [-2925, 3799, -2017, 5673], "back": "E"}, {"lv": "BG", "name": "Snug corner sofa", "kind": "sofa", "box": [-6555, 2430, -3651, 3439], "back": "S"}, {"lv": "BG", "name": "Snug corner sofa (chaise)", "kind": "sofa", "box": [-6555, 3439, -5538, 4196], "back": "W"}, {"lv": "BG", "name": "Snug stove / media (TBC)", "kind": "stove", "box": [-1291, 4232, -1001, 4952]}, {"lv": "BG", "name": "Study / Guest bed (double)", "kind": "bed", "box": [-5647, -2508, -3723, -994], "head": "E"}, {"lv": "BG", "name": "Study desk along west wall", "kind": "desk", "box": [-6954, -4670, -6337, -706]}, {"lv": "BF", "name": "En-suite 2 bath", "kind": "bath", "box": [-6943, 5731, -5310, 6344]}, {"lv": "BF", "name": "En-suite 2 basin", "kind": "basin", "box": [-6943, 4181, -6508, 4578]}, {"lv": "BF", "name": "En-suite 2 WC", "kind": "wc", "box": [-6943, 3460, -5963, 3821], "back": "W"}, {"lv": "BF", "name": "En-suite 2 shower", "kind": "shower", "box": [-6943, 2163, -5237, 3100]}, {"lv": "BF", "name": "Bedroom 2 bed (double)", "kind": "bed", "box": [-2769, 3496, -1171, 5370], "head": "S"}, {"lv": "BF", "name": "Bedroom 1 bed (double)", "kind": "bed", "box": [-2769, -3748, -1171, -1838], "head": "N"}, {"lv": "BF", "name": "En-suite 1 shower", "kind": "shower", "box": [-6943, -1405, -5237, -468]}, {"lv": "BF", "name": "En-suite 1 WC", "kind": "wc", "box": [-6943, -2090, -5963, -1729], "back": "W"}, {"lv": "BF", "name": "En-suite 1 basin", "kind": "basin", "box": [-6943, -2811, -6508, -2450]}, {"lv": "BF", "name": "En-suite 1 bath", "kind": "bath", "box": [-6943, -4721, -5310, -4000]}, {"lv": "BF", "name": "Dressing room 2 wardrobes", "kind": "wardrobe", "box": [-1063, 974, -427, 3172]}, {"lv": "BF", "name": "Dressing room 1 wardrobes", "kind": "wardrobe", "box": [-1063, -1477, -427, 721]}],
+    rooms: [{"lv": "A", "name": "WC", "area": "3 m²", "x": 2475, "y": 2887}, {"lv": "A", "name": "Plant", "area": "2 m²", "x": 862, "y": 4427}, {"lv": "A", "name": "En-suite", "area": "7 m²", "x": 1213, "y": 6803}, {"lv": "A", "name": "Bedroom 1", "area": "14 m²", "x": 4168, "y": 6417}, {"lv": "A", "name": "Living", "area": "25 m²", "x": 6183, "y": 1224}, {"lv": "A", "name": "Dining", "area": "20 m²", "x": 10967, "y": 1224}, {"lv": "A", "name": "Kitchen", "area": "15 m²", "x": 10974, "y": 7840}, {"lv": "A", "name": "Pantry", "area": "8 m²", "x": 7496, "y": 7840}, {"lv": "A", "name": "Cloaks / St.", "area": "2 m²", "x": 2787, "y": 4495}, {"lv": "A", "name": "Entrance (Lower)", "area": "7 m²", "x": 1565, "y": 1188}, {"lv": "BG", "name": "Snug", "area": "27 m²", "x": -2747, "y": 3204}, {"lv": "BG", "name": "Cloaks", "area": "3 m²", "x": -2598, "y": -1275}, {"lv": "BG", "name": "Entrance (Upper)", "area": "23 m²", "x": -1883, "y": -3715}, {"lv": "BG", "name": "Study / Guest", "area": "14 m²", "x": -4997, "y": -3326}, {"lv": "BF", "name": "Bedroom 1", "area": "15 m²", "x": -3665, "y": -3034}, {"lv": "BF", "name": "En-suite", "area": "7 m²", "x": -5934, "y": -3034}, {"lv": "BF", "name": "Dressing Room", "area": "6 m²", "x": -2043, "y": -937}, {"lv": "BF", "name": "Dressing Room", "area": "6 m²", "x": -2043, "y": 2599}, {"lv": "BF", "name": "Bedroom 2", "area": "15 m²", "x": -3647, "y": 4794}, {"lv": "BF", "name": "En-suite", "area": "7 m²", "x": -5934, "y": 4794}, {"lv": "BF", "name": "Landing", "area": "7 m²", "x": -4166, "y": 530}]
+  },
+
+  // ---------------- ROOF FINISH (FA DD150/151/152) ----------------
+  roofFinish: {
+    osb: { t: 15, src: "FA DD150/151/152: 15 OSB3 sheathing, Solitex Plus taped" },
+    counter: { b: 50, d: 25, src: "FA DD150/151: 25x50 treated SW counter batten on each rafter" },
+    batten: { b: 50, d: 25, at: 600, src: "FA DD152: 25x50 treated SW batten @600" },
+    sheet: { t: 18, cover: 990, src: "FA DD150/151/152: Tata Sinus 18W.990 corrugated, Colourcoat RAL 9005 black (cover width from profile name, verify)" },
+    ridge: { src: "FA DD152: pre-formed metal ridge cap + Accord foam filler vent strip with mesh" },
+    gutter: { src: "FA DD151: Lindab gutter TBC (125 half-round + 87 downpipes ASM)" }, downpipesA: [ // MAR 1 Dec: downpipes fixed to the outer face of a canopy post, never free-standing
+      { post: [556, -1147], face: "S", src: "south gutter, west end, on post K1 (position ASM)" }, { post: [15990, -1147], face: "S", src: "south gutter, east end, on the SE corner post (ASM)" },
+      { post: [156, 9551], face: "N", src: "north gutter, west end: offset under the cantilevered soffit to the post (ASM)" }, { post: [15990, 9551], face: "N", src: "north gutter, east end: offset under the soffit to the NE corner post (ASM)" } ],
+    pv: { x0: 2310, x1: 12600, fromRidge: 920, down: 3480, t: 40, panelM2: 1.95, src: "FA GA600 south elevation 'I – PV panels' + Arbor PL201 (in-roof on A south slope); extent scaled, panel count ASM" },
+    ins: { t: 300, src: "MAR 1 Dec: Warmcel filling 300 I-joist rafters (A and B); Propassiv 12 + 50 service battens under (FA DD150)" },
+    A: { x0: 0, x1: 16140, xNorthWest: -371, northWestFromY: 6806, y0: -1223, y1: 10478, warm: { x0: 0, x1: 13547, y0: -50, y1: 9328 }, src: "edges: rafter/canopy ends (JV 1003); verge 150 past external truss ASM" },
+    B: { x0: -7373, x1: 131, y0: -5291, y1: 6947, warm: { x0: -7242, x1: 0, y0: -5150, y1: 6806 }, src: "edges: JV 1005 rafter ends; clipped verge ~50 past cladding (DD151)" }
+  },
+
+  // ---------------- WALLS (Mar decision 29 Nov: 350 twin stud, ply outside) ----------------
+  walls: {
+    src: "Twin stud per JV notes (90x38 C16 @600 max, 300x150x12 ply gussets @750 → 350x150x12) and FA DD100; width 350 & ply = MAR decision",
+    stud: { b: 38, d: 90, grade: "C16" }, spacing: 600, stagger: false, staggerSrc: "MAR 1 Dec: back to Jengo aligned studs with ply gussets (staggering gains little with the 140 gap); more insulation later = widen the gap", gap: 140, /* 90 + 140 + 90 = 320 (MAR 1 Dec, fill TBC) */ plates: { bottom: 2, top: 2 },
+    gusset: { w: 320, h: 150, t: 12, vc: 750, faces: 2, src: "JV note (300x150x12 @750) scaled to wall depth 320; both faces ASM" },
+    layersOut: [ { name: "12 structural plywood sheathing", t: 12, src: "MAR (instead of OSB/Medite vent)" }, { name: "Solitex Fronta breather membrane", t: 1, src: "FA DD100" },
+                 { name: "38x50 battens", t: 38, src: "FA DD100" }, { name: "38x50 counter battens", t: 38, src: "FA DD100" }, { name: "Untreated larch vertical cladding", t: 22, src: "MAR (larch, self-fit); thickness ASM" } ],
+    layersIn: [ { name: "12 Smartply Propassiv, taped", t: 12, src: "JV / FA / BA all agree" }, { name: "50 service batten zone", t: 50, src: "FA DD100 / BA 50x25" } ],
+    warmcelDensity: 55, headClear: 2120, headSrc: "structural opening head at FFL + 2120 (2100 frame + 10 + 10) ASM", frameSet: 50, frameSetSrc: "frame outer face 50 behind ply outer face, in the insulation zone ASM (no window detail supplied, G-20)",
+    // openings from JV 1002 lintel plan (lintel ends incl. 2 jamb studs each end); heights from Idealcombi schedule
+
+    // Phase B: frame line per FA DD101 (inner face on Celcon inner face), 350 grown outward; openings along-wall from JV 1002 (GF) / 1004 (FF) lintels;
+    // units from Idealcombi 562436-1 (W1–W7, W12–W15, W18, W19, D3); heads above FFL B scaled from GA600/GA601 (ASM)
+    Bmeta: { stoneTopRel: 2275, cladSrc: "MAR 29 Nov: Phase B cladding black (species and finish TBC)", stoneSrc: "MAR: Herefordshire stone; ground floor per Arbor PL200/PL201 + FA GA600/GA601: stone to ~first-floor level (scaled, ASM); 12 ply + 50 cavity behind (DD101)", ffDeck: 22,
+      frameSrc: "FA DD101 frame line (JV 1002 lines sit 100 further in, G-36); balloon frame with FF ledger per DD110 (platform vs balloon TBC, G-37)" },
+    B: {
+      S: { axis: "X", from: -7242, to: 0, outer: -5150, dir: 1, stone: [-7504, 262], env: [-7353, 111], openings: [
+        { c: -5587, w: 1452, head: 2120, ref: "W15 (pos 13) GF", units: [ { pos: 13, w: 1100, h: 1100, kind: "top", name: "Top-guided Futura+" } ] },
+        { c: -1283.5, w: 1507, head: 2120, door: true, ref: "D3 (pos 14) GF", units: [ { pos: 14, w: 1100, h: 2100, kind: "door", name: "Entrance door NATION IC, PAS24" } ] },
+        { c: -5276.5, w: 832, head: 3800, ref: "W18 (pos 18) FF", units: [ { pos: 18, w: 500, h: 500, kind: "fixed", name: "Fixed Futura+" } ] },
+        { c: -2621, w: 1516, head: 5270, ref: "W19 (pos 19) FF", units: [ { pos: 19, w: 1100, h: 1900, kind: "fixed", name: "Fixed Futura+" } ] } ] },
+      N: { axis: "X", from: -7242, to: 0, outer: 6806, dir: -1, stone: [-7504, 0], env: [-7353, 0], openings: [
+        { c: -5695.5, w: 1831, head: 2120, ref: "W13 (pos 12) GF", units: [ { pos: 12, w: 1488, h: 1500, kind: "top", name: "Top-guided Futura+ (max width)" } ] },
+        { c: -1933, w: 1516, head: 2120, ref: "W12 (pos 11) GF", units: [ { pos: 11, w: 1200, h: 1900, kind: "fixed", name: "Fixed Futura+" } ] },
+        { c: -1933, w: 1516, head: 4930, ref: "W14 (pos 9) FF", units: [ { pos: 9, w: 1200, h: 1200, kind: "top", name: "Top-guided Futura+" } ] } ] },
+      W: { axis: "Y", from: -4800, to: 6456, outer: -7242, dir: 1, stone: [-5412, 7068] /* to the S/N stone outer faces so the corners close */, env: [-5261, 6917], openings: [
+        { c: -1218, w: 1530, head: 2120, ref: "W4 (pos 4) GF", units: [ { pos: 4, w: 1200, h: 1800, kind: "fixed", name: "Fixed Futura+" } ] },
+        { c: 4715.5, w: 1831, head: 2120, ref: "W1 (pos 1) GF", units: [ { pos: 1, w: 1400, h: 1400, kind: "top", name: "Top-guided Futura+" } ] },
+        { c: -3359, w: 1232, head: 4240, ref: "W3 (pos 3) FF", units: [ { pos: 3, w: 900, h: 1000, kind: "side", name: "Side-hung L Futura+" } ] },
+        { c: 829, w: 1530, head: 4500, ref: "W2 (pos 2) FF, lights stair", units: [ { pos: 2, w: 1100, h: 1800, kind: "side", name: "Side-hung R Futura+" } ] },
+        { c: 5016, w: 1230, head: 4240, ref: "W5 (pos 5) FF", units: [ { pos: 5, w: 900, h: 1000, kind: "side", name: "Side-hung R Futura+" } ] } ] },
+      E: { axis: "Y", from: -4800, to: 6456, outer: 0, dir: -1, stone: [-5412, -50], env: [-5261, 6917], openings: [
+        { c: -3765, w: 1532, head: 2120, ref: "W6 (pos 6) GF", units: [ { pos: 6, w: 1200, h: 1200, kind: "top", name: "Top-guided Futura+" } ] },
+        { c: 1150, w: 1480, head: 2120, door: true, opening: true, ref: "Link to Phase A (GA100)", units: [] },
+        { c: -2459, w: 1232, head: 4240, ref: "W7 (pos 5) FF", units: [ { pos: 5, w: 900, h: 1000, kind: "side", name: "Side-hung R Futura+" } ] } ] }
+    },
+    A: {
+      S: { axis: "X", from: 0, to: 13547, outer: -50, dir: 1, openings: [
+        { c: 2380, w: 2064, sill: null, lint: 150, ref: "door 1100x2100 + fixed 800x2100 (pos 14, 15)", units: [ { pos: 14, w: 1100, h: 2100, kind: "door", name: "Entrance door NATION IC, PAS24" }, { pos: 15, w: 800, h: 2100, kind: "fixed", name: "Fixed Futura+" } ] },
+        { c: 6676, w: 2064, sill: null, lint: 150, ref: "1900x2100 (pos 16)", units: [ { pos: 16, w: 1900, h: 2100, kind: "fixed", mull: [1100], name: "Fixed Futura+, mullion 108", asm: "pos 16 vs 17 placement TBC" } ] },
+        { c: 10971, w: 2064, sill: null, lint: 150, ref: "1900x2100 (pos 17)", units: [ { pos: 17, w: 1900, h: 2100, kind: "side", mull: [800], name: "Side-hung L + fixed Futura+, mullion 108", asm: "pos 16 vs 17 placement TBC" } ] } ] },
+      N: { axis: "X", from: -350, to: 13547, outer: 9328, dir: -1, openings: [
+        { c: 1043, w: 1279, sill: 890, lint: 100, ref: "1200x1200 (pos 9)", units: [ { pos: 9, w: 1200, h: 1200, kind: "top", name: "Top-guided Futura+" } ] },
+        { c: 3846, w: 1279, sill: 890, lint: 100, ref: "1200x1200 (pos 9)", units: [ { pos: 9, w: 1200, h: 1200, kind: "top", name: "Top-guided Futura+" } ] },
+        { c: 7603, w: 680, sill: 890, lint: 100, ref: "600x1200 (pos 10)", units: [ { pos: 10, w: 600, h: 1200, kind: "side", name: "Side-hung R Futura+" } ] },
+        { c: 10172, w: 1279, sill: 890, lint: 100, ref: "1200x1200 (pos 9)", units: [ { pos: 9, w: 1200, h: 1200, kind: "top", name: "Top-guided Futura+" } ] } ] },
+      E: { axis: "Y", from: 300, to: 8978, outer: 13547, dir: -1, gable: true, openings: [
+        { c: 2630, w: 2435, sill: null, lint: 150, ref: "2300x2100 sliding (pos 7)", units: [ { pos: 7, w: 2300, h: 2100, kind: "slide", mull: [1150], name: "IC sliding door, alu cover" } ] },
+        { c: 6640, w: 2417, sill: null, lint: 150, ref: "2300x2100 fixed (pos 8)", units: [ { pos: 8, w: 2300, h: 2100, kind: "fixed", mull: [1150], name: "Fixed Futura+, mullion 108" } ] } ] },
+      W: { axis: "Y", from: 6655, to: 8978, outer: -350, dir: 1, gable: true, openings: [] }
+    }
+  },
+
+  // ---------------- BROADAXE quotes (BA) — proposals, not design ----------------
+  ba: {
+    src: "Broadaxe quotes ref 2582, 17 Apr 2026 (Opt 1 full / Opt 2 Phase A); priced from Folia PL (planning) drawings, BA's own structural design",
+    price: { A: { frame: 88472, warmcel: 7962, total: 96434 }, AB: { frame: 132959, warmcel: 17442, total: 150401 }, featureTimberPC: 14000 },
+    wall: ["DPC to foundation", "90x38 sole plates & head binders each leaf", "90x38 outer leaf", "12 Meditevent breathable board", "Tyvek or similar", "300 Warmcel", "90x38 inner leaf", "12 Smartply Propassiv, Tescon Vana taped (airtight)", "50x25 service battens"],
+    wallName: "350 Larsen twin-truss wall, U 0.11",
+    roof: ["Metal web rafters + glulam ridge (internal bearing points)", "11 OSB3 sheathing/racking", "Tyvek or similar", "Warmcel 373 (A 20°, B 30°)", "Intello membrane, Tescon Vana (airtight)", "50x25 service battens"],
+    floorB: ["Metal web joists + hangers", "22 Egger Protect P5 TG4E", "Intello perimeter airtight strip to Propassiv"],
+    porch: "Douglas fir (green): 1 feature truss, 10 posts, 1 eaves beam — £14k PC",
+    airtight: "sub 0.6 ACH target",
+    excludes: "cladding & battens, plasterboard, roof covering & battens, fascia/soffit, windows, stairs, decking, insect mesh, fire stops, scaffold, power, welfare"
+  },
+
+  drainage: { // H+H Drainage strategy 4 Jun 2025 — system and sizes only; no layout/inverts
+    src: "H+H Drainage Foul & Surface Water Strategy, 4 Jun 2025",
+    ptp: "Marsh EN6 package treatment plant + Phos-Lite P1 after-treatment (6pe)",
+    field: { trenches: 2, len: 21000, width: 900, area: 37, invertBelowGL: 100, moundCover: 500 },
+    basin: { w: 2000, l: 24000, dig: 600, depth: 500, vol: 23.95 },
+    pipe: "110mm uPVC BS EN1401; ICs at ≤30m and changes of direction"
+  }
+};
+if (typeof module !== "undefined") module.exports = SPEC;

@@ -1,0 +1,896 @@
+// Generator: spec -> members (axis-aligned boxes) + quantity takeoff. Runs in node and browser.
+function generate(S) {
+  const M = []; // {layer, group, label, box:[x0,y0,z0,x1,y1,z1], len, src, status, extra}
+  const lerp = (pts, v) => {
+    if (v <= pts[0][0]) return pts[0][1];
+    for (let i = 1; i < pts.length; i++) if (v <= pts[i][0]) {
+      const [a, fa] = pts[i - 1], [b, fb] = pts[i]; return fa + (fb - fa) * (v - a) / (b - a);
+    }
+    return pts[pts.length - 1][1];
+  };
+  const G = S.ground;
+  const below = (x, y) => lerp(G.sec7_alongX, x) + (lerp(G.sec6_alongY, y) - lerp(G.sec6_alongY, G.sec6_refY));
+  const GL = (x, y) => -below(x, y); // Z of existing ground
+  const add = (o) => { if (!o.phase) o.phase = 'A'; M.push(o); return o; };
+  const box = (cx, cy, sx, sy, z0, z1) => [cx - sx / 2, cy - sy / 2, z0, cx + sx / 2, cy + sy / 2, z1];
+
+  const F = S.floor, SB = S.substructure, PB = S.phaseB; let O_rooms = [];
+  // proposed ground: level platform round Phase B (west of Phase A's wall line), 1:n batters back to existing ground
+  const PF = PB.platform, PR = { x0: PB.outer[0][0] - PF.apron, x1: 0, y0: PB.outer[0][1] - PF.apron, y1: PB.outer[1][1] + PF.apron };
+  const PGL = (x, y) => { const g = GL(x, y); if (x >= 0) return g;
+    const dx = Math.max(PR.x0 - x, 0, x - PR.x1), dy = Math.max(PR.y0 - y, 0, y - PR.y1), d = Math.hypot(dx, dy);
+    if (d === 0) return PF.z; return g > PF.z ? Math.min(g, PF.z + d / PF.batter) : Math.max(g, PF.z - d / PF.batter); };
+  const digGL = (x, y) => Math.min(GL(x, y), PGL(x, y)); // ground you dig from after levelling (fill is never a bearing stratum)
+  const finishT = F.build.reduce((a, b) => a + b.t, 0);
+  const joistTop = -finishT, joistBot = joistTop - F.joistDepth;
+  const beamTop = joistTop, beamSoffit = joistTop - 350; // 350 deep glulam ring beams (Jengo)
+  const WD = S.frame.wall;
+  const T_plb = [], T_ufh = []; let O_el = null; // external wall depth (stud zone, Warmcel fill)
+  const pierTop = beamSoffit - SB.dpc;
+
+  // ---- Foundations + piers (SITE layer) ----
+  const pierList = [];
+  for (const [row, r] of Object.entries(S.piers.rows)) r.xs.forEach((x, i) => pierList.push({ row, x, y: r.y, s: r.size[i] }));
+  pierList.forEach((p, i) => {
+    const gl = GL(p.x, p.y), form = gl - SB.formationBelowGL, padTop = form + SB.pad1200.h;
+    add({ layer: "site", group: "pad1200", label: `Pad P${i + 1} 1200x1200x450 GEN1`, box: box(p.x, p.y, 1200, 1200, form, padTop), src: SB.pad1200.src, status: "drawn", gl, form });
+    add({ layer: "site", group: "pier", label: `Brick pier P${i + 1} ${p.s[0]}x${p.s[1]}`, box: box(p.x, p.y, p.s[0], p.s[1], padTop, pierTop), src: S.piers.src, status: "drawn", h: pierTop - padTop });
+    add({ layer: "site", group: "dpc", label: "DPC on pier", box: box(p.x, p.y, p.s[0], p.s[1], pierTop, beamSoffit), src: "ASM", status: "assumed" });
+  });
+  // posts
+  S.posts.list.forEach(([x, y, base], i) => {
+    const gl = GL(x, y), form = gl - SB.formationBelowGL;
+    let top = gl + 150;
+    if (base === "pad600") add({ layer: "site", group: "pad600", label: `Post pad K${i + 1} 600x600x450`, box: box(x, y, 600, 600, form, form + 450), src: SB.pad600.src, status: "drawn", gl, form });
+    const pierBase = base === "strip" ? GL(x, y) - SB.formationBelowGL + 450 : base === "pad1200" ? GL(x, y) - SB.formationBelowGL + 450 : form + 450;
+    add({ layer: "site", group: "postpier", label: `215x215 brick pier K${i + 1}`, box: box(x, y, 215, 215, pierBase, top), src: S.posts.src, status: "drawn", h: top - pierBase });
+    add({ layer: "structure", group: "post", label: `150x150 post K${i + 1}`, box: box(x, y, 150, 150, top, S.posts.topZ), len: S.posts.topZ - top, src: S.posts.src, status: "drawn" });
+  });
+  // Phase B strip (cast with Phase A) — stepped in ~1 m runs to follow the ground
+  const st = SB.stripB, [[ax, ay], [bx, by_]] = st.rect;
+  const segs = [[ax, ay, bx, ay], [bx, ay, bx, by_], [bx, by_, ax, by_], [ax, by_, ax, ay], [st.ext[0][0], st.ext[0][1], st.ext[1][0], st.ext[1][1]]];
+  let stripSteps = 0;
+  segs.forEach(([x0, y0, x1, y1], si) => {
+    const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(L / 1000)), ext = si < 4 ? 375 : 0, horiz = y0 === y1;
+    let prev = null;
+    for (let k = 0; k < n; k++) {
+      const a = k / n, b = (k + 1) / n, cx = x0 + (x1 - x0) * (a + b) / 2, cy = y0 + (y1 - y0) * (a + b) / 2;
+      const gl = digGL(cx, cy), form = Math.min(Math.floor((gl - SB.formationBelowGL) / PB.stepRound) * PB.stepRound, PB.FFLrel - PB.slab.stripTopBelowFFL - 450);
+      if (prev !== null && prev !== form) stripSteps++; prev = form;
+      const p0 = horiz ? Math.min(x0 + (x1 - x0) * a, x0 + (x1 - x0) * b) : Math.min(y0 + (y1 - y0) * a, y0 + (y1 - y0) * b);
+      const p1 = horiz ? Math.max(x0 + (x1 - x0) * a, x0 + (x1 - x0) * b) : Math.max(y0 + (y1 - y0) * a, y0 + (y1 - y0) * b);
+      const e0 = k === 0 ? ext : 0, e1 = k === n - 1 ? ext : 0;
+      add({ phase: "Bf", layer: "site", group: "strip", label: `Phase B strip run ${si + 1}.${k + 1} 750x450 GEN1 (conventional strip)`, box: horiz ? [p0 - e0, cy - 375, form, p1 + e1, cy + 375, form + 450] : [cx - 375, p0 - e0, form, cx + 375, p1 + e1, form + 450], len: (p1 - p0), src: st.src, status: "drawn", gl, form, note: "cast with Phase A" });
+    }
+  });
+
+  // ---- Phase B substructure masonry up to DPC ----
+  const dpcB = PB.FFLrel - PB.dpcBelowFFL;
+  const [[ox0, oy0], [ox1, oy1]] = PB.outer, sk = PB.skinT, bk = PB.blockT;
+  const stripTopAt = (x, y) => { let best = null, bd = 1e9; M.filter(m => m.group === "strip").forEach(m => { const cx = (m.box[0] + m.box[3]) / 2, cy = (m.box[1] + m.box[4]) / 2, d = Math.hypot(cx - x, cy - y); if (d < bd) { bd = d; best = m.box[5]; } }); return best; };
+  const ring = (x0, y0, x1, y1, t, grp, lbl, src) => {
+    const sides = [[x0, y0, x1, y0 + t], [x0, y1 - t, x1, y1], [x0, y0 + t, x0 + t, y1 - t], [x1 - t, y0 + t, x1, y1 - t]];
+    sides.forEach(([a, b, c, d], i) => {
+      const along = (c - a) > (d - b), L = along ? c - a : d - b, n = Math.max(1, Math.round(L / 1000));
+      for (let k = 0; k < n; k++) {
+        const s0 = along ? a + (c - a) * k / n : b + (d - b) * k / n, s1 = along ? a + (c - a) * (k + 1) / n : b + (d - b) * (k + 1) / n;
+        const cx = along ? (s0 + s1) / 2 : (a + c) / 2, cy = along ? (b + d) / 2 : (s0 + s1) / 2, z0 = stripTopAt(cx, cy);
+        add({ phase: "Bf", layer: "site", group: grp, label: lbl, box: along ? [s0, b, z0, s1, d, dpcB] : [a, s0, z0, c, s1, dpcB], h: dpcB - z0, len: s1 - s0, src, status: "drawn" });
+      }
+    });
+  };
+  { const D = PB.dd101, iX0 = ox0 + sk + bk, iX1 = ox1 - sk - bk, iY0 = oy0 + sk + bk, iY1 = oy1 - sk - bk, eastX = ox1 - sk - bk;
+    const bands = [[0, D.celcon, "bcelcon", "100 Celcon thermal block (inner leaf)", PB.FFLrel], [D.celcon, D.celcon + D.core, "bcore", "EPS insulation core", PB.FFLrel], [D.celcon + D.core, 2 * D.celcon + D.core, "bcelcon", "100 Celcon thermal block (outer leaf)", PB.FFLrel], [2 * D.celcon + D.core + D.cavity, 2 * D.celcon + D.core + D.cavity + D.stone, "bstone", "Dense concrete blockwork below ground (stone starts at ground level)", PB.platform.z]];
+    const piece = (x0, y0, x1, y1, grp, lbl, top) => { const along = (x1 - x0) > (y1 - y0), L = along ? x1 - x0 : y1 - y0, n = Math.max(1, Math.round(L / 1000));
+      for (let k = 0; k < n; k++) { const s0 = (along ? x0 : y0) + L * k / n, s1 = (along ? x0 : y0) + L * (k + 1) / n, cx = along ? (s0 + s1) / 2 : (x0 + x1) / 2, cy = along ? (y0 + y1) / 2 : (s0 + s1) / 2, z0 = stripTopAt(cx, cy);
+        add({ phase: "Bf", layer: "site", group: grp, label: lbl, box: along ? [s0, y0, z0, s1, y1, top] : [x0, s0, z0, x1, s1, top], h: top - z0, len: s1 - s0, src: D.src, status: "drawn" }); } };
+    bands.forEach(([a, b, grp, lbl, top]) => {
+      piece(iX0 - b, iY0 - b, iX0 - a, iY1 + b, grp, lbl + " – west", top);
+      piece(iX0 - a, iY0 - b, eastX, iY0 - a, grp, lbl + " – south", top);
+      piece(iX0 - a, iY1 + a, eastX, iY1 + b, grp, lbl + " – north", top);
+    });
+    // shared east side under Phase A's bearing: Jengo 370 outer skin + 100 thermal block (junction not detailed, G-01/G-10)
+    piece(ox1 - sk, oy0, ox1, S.frame.y0, "bskin", "Phase B east outer skin 365 (Jengo), south of Phase A – to ground, stone above", PB.platform.z);
+    piece(ox1 - sk, S.frame.y0, ox1, oy1, "bskin", "Phase B east outer skin 365 (Jengo; carries Phase A beams)", PB.FFLrel - PB.dpcBelowFFL);
+    piece(ox1 - sk - bk, oy0 + sk, ox1 - sk, oy1 - sk, "bblock", "Phase B east 100 thermal block (Jengo)", PB.FFLrel);
+  }
+  { const w = PB.westOwnBlock, z0 = stripTopAt((w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2);
+    add({ phase: "A", layer: "site", group: "bblock", label: "100 thermal block under Phase A's own west wall", box: [w.x0, w.y0, z0, w.x1, w.y1, -42 - 10], h: -52 - z0, len: w.y1 - w.y0, src: w.src, status: "drawn" }); }
+
+  // ---- Phase B slab build-up (deferred) — FA DD101 ----
+  const iX0 = ox0 + sk + bk, iX1 = ox1 - sk - bk, iY0 = oy0 + sk + bk, iY1 = oy1 - sk - bk, Sl = PB.slab;
+  let z = PB.FFLrel;
+  [["bscreed", `${PB.screed.t} concrete screed + UFH (finished floor, MAR)`, PB.screed.t, "space"], ["bslab", "150 RC20/25 slab, A193", Sl.rc, "structure"], ["bdpm", "1200g DPM", 0, "skin"], ["beps", "250 EPS70 (Jabfloor HP)", Sl.eps, "skin"], ["bsand", "Sand blinding", Sl.sand, "site"], ["bhardcore", "Hardcore", Sl.hardcore, "site"]].forEach(([grp, lbl, t, layer]) => {
+    const tt = Math.max(t, 2); add({ phase: "B", layer, group: grp, label: lbl + " (Phase B, later)", box: [iX0, iY0, z - tt, iX1, iY1, z], src: grp === "bscreed" ? PB.screed.src : Sl.src, status: grp === "bscreed" ? "stated" : "later", later: grp !== "bscreed" }); z -= t; });
+  const slabFormation = z;
+  PB.internalBlocks.forEach((w, i) => add({ phase: "Bf", layer: "site", group: "bblock", label: `Internal 100 thermal block wall ${i + 1} (no foundation drawn)`, box: [iX0, w.y0, slabFormation, iX1, w.y1, PB.FFLrel], h: PB.FFLrel - slabFormation, len: iX1 - iX0, src: PB.internalSrc, status: "assumed" }));
+
+  // ---- Phase B first-floor joists ----
+  const FJ = PB.ffJoists;
+  FJ.list.forEach(([x0, x1, y0, y1], i) => add({ phase: "B", layer: "structure", group: "ffjoist", label: `B first-floor joist ${i + 1} 300 metal-web (${Math.round(x1 - x0) > 60 ? "72" : "47"} wide)`, box: [x0, y0, FJ.topRel - FJ.depth, x1, y1, FJ.topRel], len: Math.max(x1 - x0, y1 - y0), src: FJ.src, status: "drawn" }));
+
+  // ---- Levelling round Phase B + reduce-level under the slab, on a 250 grid ----
+  let bCut = 0, bFill = 0, pCut = 0, pFill = 0; const bCells = [];
+  for (let x = PR.x0 - 6000; x < 0; x += 250) for (let y = PR.y0 - 4000; y < PR.y1 + 4000; y += 250) {
+    const cx = x + 125, cy = y + 125, g0 = GL(cx, cy), inside = cx > iX0 && cx < iX1 && cy > iY0 && cy < iY1, a = 0.0625;
+    const tgt = inside ? slabFormation : PGL(cx, cy), d = (g0 - tgt) / 1000 * a;
+    if (inside) { if (d > 0) bCut += d; else bFill -= d; } else { if (d > 0) pCut += d; else pFill -= d; }
+    if (d > 0.005 && x % 500 === 0 && y % 500 === 0) bCells.push([x, y, g0]);
+  }
+  const wCut = pCut;
+
+  // ---- Ground beams (STRUCTURE) ----
+  S.groundBeams.forEach(b => {
+    const bb = b.axis === "X" ? [b.from, b.at - b.b / 2, beamSoffit, b.to, b.at + b.b / 2, beamTop] : [b.at - b.b / 2, b.from, beamSoffit, b.at + b.b / 2, b.to, beamTop];
+    add({ layer: "structure", group: "gbeam", label: `${b.id} ${b.name}`, box: bb, len: b.to - b.from, src: b.src, status: "drawn", spec: b.name });
+  });
+  const gb = id => S.groundBeams.find(b => b.id === id);
+  const sIn = gb("GB1-S in").at + 45, mS = gb("GB3-M").at - 50, mN = gb("GB3-M").at + 50, nIn = gb("GB1-N in").at - 45;
+
+  // ---- Floor joists ----
+  const joists = (xs, y0, y1, bay) => xs.forEach((x, i) => {
+    add({ layer: "structure", group: "joist", label: `${bay} joist J${i + 1} ${F.joistDepth}x${F.joistB} I-joist`, box: [x - F.joistB / 2, y0, joistBot, x + F.joistB / 2, y1, joistTop], len: y1 - y0, bay, src: F[bay + "Bay"].src, status: "drawn" });
+  });
+  joists(F.southBay.xs, sIn, mS, "south"); joists(F.northBay.xs, mN, nIn, "north");
+  // noggins
+  const nog = (xs, y0, y1, bay) => {
+    const span = y1 - y0, rows = span > 4500 ? [1 / 3, 2 / 3] : [1 / 2];
+    rows.forEach(f => { const y = y0 + span * f; for (let i = 0; i < xs.length - 1; i++) { const a = xs[i] + F.joistB / 2, b = xs[i + 1] - F.joistB / 2; if (b - a < 20) continue; add({ layer: "structure", group: "noggin", label: `${bay} noggin`, box: [a, y - 23, joistBot + 50, b, y + 23, joistTop - 50], len: b - a, src: F.noggins.src, status: "drawn-rule" }); } });
+  };
+  nog(F.southBay.xs, sIn, mS, "south"); nog(F.northBay.xs, mN, nIn, "north");
+
+  // ---- Floor build-up (SKIN / SPACE) ----
+  const inX0 = 0, inX1 = S.frame.lengthX - S.frame.wall, inY0 = (S.frame.y0 || 0) + S.frame.wall, inY1 = S.frame.widthY - S.frame.wall;
+  const bays = [[0, sIn, 13197, mS], [0, mN, 13197, nIn]];
+  bays.forEach(([x0, y0, x1, y1], i) => {
+    add({ layer: "skin", group: "insul", label: `Floor insulation bay ${i ? "N" : "S"} (Warmcel)`, box: [x0, y0, joistBot, x1, y1, joistTop], src: F.insulation.src, status: "assumed" });
+    add({ layer: "skin", group: "underside", label: `Underside closure board bay ${i ? "N" : "S"}`, box: [x0, y0, joistBot - F.underside.t, x1, y1, joistBot], src: F.underside.src, status: "assumed" });
+  });
+  // ---- Stone skirt round the Phase A platform edge (MAR 30 Nov, G-45) ----
+  const PL = F.plinth;
+  if (PL) {
+    const stoneSk = PL.material !== "earth blocks", T = PL.t, deckSoffit = -(S.deck.boardT + S.deck.beam.d), obst = S.posts.list.map(([x, y]) => ({ x, y, sx: 215, sy: 215 })); // stone runs past the ground-beam piers (built round them); stops either side of the post piers so the posts stay clear of the stone
+    const vents = [];
+    PL.runs.forEach(R => {
+      const lo = R.at - T / 2, hi = R.at + T / 2, topZ = R.top === "deck" ? deckSoffit : R.top === "joists" ? -(S.deck.boardT + S.deck.joist.d) : beamSoffit;
+      const obR = R.top === "floor" ? [...obst, ...pierList.map(p => ({ x: p.x, y: p.y, sx: p.s[0], sy: p.s[1] }))] : obst; // under the house the brick piers are part of the wall line
+      const blk = obR.filter(p => R.ax === "X" ? Math.abs(p.y - R.at) < p.sy / 2 + T / 2 && p.x + p.sx / 2 > R.from && p.x - p.sx / 2 < R.to : Math.abs(p.x - R.at) < p.sx / 2 + T / 2 && p.y + p.sy / 2 > R.from && p.y - p.sy / 2 < R.to)
+        .map(p => R.ax === "X" ? [p.x - p.sx / 2, p.x + p.sx / 2] : [p.y - p.sy / 2, p.y + p.sy / 2]).sort((u, v) => u[0] - v[0]);
+      let pieces = [], s0 = R.from; blk.forEach(([p0, p1]) => { if (p0 > s0) pieces.push([s0, p0]); s0 = Math.max(s0, p1); }); if (R.to > s0) pieces.push([s0, R.to]);
+      const inward = Math.sign(R.ax === "X" ? 4600 - R.at : 6700 - R.at), fc = R.top === "joists" ? R.at + inward * (PL.footing.b - T) / 2 : R.at; // under the deck the footing steps inward, clear of the post piers
+      const bx = (z0, z1, w0, w1, q, w) => R.ax === "X" ? [q, w0, z0, w, w1, z1] : [w0, q, z0, w1, w, z1];
+      const glAt = u => R.ax === "X" ? GL(u, R.at) : GL(R.at, u);
+      pieces.forEach(([p0, p1]) => { for (let u = p0; u < p1 - 1; u += 1000) { const v = Math.min(p1, u + 1000), gl = glAt((u + v) / 2);
+        const fTop = gl - PL.footing.topBelowGL, fBot = fTop - PL.footing.d;
+        add({ layer: "site", group: "pstrip", label: `Skirt footing ${R.side} 450x200 GEN1`, box: bx(fBot, fTop, fc - PL.footing.b / 2, fc + PL.footing.b / 2, u, v), len: v - u, src: PL.footSrc, status: "assumed" });
+        if (topZ - fTop < 20) continue;
+        const hz = PL.hatch; let segs = [[u, v]];
+        if (R.side === hz.side && hz.x1 > u && hz.x0 < v) { const d0 = Math.max(u, hz.x0), d1 = Math.min(v, hz.x1), glH = glAt((hz.x0 + hz.x1) / 2), dTop = Math.min(topZ - 150, glH + 50 + hz.h);
+          segs = [[u, d0], [d1, v]].filter(([q, w]) => w - q > 5);
+          add({ layer: "skin", group: "pstone", label: stoneSk ? "Stone over access door (on a lintel)" : "Earth blocks over access door (on a lintel)", box: bx(dTop, topZ, lo, hi, d0, d1), len: d1 - d0, src: PL.src, status: "stated", face: (d1 - d0) * (topZ - dTop) / 1e6 });
+          add({ layer: "skin", group: stoneSk ? "pstone" : "pbase", label: "Stone under access door", box: bx(fTop, glH + 50, lo, hi, d0, d1), len: d1 - d0, src: PL.src, status: "stated", face: (d1 - d0) * Math.max(0, glH + 50 - fTop) / 1e6 });
+          if (hz.x0 >= u && hz.x0 < v) add({ layer: "skin", group: "hatch", label: `Locked steel access door ${hz.x1 - hz.x0}x${Math.round(dTop - glH - 50)} (Mar's way under)`, box: bx(glH + 50, dTop, lo - 5, lo + 35, hz.x0, hz.x1), src: hz.src, status: "stated" }); }
+        if (stoneSk) { segs.forEach(([q, w]) => add({ layer: "skin", group: "pstone", label: `Herefordshire stone skirt, ${R.side}, ${T} thick`, box: bx(fTop, topZ, lo, hi, q, w), len: w - q, h: topZ - fTop, src: PL.stoneSrc || PL.src, status: "stated", face: (w - q) * (topZ - fTop) / 1e6, vol: (w - q) * T * (topZ - fTop) / 1e9 })); vents.push({ R, u, v, out: R.ax === "X" ? (R.at < 4000 ? lo : hi) : hi, h: topZ - gl, topZ }); continue; }
+        const zb = Math.min(topZ, gl + (PL.baseAboveGL || 0));
+        segs.forEach(([q, w]) => { if (zb - fTop > 5) add({ layer: "skin", group: "pbase", label: `Skirt stone base course + DPC, ${R.side}`, box: bx(fTop, zb, lo, hi, q, w), len: w - q, h: zb - fTop, src: PL.src, status: "assumed", face: (w - q) * Math.max(0, zb - gl) / 1e6, vol: (w - q) * T * (zb - fTop) / 1e9 });
+          if (topZ - zb > 5) add({ layer: "skin", group: "pstone", label: `Earth-block skirt, ${R.side}, ${T} thick (2 blocks wide)`, box: bx(zb, topZ, lo, hi, q, w), len: w - q, h: topZ - zb, src: PL.earthSrc || PL.src, status: "stated", face: (w - q) * (topZ - zb) / 1e6, vol: (w - q) * T * (topZ - zb) / 1e9 }); });
+        vents.push({ R, u, v, out: R.ax === "X" ? (R.at < 4000 ? lo : hi) : hi, h: topZ - gl, topZ });
+      } });
+    });
+    const hz = PL.hatch, vc = vents.filter(v => v.h > PL.vents.h + 150 && !(v.R.side === hz.side && v.v > hz.x0 - 300 && v.u < hz.x1 + 300)), step = vc.length / PL.vents.n;
+    for (let i = 0; i < PL.vents.n && vc.length; i++) { const v = vc[Math.floor(i * step + step / 2)], m = (v.u + v.v) / 2, w = PL.vents.w / 2, z1 = v.topZ - 60, z0 = z1 - PL.vents.h;
+      add({ layer: "skin", group: "pvent", label: "215x140 stainless louvre vent + 3 mm mesh", box: v.R.ax === "X" ? [m - w, v.out - 15, z0, m + w, v.out + 15, z1] : [v.out - 15, m - w, z0, v.out + 15, m + w, z1], src: PL.vents.src, status: "assumed" }); }
+  }
+  add({ layer: "skin", group: "deckboard", label: "12 Propassiv airtight deck, taped (to frame line)", box: [0, S.frame.y0 || 0, joistTop, S.frame.lengthX, S.frame.widthY, joistTop + F.build[2].t], src: F.build[2].src, status: "drawn" });
+  { const z0 = joistTop + F.build[2].t; for (let x = 200; x < inX1; x += 400) add({ layer: "space", group: "fbatten", label: "38x50 floor batten (service zone)", box: [x - 25, inY0, z0, x + 25, inY1, z0 + 38], len: inY1 - inY0, src: F.build[1].src, status: "drawn-rule" }); }
+  add({ layer: "space", group: "finish", label: "Solid ash floor (inside walls)", box: [inX0, inY0, -F.build[0].t, inX1, inY1, 0], src: F.build[0].src, status: "stated" });
+
+  // ---- Deck subframe ----
+  const D = S.deck, dTop = -D.boardT, djBot = dTop - D.joist.d;
+  D.south.joistXs.forEach((x, i) => add({ layer: "structure", group: "deckjoist", label: `S deck joist ${i + 1} 150x50`, box: [x - 25, D.south.y0, djBot, x + 25, D.south.y1, dTop], len: D.south.y1 - D.south.y0, src: D.joist.src, status: "drawn" }));
+  D.east.joistYs.forEach((y, i) => add({ layer: "structure", group: "deckjoist", label: `E deck joist ${i + 1} 150x50`, box: [D.east.x0, y - 25, djBot, D.east.x1, y + 25, dTop], len: D.east.x1 - D.east.x0, src: D.joist.src, status: "drawn" }));
+  const bz0 = dTop - D.beam.d;
+  add({ layer: "structure", group: "deckbeam", label: "S deck beam 200x100", box: [D.beamS.x0, D.beamS.y - 50, bz0, D.beamS.x1, D.beamS.y + 50, dTop], len: D.beamS.x1 - D.beamS.x0, src: D.beam.src, status: "drawn" });
+  add({ layer: "structure", group: "deckbeam", label: "E deck beam 200x100", box: [D.beamE.x - 50, D.beamE.y0, bz0, D.beamE.x + 50, D.beamE.y1, dTop], len: D.beamE.y1 - D.beamE.y0, src: D.beam.src, status: "drawn" });
+  add({ layer: "structure", group: "deckbeam", label: "N deck edge 200x100", box: [D.beamN.x0, D.beamN.y - 50, bz0, D.beamN.x1, D.beamN.y + 50, dTop], len: D.beamN.x1 - D.beamN.x0, src: D.beam.src, status: "drawn" });
+  add({ layer: "skin", group: "deckboards", label: "Deck boards S", box: [0, -1222, dTop, 16065, S.frame.y0 || 0, 0], src: D.boardSrc, status: "assumed" });
+  add({ layer: "skin", group: "deckboards", label: "Deck boards E", box: [S.frame.lengthX, S.frame.y0 || 0, dTop, 16065, 9551, 0], src: D.boardSrc, status: "assumed" });
+
+  // ---- Reduce-level dig under floor (SITE) on a 500 grid ----
+  const voidZ = joistBot - F.underside.t - SB.minVoid; let digVol = 0, digArea = 0; const digCells = [];
+  for (let x = 0; x < S.frame.lengthX; x += 500) for (let y = 0; y < S.frame.widthY; y += 500) {
+    const g = GL(x + 250, y + 250); if (g > voidZ) { digVol += (g - voidZ) / 1000 * 0.25; digArea += 0.25; digCells.push([x, y, g]); }
+  }
+
+
+  // ---- ROOF STRUCTURE (Jengo 1003/1005/1006) ----
+  // seg members: p0,p1 = top-centre line of the member (mm); b = width (horizontal), d = depth (perpendicular)
+  const seg = (o) => { const [a, b2] = [o.p0, o.p1]; o.len = Math.hypot(b2[0] - a[0], b2[1] - a[1], b2[2] - a[2]);
+    const xs = [a[0], b2[0]], ys = [a[1], b2[1]], zs = [a[2], b2[2]]; o.box = [Math.min(...xs) - o.b / 2, Math.min(...ys) - o.b / 2, Math.min(...zs) - o.d, Math.max(...xs) + o.b / 2, Math.max(...ys) + o.b / 2, Math.max(...zs)]; o.seg = true; return add(o); };
+  const RA = S.roofA, tA = Math.tan(RA.pitch * Math.PI / 180), topA = y => RA.topAtRidge - tA * Math.abs(y - RA.ridgeY);
+  const ra = RA.rafters;
+  ra.xs.forEach((x, i) => { seg({ layer: "structure", group: "rafterA", label: `A rafter R${i + 1} (S slope) ${ra.name}`, p0: [x, ra.y0, topA(ra.y0)], p1: [x, RA.ridgeY - 45, topA(RA.ridgeY - 45)], b: ra.b, d: ra.d, src: ra.src, status: "drawn" });
+    seg({ layer: "structure", group: "rafterA", label: `A rafter R${i + 1} (N slope) ${ra.name}`, p0: [x, RA.ridgeY + 45, topA(RA.ridgeY + 45)], p1: [x, ra.y1, topA(ra.y1)], b: ra.b, d: ra.d, src: ra.src, status: "drawn" }); });
+  { const r = RA.ridge; add({ layer: "structure", group: "ridgeA", label: r.name, box: [r.x0, RA.ridgeY - r.b / 2, RA.topAtRidge - r.d, r.x1, RA.ridgeY + r.b / 2, RA.topAtRidge], len: r.x1 - r.x0, src: r.src, status: "drawn" }); }
+  { const T = RA.intTruss, dz = T.rafter.d / Math.cos(RA.pitch * Math.PI / 180);
+    add({ layer: "structure", group: "truss", label: "Internal feature truss – " + T.tie.name, box: [T.x - T.tie.b / 2, T.y0, T.tie.topZ - T.tie.d, T.x + T.tie.b / 2, T.y1, T.tie.topZ], len: T.y1 - T.y0, src: T.src, status: "drawn" });
+    // MAR 29 Nov (revised): truss rafters sit in the rafter zone, lined over with the vault; only the tie beam shows below the ceiling (as JV 1006)
+    [[T.y0, RA.ridgeY - 45], [RA.ridgeY + 45, T.y1]].forEach(([a, b], k) => seg({ layer: "structure", group: "truss", label: `Internal feature truss – ${T.rafter.name} (${k ? "N" : "S"}), within rafter zone`, p0: [T.x, a, topA(a)], p1: [T.x, b, topA(b)], b: T.rafter.b, d: T.rafter.d, src: T.src, status: "drawn" })); }
+  const cz = 125 / Math.cos(RA.pitch * Math.PI / 180);
+  [["canopyS", "S"], ["canopyN", "N"]].forEach(([k, side]) => { const c = RA[k]; c.xs.forEach((x, i) => seg({ layer: "structure", group: "canopyRafter", label: `${side} canopy rafter ${i + 1} ${c.name}`, p0: [x, c.y0, topA(c.y0)], p1: [x, c.y1, topA(c.y1)], b: c.b, d: c.d, src: c.src, status: "drawn" })); });
+  { const c = RA.canopyE; c.xs.forEach((x, i) => { seg({ layer: "structure", group: "canopyRafter", label: `E canopy rafter ${i + 1} (S slope) ${c.name}`, p0: [x, c.y0, topA(c.y0)], p1: [x, RA.ridgeY - 50, topA(RA.ridgeY - 50)], b: c.b, d: c.d, src: c.src, status: "drawn" });
+    seg({ layer: "structure", group: "canopyRafter", label: `E canopy rafter ${i + 1} (N slope) ${c.name}`, p0: [x, RA.ridgeY + 50, topA(RA.ridgeY + 50)], p1: [x, c.y1, topA(c.y1)], b: c.b, d: c.d, src: c.src, status: "drawn" }); }); }
+  // eaves beams & purlins sit under the canopy rafters
+  [RA.eavesS, RA.eavesN].forEach(e => add({ layer: "structure", group: "eavesBeam", label: e.name, box: [e.x0, e.y - 50, topA(e.y) - cz - 200, e.x1, e.y + 50, topA(e.y) - cz], len: e.x1 - e.x0, src: e.src, status: "drawn" }));
+  RA.purlinsE.ys.forEach((y, i) => add({ layer: "structure", group: "purlin", label: RA.purlinsE.names[i], box: [RA.purlinsE.x0, y - 50, topA(y) - cz - 200, RA.purlinsE.x1, y + 50, topA(y) - cz], len: RA.purlinsE.x1 - RA.purlinsE.x0, src: RA.purlinsE.src, status: "drawn" }));
+  // external feature truss (175x100): tie, rafters, king post, 2 struts
+  { const E = RA.extTruss, b = E.sec.b, d = E.sec.d, x = E.x, under = y => topA(y) - cz;
+    add({ layer: "structure", group: "truss", label: "External feature truss – tie beam " + E.name, box: [x - b / 2, E.y0, E.tieTopZ - d, x + b / 2, E.y1, E.tieTopZ], len: E.y1 - E.y0, src: E.src, status: "drawn" });
+    [[E.y0, RA.ridgeY - 50], [RA.ridgeY + 50, E.y1]].forEach(([a, c], k) => seg({ layer: "structure", group: "truss", label: `External feature truss – rafter (${k ? "N" : "S"})`, p0: [x, a, under(a)], p1: [x, c, under(c)], b, d, src: E.src, status: "drawn" }));
+    add({ layer: "structure", group: "truss", label: "External feature truss – king post", box: [x - b / 2, RA.ridgeY - d / 2, E.tieTopZ, x + b / 2, RA.ridgeY + d / 2, under(RA.ridgeY) - d], len: under(RA.ridgeY) - d - E.tieTopZ, src: E.src, status: "drawn" });
+    E.strutTo.forEach((y, k) => seg({ layer: "structure", group: "truss", label: `External feature truss – strut ${k + 1}`, p0: [x, RA.ridgeY + (y < RA.ridgeY ? -d / 2 : d / 2), E.tieTopZ + d], p1: [x, y, under(y) - d], b, d, src: E.src, status: "drawn" })); }
+  // north cantilever braces (arm + diagonal)
+  { const Bc = RA.braces, armTop = topA(RA.eavesN.y) - cz - 200;
+    Bc.xs.forEach((x, i) => { add({ layer: "structure", group: "brace", label: `N cantilever arm ${i + 1} ${Bc.name}`, box: [x - Bc.b / 2, Bc.y0 - 75, armTop - Bc.d, x + Bc.b / 2, Bc.y1, armTop], len: Bc.y1 - Bc.y0, src: Bc.src, status: "drawn" });
+      seg({ layer: "structure", group: "brace", label: `N cantilever diagonal ${i + 1}`, p0: [x, Bc.y0 + 75, armTop - Bc.d - Bc.drop], p1: [x, Bc.y1 - 100, armTop - Bc.d], b: Bc.b, d: Bc.d, src: Bc.src, status: "assumed" }); }); }
+  // posts run up to what they carry
+  { const armTop = topA(RA.eavesN.y) - cz - 200, sSoff = y => topA(y) - cz - 200;
+    M.filter(m => m.group === "post").forEach(m => { const x = (m.box[0] + m.box[3]) / 2, y = (m.box[1] + m.box[4]) / 2;
+      const top = x > 15900 ? RA.extTruss.tieTopZ - RA.extTruss.sec.d : y < 0 ? sSoff(RA.eavesS.y) : armTop - RA.braces.d;
+      m.box[5] = top; m.len = top - m.box[2]; m.src = S.posts.src + "; top set by roof member it carries"; }); }
+
+  // ---- WALLS: Phase A twin-stud framing, stud by stud ----
+  const W = S.walls, rafD = RA.rafters.d / Math.cos(RA.pitch * Math.PI / 180), wallZ0 = joistTop; // sole plate on ring beam top
+  const leafTop = (y) => topA(y) - rafD; // underside of rafter plane above that point
+  const cut = []; // cutting list entries
+  const C = (label, sec, len) => cut.push({ label, sec, len: Math.round(len) });
+  Object.entries(W.A).forEach(([side, w0]) => {
+    // gable walls (Y axis) butt between the S and N walls: their frame runs between the S/N inner faces (follows the wall depth),
+    // and their outer layers (ply, cladding) wrap the corner out to the S/N outer faces so the corners are closed
+    const w = { ...w0 }; let cornerLo = null, cornerHi = null;
+    if (w.axis === "Y") { const sO = W.A.S.outer, nO = W.A.N.outer;
+      if (Math.abs(w.from - (sO + WD)) < 400) { w.from = sO + WD; cornerLo = sO; }
+      if (Math.abs(w.to - (nO - WD)) < 400) { w.to = nO - WD; cornerHi = nO; } }
+    const xCornerHi = w.axis === "X" && Math.abs(w.to - W.A.E.outer) < 5, xCornerLo = w.axis === "X" && Math.abs(w.from - W.A.W.outer) < 5;
+    const isX = w.axis === "X", leaves = [[0, 90, "outer"], [90 + W.gap, 180 + W.gap, "inner"]], ops = w.openings.map(o => { const cw = o.units && o.units.length ? o.units.reduce((s, u) => s + u.w, 0) + 20 : o.w; return { ...o, lw: o.w, w: cw, a0: o.c - cw / 2, a1: o.c + cw / 2 }; }); // structural opening = Idealcombi units + 10 fixing gap each side (Jengo lintel length kept)
+    const P = (along, across, z) => isX ? [along, across, z] : [across, along, z];
+    const bx = (a0, a1, c0, c1, z0, z1) => { const p = P(Math.min(a0, a1), Math.min(c0, c1), z0), q = P(Math.max(a0, a1), Math.max(c0, c1), z1); return [p[0], p[1], p[2], q[0], q[1], q[2]]; };
+    leaves.forEach(([o0, o1, leaf]) => {
+      const c0 = w.outer + w.dir * o0, c1 = w.outer + w.dir * o1, cm = (c0 + c1) / 2;
+      const topAt = a => isX ? leafTop(cm) : leafTop(a); // long walls level; gables follow the roof
+      const plateZ1 = wallZ0 + 38 * W.plates.bottom;
+      // bottom plates
+      for (let k = 0; k < W.plates.bottom; k++) { add({ layer: "structure", group: "wplate", label: `${side} wall ${leaf} ${k ? "bottom binder" : "sole plate"} 90x38`, box: bx(w.from, w.to, c0, c1, wallZ0 + 38 * k, wallZ0 + 38 * (k + 1)), len: w.to - w.from, src: W.src, status: "drawn-rule" }); C(`${side} ${leaf} ${k ? "bottom binder" : "sole plate"}`, "90x38 C16", w.to - w.from); }
+      // top plates (raking on gables)
+      for (let k = 0; k < W.plates.top; k++) {
+        if (isX) { const z1 = topAt(0) - 38 * k; add({ layer: "structure", group: "wplate", label: `${side} wall ${leaf} ${k ? "head binder" : "head plate"} 90x38`, box: bx(w.from, w.to, c0, c1, z1 - 38, z1), len: w.to - w.from, src: W.src, status: "drawn-rule" }); C(`${side} ${leaf} head plate`, "90x38 C16", w.to - w.from); }
+        else { const segs = RA.ridgeY > w.from && RA.ridgeY < w.to ? [[w.from, RA.ridgeY], [RA.ridgeY, w.to]] : [[w.from, w.to]];
+          segs.forEach(([a, b]) => { const o = seg({ layer: "structure", group: "wplate", label: `${side} gable ${leaf} raking ${k ? "binder" : "head plate"} 90x38`, p0: P(a, cm, topAt(a) - 38 * k), p1: P(b, cm, topAt(b) - 38 * k), b: 90, d: 38, src: W.src, status: "drawn-rule" }); C(`${side} ${leaf} raking head plate`, "90x38 C16", o.len); }); }
+      }
+      // stud positions: regular grid, skip openings, add king+jack each side
+      const inOp = a => ops.find(o => a > o.a0 - 76 - 19 && a < o.a1 + 76 + 19);
+      const studs = []; const grid = [];
+      const off = W.stagger && leaf === "inner" ? W.spacing / 2 : 0; // staggered double stud: inner leaf offset half a bay
+      if (off) grid.push(w.from + 19);
+      for (let a = w.from + 19 + off; a <= w.to - 19 + 1; a += W.spacing) grid.push(a);
+      if (grid[grid.length - 1] < w.to - 19 - 1) grid.push(w.to - 19);
+      grid.forEach(a => { const o = inOp(a); if (!o) studs.push({ a, kind: "stud" }); });
+      ops.forEach(o => { [[o.a0 - 57, "king"], [o.a0 - 19, "jack"], [o.a1 + 19, "jack"], [o.a1 + 57, "king"]].forEach(([a, kind]) => studs.push({ a, kind, o })); });
+      studs.forEach(st => {
+        const top = (isX ? topAt(0) : topAt(st.a)) - 38 * W.plates.top;
+        let zt = top;
+        if (st.kind === "jack") zt = W.headClear;
+        add({ layer: "structure", group: "wstud", label: `${side} wall ${leaf} ${st.kind} 90x38`, box: bx(st.a - 19, st.a + 19, c0, c1, plateZ1, zt), len: zt - plateZ1, src: W.src, status: "drawn-rule" });
+        C(`${side} ${leaf} ${st.kind}`, "90x38 C16", zt - plateZ1);
+      });
+      // lintels, cripples, sills
+      ops.forEach((o, i) => {
+        const lz0 = W.headClear, lz1 = lz0 + o.lint, L = o.w + 2 * 38;
+        for (let k = 0; k < 2; k++) { add({ layer: "structure", group: "wlintel", label: `${side} opening ${i + 1} ${leaf} lintel ${o.lint}x45 C24 (${o.ref})`, box: bx(o.a0 - 38, o.a1 + 38, c0 + (w.dir > 0 ? 45 * k : -45 * k), c0 + (w.dir > 0 ? 45 * (k + 1) : -45 * (k + 1)), lz0, lz1), len: L, src: "JV 1002 Lintel " + (o.lint === 100 ? "1: 4 No. 100x45" : "2: 4 No. 150x45") + " C24", status: "drawn" }); C(`${side} lintel ${i + 1}`, `${o.lint}x45 C24`, L); }
+        grid.filter(a => a > o.a0 && a < o.a1).forEach(a => { const top = (isX ? topAt(0) : topAt(a)) - 38 * W.plates.top; if (top - lz1 > 40) { add({ layer: "structure", group: "wstud", label: `${side} ${leaf} cripple over opening ${i + 1}`, box: bx(a - 19, a + 19, c0, c1, lz1, top), len: top - lz1, src: W.src, status: "drawn-rule" }); C(`${side} ${leaf} cripple (head)`, "90x38 C16", top - lz1); }
+          if (o.sill) { add({ layer: "structure", group: "wstud", label: `${side} ${leaf} cripple under sill ${i + 1}`, box: bx(a - 19, a + 19, c0, c1, plateZ1, o.sill - 38), len: o.sill - 38 - plateZ1, src: W.src, status: "drawn-rule" }); C(`${side} ${leaf} cripple (sill)`, "90x38 C16", o.sill - 38 - plateZ1); } });
+        if (o.sill) { add({ layer: "structure", group: "wplate", label: `${side} opening ${i + 1} ${leaf} sill trimmer 90x38`, box: bx(o.a0, o.a1, c0, c1, o.sill - 38, o.sill), len: o.w, src: W.src, status: "drawn-rule" }); C(`${side} sill trimmer ${i + 1}`, "90x38 C16", o.w); }
+      });
+      w["_" + leaf] = { studs, grid, c0, c1 };
+    });
+
+    // ---- windows & doors (Idealcombi quote 562436-1) + 12.5 ply reveal linings (Jengo note) ----
+    ops.forEach((o, i) => {
+      const tot = o.units.reduce((s, u) => s + u.w, 0); let a = o.c - tot / 2;
+      const fo = w.outer + w.dir * W.frameSet, fi = fo + w.dir * 149, zTop = W.headClear - 10;
+      o.units.forEach(u => {
+        const z0 = zTop - u.h, a1 = a + u.w, F = 50;
+        const lbl = `${side} opening ${i + 1}: pos ${u.pos} ${u.w}x${u.h} ${u.name}`;
+        const fr = (aa0, aa1, zz0, zz1, part) => add({ layer: "skin", group: u.kind === "door" ? "door" : "window", label: `${lbl} – ${part}`, box: bx(aa0, aa1, fo, fi, zz0, zz1), src: "Idealcombi 562436-1 pos " + u.pos + (u.asm ? " (" + u.asm + ")" : ""), status: u.asm ? "assumed" : "drawn", unit: u });
+        fr(a, a1, zTop - F, zTop, "head"); fr(a, a1, z0, z0 + F, u.kind === "door" || u.kind === "slide" ? "threshold" : "sill");
+        fr(a, a + F, z0 + F, zTop - F, "jamb"); fr(a1 - F, a1, z0 + F, zTop - F, "jamb");
+        (u.mull || []).forEach(mo => fr(a + mo - 54, a + mo + 54, z0 + F, zTop - F, "mullion 108"));
+        add({ layer: "skin", group: "glass", label: `${lbl} – triple glazing`, box: bx(a + F, a1 - F, fo + w.dir * 60, fo + w.dir * 104, z0 + F, zTop - F), area: (u.w - 2 * F) * (u.h - 2 * F) / 1e6, src: "Idealcombi 562436-1", status: "drawn", unit: u });
+        a = a1;
+      });
+      // reveal linings 12.5 ply, full wall depth, round the structural opening
+      const r0 = fi, r1 = w.outer + w.dir * WD, sillZ = o.sill || wallZ0, headZ = W.headClear, d = Math.abs(r1 - r0);
+      { const e0 = w.outer - w.dir * 111, ext = (box, part) => add({ layer: "skin", group: "revealExtA", label: `${side} opening ${i + 1} external reveal ${part} (larch return + flashing)`, box, src: "detail ASM (window set 50 in from sheathing)", status: "assumed" });
+        ext(bx(o.a0, o.a0 + 22, e0, fo, sillZ, headZ), "jamb"); ext(bx(o.a1 - 22, o.a1, e0, fo, sillZ, headZ), "jamb"); ext(bx(o.a0, o.a1, e0, fo, headZ - 22, headZ), "head");
+        if (o.sill) add({ layer: "skin", group: "sillOut", label: `${side} opening ${i + 1} external sill, black aluminium`, box: bx(o.a0, o.a1, e0 - w.dir * 30, fo, sillZ, sillZ + 20), len: o.w, src: "ASM", status: "assumed" }); }
+      const lin = (box, part, ar) => add({ layer: "skin", group: "reveal", label: `${side} opening ${i + 1} 12.5 ply reveal ${part}`, box, area: ar, src: "Jengo note: openings lined with 12.5 plywood", status: "drawn" });
+      lin(bx(o.a0, o.a0 + 12.5, r0, r1, sillZ, headZ), "jamb", d * (headZ - sillZ) / 1e6); lin(bx(o.a1 - 12.5, o.a1, r0, r1, sillZ, headZ), "jamb", d * (headZ - sillZ) / 1e6);
+      lin(bx(o.a0, o.a1, r0, r1, headZ - 12.5, headZ), "head", d * o.w / 1e6);
+      if (o.sill) lin(bx(o.a0, o.a1, r0, r1, sillZ, sillZ + 12.5), "sill", d * o.w / 1e6);
+    });
+    // gussets at each grid stud pair, both faces, every 750
+    const out = w._outer, inn = w._inner, Gs = W.gusset;
+    if (!W.stagger) out.studs.filter(s => s.kind === "stud" || s.kind === "king").forEach(s => {
+      const top = (isX ? leafTop(out.c0) : leafTop(s.a)) - 76;
+      for (let z = wallZ0 + 300; z < top - 100; z += Gs.vc) add({ layer: "structure", group: "gusset", label: `${side} gusset ${WD}x150x12 ply`, box: bx(s.a + 19, s.a + 19 + Gs.t, w.outer, w.outer + w.dir * Gs.w, z, z + Gs.h), len: Gs.w, src: Gs.src, status: "drawn-rule" });
+    });
+    // envelope layers as strips per 600 bay (split at openings)
+    const outerFace = w.outer, innerFace = w.outer + w.dir * WD;
+    const cuts = new Set([w.from, w.to]); for (let a = w.from; a < w.to; a += 600) cuts.add(a); ops.forEach(o => { if (o.a0 > w.from && o.a0 < w.to) cuts.add(o.a0); if (o.a1 > w.from && o.a1 < w.to) cuts.add(o.a1); });
+    const cs = [...cuts].sort((p, q) => p - q), bays = []; for (let i = 1; i < cs.length; i++) if (cs[i] - cs[i - 1] > 1) bays.push([cs[i - 1], cs[i]]); // strips break exactly at opening edges
+    bays.forEach(([a, b]) => {
+      const m = (a + b) / 2, top = isX ? leafTop(w.outer + w.dir * 45) : Math.min(leafTop(a), leafTop(b)), o = ops.find(o => m > o.a0 && m < o.a1); // gables: flat strips stop at the lower end; the raking bands below close up to the roof
+      const spans = o ? [[wallZ0, o.sill ? o.sill : null], [W.headClear, top]].filter(([z0, z1]) => z1 !== null && z1 > z0) : [[wallZ0, top]];
+      spans.forEach(([z0, z1]) => {
+        const aP = a === w.from && cornerLo !== null ? cornerLo : a, bP = b === w.to && cornerHi !== null ? cornerHi : b, aC = aP === a ? (isX && a === w.from && xCornerLo ? a - 111 : a) : aP - 111, bC = bP === b ? (isX && b === w.to && xCornerHi ? b + 111 : b) : bP + 111; // X walls: cladding runs on past the gable outer face to cover its batten zone
+        add({ layer: "skin", group: "wply", label: `${side} wall 12 plywood sheathing`, box: bx(aP, bP, outerFace, outerFace - w.dir * 12, z0, z1), area: (bP - aP) * (z1 - z0) / 1e6, src: W.layersOut[0].src, status: "stated" });
+        add({ layer: "skin", group: "wclad", label: `${side} wall larch cladding (on 38+38 battens)`, box: bx(aC, bC, outerFace - w.dir * 89, outerFace - w.dir * 111, z0, z1), area: (bC - aC) * (z1 - z0) / 1e6, src: W.layersOut[4].src, status: "stated" });
+        add({ layer: "skin", group: "wins", label: `${side} wall Warmcel ${WD}`, box: bx(a, b, outerFace, innerFace, z0, z1), area: (b - a) * (z1 - z0) / 1e6, src: "FA DD100 / BA", status: "drawn" });
+        add({ layer: "skin", group: "wpro", label: `${side} wall 12 Propassiv (airtight)`, box: bx(a, b, innerFace, innerFace + w.dir * 12, z0, z1), area: (b - a) * (z1 - z0) / 1e6, src: W.layersIn[0].src, status: "drawn" });
+      });
+    });
+    // eaves walls: the vault rises across the wall thickness, so lift the Warmcel and Propassiv to the vault line at the inner face
+    if (isX) bays.forEach(([a, b]) => { const t0 = leafTop(w.outer + w.dir * 45), t1 = leafTop(innerFace + w.dir * 12) + 2; if (t1 - t0 < 2) return;
+      add({ layer: "skin", group: "wins", label: `${side} wall Warmcel ${WD} (top, to the vault)`, box: bx(a, b, outerFace + w.dir * 45, innerFace, t0, t1), area: 0, src: "FA DD100 / BA", status: "drawn" });
+      add({ layer: "skin", group: "wpro", label: `${side} wall 12 Propassiv (top, to the vault)`, box: bx(a, b, innerFace, innerFace + w.dir * 12, t0, t1), area: (b - a) * (t1 - t0) / 1e6, src: W.layersIn[0].src, status: "drawn" }); });
+    // gable tops: sloping bands that follow the roof, so every layer meets the roof with no gap
+    // (cladding and ply up under the roof sheet, Warmcel up through the rafter zone, Propassiv up to the vault)
+    if (!isX) { const sides = []; if (w.from < RA.ridgeY) sides.push([w.from, Math.min(RA.ridgeY, w.to)]); if (w.to > RA.ridgeY) sides.push([Math.max(RA.ridgeY, w.from), w.to]);
+      const lx = off => outerFace + w.dir * off - w.dir * 1;
+      sides.forEach(([s0, s1]) => {
+        const c0 = s0 === w.from && cornerLo !== null ? cornerLo - 111 : s0, c1 = s1 === w.to && cornerHi !== null ? cornerHi + 111 : s1;
+        const p0 = s0 === w.from && cornerLo !== null ? cornerLo : s0, p1 = s1 === w.to && cornerHi !== null ? cornerHi : s1;
+        const band = (grp, lab, off, b, from, to, zf, d, srcO) => seg({ layer: "skin", group: grp, label: `${side} gable ${lab} (raking, up to the roof)`, p0: [lx(off), from, zf(from)], p1: [lx(off), to, zf(to)], b, d, area: Math.abs(to - from) * ((zf(from) + zf(to) - leafTop(from) - leafTop(to)) / 2 + 55) / 1e6, src: srcO.src, status: srcO.status });
+        band("wclad", "larch cladding", -100, 22, c0, c1, y => topA(y) + 60, 520, { src: W.layersOut[4].src, status: "stated" });
+        band("wply", "12 plywood", -6, 12, p0, p1, y => topA(y) + 40, 520, { src: W.layersOut[0].src, status: "stated" });
+        band("wins", `Warmcel ${WD}`, WD / 2, WD - 2, s0, s1, y => topA(y), rafD + 150, { src: "FA DD100 / BA", status: "drawn" });
+        band("wpro", "12 Propassiv", WD + 6, 12, s0, s1, y => leafTop(y), 150, { src: W.layersIn[0].src, status: "drawn" }); }); }
+  });
+  // ---- Phase B roof ----
+  const RB = S.roofB, tB = Math.tan(RB.pitch * Math.PI / 180), topB = x => RB.topAtRidge - tB * Math.abs(x - RB.ridgeX);
+  RB.rafters.ys.forEach((y, i) => { const r = RB.rafters;
+    seg({ phase: "B", layer: "structure", group: "rafterB", label: `B rafter ${i + 1} (W slope) ${r.name}`, p0: [r.x0, y, topB(r.x0)], p1: [RB.ridgeX - 45, y, topB(RB.ridgeX - 45)], b: r.b, d: r.d, src: r.src, status: "drawn" });
+    seg({ phase: "B", layer: "structure", group: "rafterB", label: `B rafter ${i + 1} (E slope) ${r.name}`, p0: [RB.ridgeX + 45, y, topB(RB.ridgeX + 45)], p1: [r.x1, y, topB(r.x1)], b: r.b, d: r.d, src: r.src, status: "drawn" }); });
+  { const r = RB.ridge; add({ phase: "B", layer: "structure", group: "ridgeB", label: r.name, box: [RB.ridgeX - r.b / 2, r.y0, RB.topAtRidge - r.d, RB.ridgeX + r.b / 2, r.y1, RB.topAtRidge], len: r.y1 - r.y0, src: r.src, status: "drawn" });
+    const L = RB.ridgeLintels; L.ys.forEach((y, i) => add({ phase: "B", layer: "structure", group: "ridgeB", label: `${L.name} (ridge support ${i + 1})`, box: [L.x0, y - L.b / 2, PB.ffJoists.topRel - L.d + 2400, L.x1, y + L.b / 2, PB.ffJoists.topRel + 2400], len: L.x1 - L.x0, src: L.src, status: "assumed" }));
+    // Jengo B wall plates replaced by the twin-stud head plates (walls section)
+  }
+
+  // ---- WALLS: Phase B twin-stud, balloon frame over two storeys ----
+  { const WB = W.B, BM = W.Bmeta, cB0 = Math.cos(RB.pitch * Math.PI / 180), rafDB = RB.rafters.d / Math.cos(RB.pitch * Math.PI / 180), z0 = PB.FFLrel, plateZ1 = z0 + 38 * W.plates.bottom;
+    const stoneZ0 = PB.platform.z, stoneZ1 = PB.FFLrel + BM.stoneTopRel, FJ = PB.ffJoists;
+    const aRoofTop = y => (y > S.roofFinish.A.y0 && y < S.roofFinish.A.y1) ? topA(y) + 140 : null; // Phase A roof finish against B's east wall
+    Object.entries(WB).forEach(([side, w]) => {
+      const isX = w.axis === "X", nm = "B " + side;
+      const P = (along, across, z) => isX ? [along, across, z] : [across, along, z];
+      const bx = (a0, a1, c0, c1, zz0, zz1) => { const p = P(Math.min(a0, a1), Math.min(c0, c1), zz0), q = P(Math.max(a0, a1), Math.max(c0, c1), zz1); return [p[0], p[1], p[2], q[0], q[1], q[2]]; };
+      const topAt = (a, c) => topB(isX ? a : c) - rafDB; // gables (S/N) follow the 30° roof, eaves walls (W/E) are level
+      const ops = w.openings.map(o => { const h = o.units.length ? Math.max(...o.units.map(u => u.h)) : 0, head = z0 + o.head;
+        const cw = o.opening ? o.w : o.units.reduce((s, u) => s + u.w, 0) + 20; // structural opening = units + 10 fixing gap each side; lintel keeps Jengo length
+        return { ...o, lw: o.w, w: cw, a0: o.c - cw / 2, a1: o.c + cw / 2, head, lint: 150, sill: o.door ? null : head - h - 20 }; });
+      const bottomOf = o => o.sill ? o.sill - 38 : plateZ1;
+      // split a vertical run [za, zb] at stud position a around the openings that cover it
+      const pieces = (list, za, zb) => { const out = []; let cur = za; list.slice().sort((p, q) => p.head - q.head).forEach(o => { if (bottomOf(o) - cur > 40) out.push([cur, bottomOf(o)]); cur = Math.max(cur, o.head + o.lint); }); if (zb - cur > 40) out.push([cur, zb]); return out; };
+      [[0, 90, "outer"], [90 + W.gap, 180 + W.gap, "inner"]].forEach(([o0, o1, leaf]) => {
+        const c0 = w.outer + w.dir * o0, c1 = w.outer + w.dir * o1, cm = (c0 + c1) / 2;
+        for (let k = 0; k < W.plates.bottom; k++) { add({ phase: "B", layer: "structure", group: "wplate", label: `${nm} wall ${leaf} ${k ? "bottom binder" : "sole plate"} 90x38`, box: bx(w.from, w.to, c0, c1, z0 + 38 * k, z0 + 38 * (k + 1)), len: w.to - w.from, src: BM.frameSrc, status: "drawn-rule" }); C(`${nm} ${leaf} ${k ? "bottom binder" : "sole plate"}`, "90x38 C16", w.to - w.from); }
+        for (let k = 0; k < W.plates.top; k++) {
+          if (!isX) { const zt = topAt(0, cm) - 38 * k; add({ phase: "B", layer: "structure", group: "wplate", label: `${nm} wall ${leaf} ${k ? "head binder" : "head plate"} 90x38`, box: bx(w.from, w.to, c0, c1, zt - 38, zt), len: w.to - w.from, src: BM.frameSrc, status: "drawn-rule" }); C(`${nm} ${leaf} head plate`, "90x38 C16", w.to - w.from); }
+          else [[w.from, RB.ridgeX], [RB.ridgeX, w.to]].forEach(([a, b]) => { const o = seg({ phase: "B", layer: "structure", group: "wplate", label: `${nm} gable ${leaf} raking ${k ? "binder" : "head plate"} 90x38`, p0: P(a, cm, topAt(a, cm) - 38 * k), p1: P(b, cm, topAt(b, cm) - 38 * k), b: 90, d: 38, src: BM.frameSrc, status: "drawn-rule" }); C(`${nm} ${leaf} raking head plate`, "90x38 C16", o.len); });
+        }
+        const stud = (a, za, zb, kind) => { add({ phase: "B", layer: "structure", group: "wstud", label: `${nm} wall ${leaf} ${kind} 90x38`, box: bx(a - 19, a + 19, c0, c1, za, zb), len: zb - za, src: BM.frameSrc, status: "drawn-rule" }); C(`${nm} ${leaf} ${kind}`, "90x38 C16", zb - za); };
+        const grid = [], off = W.stagger && leaf === "inner" ? W.spacing / 2 : 0; if (off) grid.push(w.from + 19); for (let a = w.from + 19 + off; a <= w.to - 19 + 1; a += W.spacing) grid.push(a); if (grid[grid.length - 1] < w.to - 20) grid.push(w.to - 19);
+        grid.forEach(a => { const near = ops.filter(o => a > o.a0 - 95 && a < o.a1 + 95);
+          if (near.some(o => a <= o.a0 || a >= o.a1)) return; // king/jack takes this position
+          const top = topAt(a, cm) - 38 * W.plates.top; pieces(near, plateZ1, top).forEach(([za, zb]) => stud(a, za, zb, near.length ? "cripple" : "stud")); });
+        ops.forEach(o => {
+          [o.a0 - 57, o.a1 + 57].forEach(a => { const others = ops.filter(p => p !== o && a > p.a0 - 19 && a < p.a1 + 19); pieces(others, plateZ1, topAt(a, cm) - 38 * W.plates.top).forEach(([za, zb]) => stud(a, za, zb, "king")); });
+          [o.a0 - 19, o.a1 + 19].forEach(a => { const below = ops.filter(p => p !== o && p.head < o.head && a > p.a0 - 95 && a < p.a1 + 95); const zb0 = below.length ? Math.max(...below.map(p => p.head + p.lint)) : plateZ1; stud(a, zb0, o.head, "jack"); });
+          for (let k = 0; k < 2; k++) { const L = Math.max(o.lw, o.w + 152); add({ phase: "B", layer: "structure", group: "wlintel", label: `${nm} ${o.ref} ${leaf} lintel 150x45 C24`, box: bx(o.c - L / 2, o.c + L / 2, c0 + w.dir * 45 * k, c0 + w.dir * 45 * (k + 1), o.head, o.head + o.lint), len: L, src: "JV 1002/1004 lintel positions; 2 x 150x45 per leaf ASM", status: "assumed" }); C(`${nm} lintel ${o.ref}`, "150x45 C24", L); }
+          if (o.sill) { add({ phase: "B", layer: "structure", group: "wplate", label: `${nm} ${o.ref} ${leaf} sill trimmer 90x38`, box: bx(o.a0, o.a1, c0, c1, o.sill - 38, o.sill), len: o.w, src: BM.frameSrc, status: "drawn-rule" }); C(`${nm} sill trimmer`, "90x38 C16", o.w); }
+        });
+        if (leaf === "inner" && isX) { const zl = FJ.topRel - FJ.depth, cc = c1 + w.dir * 47; add({ phase: "B", layer: "structure", group: "ledger", label: `${nm} first-floor ledger 300x47 (joists hung off it)`, box: bx(w.from, w.to, c1, cc, zl, FJ.topRel), len: w.to - w.from, src: "FA DD110 joists on ledger; size ASM", status: "assumed" }); C(`${nm} FF ledger`, "300x47 C24", w.to - w.from); }
+      });
+      // windows & doors + 12.5 ply reveals
+      ops.forEach(o => {
+        const tot = o.units.reduce((s, u) => s + u.w, 0); let a = o.c - tot / 2; const fo = w.outer + w.dir * W.frameSet, fi = fo + w.dir * 149, zTop = o.head - 10;
+        o.units.forEach(u => { const zb = zTop - u.h, a1 = a + u.w, F = 50, lbl = `${nm} ${o.ref}: pos ${u.pos} ${u.w}x${u.h} ${u.name}`;
+          const fr = (aa0, aa1, zz0, zz1, part) => add({ phase: "B", layer: "skin", group: u.kind === "door" ? "door" : "window", label: `${lbl} – ${part}`, box: bx(aa0, aa1, fo, fi, zz0, zz1), src: "Idealcombi 562436-1 pos " + u.pos, status: "drawn", unit: u });
+          fr(a, a1, zTop - F, zTop, "head"); fr(a, a1, zb, zb + F, u.kind === "door" ? "threshold" : "sill"); fr(a, a + F, zb + F, zTop - F, "jamb"); fr(a1 - F, a1, zb + F, zTop - F, "jamb");
+          add({ phase: "B", layer: "skin", group: "glass", label: `${lbl} – triple glazing`, box: bx(a + F, a1 - F, fo + w.dir * 60, fo + w.dir * 104, zb + F, zTop - F), area: (u.w - 2 * F) * (u.h - 2 * F) / 1e6, src: "Idealcombi 562436-1", status: "drawn", unit: u });
+          a = a1; });
+        const r0 = fi, r1 = w.outer + w.dir * WD, sz = o.sill || z0, d = Math.abs(r1 - r0);
+        if (!o.opening) { const inStone = o.head <= stoneZ1 && o.c > w.stone[0] && o.c < w.stone[1], e0 = w.outer - w.dir * (inStone ? 262 : 111), grp = inStone ? "wstone" : "revealExtB", t = inStone ? 100 : 22;
+          const ext = (box, part) => add({ phase: "B", layer: "skin", group: grp, label: `${nm} ${o.ref} external reveal ${part} (${inStone ? "Herefordshire stone return" : "black cladding return + flashing"})`, box, src: "detail ASM", status: "assumed" });
+          ext(bx(o.a0, o.a0 + t, e0, fo, sz, o.head), "jamb"); ext(bx(o.a1 - t, o.a1, e0, fo, sz, o.head), "jamb"); ext(bx(o.a0, o.a1, e0, fo, o.head - (inStone ? 22 : t), o.head), "head");
+          if (o.sill) add({ phase: "B", layer: "skin", group: "sillOut", label: `${nm} ${o.ref} external sill, black aluminium`, box: bx(o.a0, o.a1, e0 - w.dir * 30, fo, sz, sz + 20), len: o.w, src: "ASM", status: "assumed" }); }
+        const lin = (box, part, ar) => add({ phase: "B", layer: "skin", group: "reveal", label: `${nm} ${o.ref} 12.5 ply reveal ${part}`, box, area: ar, src: "Jengo note: openings lined with 12.5 plywood", status: "drawn" });
+        lin(bx(o.a0, o.a0 + 12.5, r0, r1, sz, o.head), "jamb", d * (o.head - sz) / 1e6); lin(bx(o.a1 - 12.5, o.a1, r0, r1, sz, o.head), "jamb", d * (o.head - sz) / 1e6);
+        lin(bx(o.a0, o.a1, r0, r1, o.head - 12.5, o.head), "head", d * o.w / 1e6); if (o.sill) lin(bx(o.a0, o.a1, r0, r1, sz, sz + 12.5), "sill", d * o.w / 1e6);
+      });
+      // gussets on outer-leaf studs
+      if (!W.stagger) M.filter(m => m.phase === "B" && m.group === "wstud" && m.label.startsWith(`${nm} wall outer`) && !/jack|cripple/.test(m.label)).forEach(m => {
+        const a = isX ? (m.box[0] + m.box[3]) / 2 : (m.box[1] + m.box[4]) / 2;
+        for (let z = m.box[2] + 300; z < m.box[5] - 100; z += W.gusset.vc) add({ phase: "B", layer: "structure", group: "gusset", label: `${nm} gusset ${WD}x150x12 ply`, box: bx(a + 19, a + 19 + W.gusset.t, w.outer, w.outer + w.dir * W.gusset.w, z, z + W.gusset.h), len: W.gusset.w, src: W.gusset.src, status: "drawn-rule" }); });
+      // envelope strips per 600 bay
+      const outerFace = w.outer, innerFace = w.outer + w.dir * WD;
+      const holes = m => ops.filter(o => m > o.a0 && m < o.a1).map(o => [o.sill || z0, o.head]);
+      const minus = (za, zb, hs) => { let out = [[za, zb]]; hs.forEach(([h0, h1]) => { out = out.flatMap(([p, q]) => (h1 <= p || h0 >= q) ? [[p, q]] : [[p, h0], [h1, q]].filter(([s, t]) => t - s > 20)); }); return out; };
+      const strip = (from, to, f) => { const pts = new Set([from, to]); for (let a = from + 600; a < to; a += 600) pts.add(a); ops.forEach(o => [o.a0, o.a1].forEach(p => { if (p > from && p < to) pts.add(p); }));
+        const s = [...pts].sort((p, q) => p - q); for (let i = 0; i < s.length - 1; i++) if (s[i + 1] - s[i] > 1) f(s[i], s[i + 1], (s[i] + s[i + 1]) / 2); }; // bays break at opening edges so nothing shows round the frames
+      const A = (a, b, za, zb) => (b - a) * (zb - za) / 1e6;
+      // outer layers run up to the roof: gables (S/N) follow the 30° line in 50 mm steps, eaves walls stop under the rafters
+      const rise = (S.roofFinish.osb.t + S.roofFinish.counter.d + S.roofFinish.batten.d) / cB0; // cladding tucks under the verge trim, ply to rafter top
+      const outerTop = (m, layerTop) => isX ? topB(m) + layerTop : topB(outerFace - w.dir * (layerTop > 0 ? 111 : 0)) + layerTop; // eaves: cladding runs up under the sheets, no fascia
+      const fine = (a, b, f) => { if (side === "E") { for (let s = a; s < b - 1; s += 100) { const t = Math.min(s + 100, b); f(s, t, (s + t) / 2, null); } return; } if (!isX) return f(a, b, (a + b) / 2, null); const lo = Math.min(topB(a), topB(b)) - rafDB; f(a, b, (a + b) / 2, lo); for (let s = a; s < b - 1; s += 50) { const t = Math.min(s + 50, b); f(s, t, (s + t) / 2, lo, true); } };
+      strip(w.env[0], w.env[1], (A0, B0) => fine(A0, B0, (a, b, m, lo, upper) => { const hs = holes(m);
+        const plyTop = outerTop(m, 0), cladTop = outerTop(m, rise), base = upper ? lo : z0;
+        const pTop = upper ? plyTop : (lo !== null ? lo : plyTop), cTop = upper ? cladTop : (lo !== null ? lo : cladTop);
+        if (pTop > base) minus(base, pTop, hs).forEach(([za, zb]) => add({ phase: "B", layer: "skin", group: "wply", label: `${nm} wall 12 plywood sheathing`, box: bx(a, b, outerFace, outerFace - w.dir * 12, za, zb), area: A(a, b, za, zb), src: W.layersOut[0].src, status: "stated" }));
+        const ar = (isX ? null : aRoofTop(m)), cl0 = Math.max(upper ? lo : (m > w.stone[0] && m < w.stone[1] ? stoneZ1 : z0), side === "E" && ar ? ar : -1e9);
+        if (cTop > cl0) minus(cl0, cTop, hs).forEach(([za, zb]) => add({ phase: "B", layer: "skin", group: "wcladBk", label: `${nm} wall black cladding (on 38+38 battens)`, box: bx(a, b, outerFace - w.dir * 89, outerFace - w.dir * 111, za, zb), area: A(a, b, za, zb), src: BM.cladSrc, status: "stated" })); }));
+      strip(w.stone[0], w.stone[1], (a, b, m) => minus(stoneZ0, stoneZ1, holes(m)).forEach(([za, zb]) => add({ phase: "B", layer: "skin", group: "wstone", label: `${nm} wall 200 Herefordshire stone leaf`, box: bx(a, b, outerFace - w.dir * 62, outerFace - w.dir * 262, za, zb), area: A(a, b, za, zb), src: BM.stoneSrc, status: "assumed" })));
+      strip(w.from, w.to, (a, b, m) => { const top = topAt(m, (outerFace + innerFace) / 2);
+        minus(z0, top, holes(m)).forEach(([za, zb]) => { const ar = A(a, b, za, zb);
+          add({ phase: "B", layer: "skin", group: "wins", label: `${nm} wall Warmcel ${WD}`, box: bx(a, b, outerFace, innerFace, za, zb), area: ar, src: "FA DD101 / MAR wall depth", status: "drawn" });
+          add({ phase: "B", layer: "skin", group: "wpro", label: `${nm} wall 12 Propassiv (airtight)`, box: bx(a, b, innerFace, innerFace + w.dir * 12, za, zb), area: ar, src: W.layersIn[0].src, status: "drawn" }); }); });
+    });
+  }
+
+  // ---- INTERIOR: partitions, stair, first-floor deck (Folia GA100/GA101) ----
+  { const IN = S.interior, cA = Math.cos(RA.pitch * Math.PI / 180), cB = Math.cos(RB.pitch * Math.PI / 180), FJ = PB.ffJoists, ffl = FJ.topRel + IN.ffDeck.t;
+    const zr = { A: [0, (x, y) => topA(y) - IN.ceilingZoneA / cA], BG: [PB.FFLrel, () => FJ.topRel - FJ.depth], BF: [ffl, (x) => topB(x) - IN.ceilingZoneB / cB] };
+    IN.walls.forEach(w => { const [x0, y0, x1, y1] = w.box, alongX = (x1 - x0) > (y1 - y0), [zb, top] = zr[w.lv], ph = w.lv === "A" ? "A" : "B", L = alongX ? x1 - x0 : y1 - y0;
+      const grp = w.kind === "screen" ? "partScreen" : w.kind === "structural" ? "partStruct" : "partition", lbl = `${w.lv === "A" ? "A" : w.lv === "BG" ? "B ground" : "B first"} floor – ${w.name}`;
+      const n = Math.max(1, Math.ceil(L / 150));
+      for (let k = 0; k < n; k++) { const a = (alongX ? x0 : y0) + L * k / n, b = (alongX ? x0 : y0) + L * (k + 1) / n, xm = alongX ? (a + b) / 2 : (x0 + x1) / 2, ym = alongX ? (y0 + y1) / 2 : (a + b) / 2;
+        const zt = Math.max(...[[alongX ? a : x0, alongX ? y0 : a], [alongX ? b : x1, alongX ? y1 : b]].map(([px, py]) => Math.min(top(px, py), top(px, ym)))) ;
+        const ztop = Math.min(top(xm, ym), zt);
+        add({ phase: ph, layer: "space", group: grp, interior: true, label: lbl, box: alongX ? [a, y0, zb, b, y1, ztop] : [x0, a, zb, x1, b, ztop], len: b - a, area: (b - a) * (ztop - zb) / 1e6, src: w.kind === "structural" ? IN.src + "; ridge-support wall on JV 1004 lintel line" : IN.src, status: "drawn" }); } });
+    // door heads: partitions are traced with full-height gaps at doorways; fill above 2.1 m (door head) so ducts and cables crossing a doorway are inside a wall
+    { const W = IN.walls, done = new Set(); W.forEach(a => { const [ax0, ay0, ax1, ay1] = a.box, aX = ax1 - ax0 > ay1 - ay0;
+        [-1, 1].forEach(dir => { const end = aX ? (dir < 0 ? ax0 : ax1) : (dir < 0 ? ay0 : ay1); let best = null;
+          W.forEach(b => { if (b === a || b.lv !== a.lv) return; const [bx0, by0, bx1, by1] = b.box;
+            const crosses = aX ? by1 > ay0 + 10 && by0 < ay1 - 10 : bx1 > ax0 + 10 && bx0 < ax1 - 10; if (!crosses) return;
+            const face = aX ? (dir < 0 ? bx1 : bx0) : (dir < 0 ? by1 : by0), gap = dir < 0 ? end - face : face - end;
+            if (gap >= 600 && gap <= 1300 && (!best || gap < best.gap)) best = { gap, face }; });
+          if (!best) return; const g0 = Math.min(end, best.face), g1 = Math.max(end, best.face), key = `${a.lv}|${aX}|${Math.round(g0)}|${Math.round(g1)}|${Math.round(aX ? ay0 : ax0)}`; if (done.has(key)) return; done.add(key);
+          const [zb, top] = zr[a.lv], cx = aX ? (g0 + g1) / 2 : (ax0 + ax1) / 2, cy = aX ? (ay0 + ay1) / 2 : (g0 + g1) / 2, zt = Math.min(top(aX ? g0 : cx, aX ? cy : g0), top(aX ? g1 : cx, aX ? cy : g1)), z0 = zb + 2100;
+          if (zt - z0 < 50) return;
+          add({ phase: a.lv === "A" ? "A" : "B", layer: "space", group: "partition", interior: true, label: `Door head next to ${a.name}`, box: aX ? [g0, ay0, z0, g1, ay1, zt] : [ax0, g0, z0, ax1, g1, zt], len: g1 - g0, area: (g1 - g0) * (zt - z0) / 1e6, src: IN.src + "; door head at 2.1 m ASM", status: "assumed" }); }); }); }
+    // furniture & fittings (Folia plans, indicative) on the Stuff layer
+    // ---- MVHR, indicative (own toggle): flat ceilings, bulkhead, manifold, radial ducts, valves, intake/exhaust ----
+    if (IN.mvhr) { const V = IN.mvhr, t = V.tube / 2, mf = V.manifold, mz = mf.z + mf.h / 2;
+      const ad = (grp, label, box, ph = "A", extra = {}) => add({ phase: ph, layer: "services", group: grp, label, box, src: V.src, status: "assumed", ...extra });
+      const run = (grp, label, pts, ph, r = t) => { for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]];
+        ad(grp, label, [Math.min(a[0], b[0]) - r, Math.min(a[1], b[1]) - r, Math.min(a[2], b[2]) - r, Math.max(a[0], b[0]) + r, Math.max(a[1], b[1]) + r, Math.max(a[2], b[2]) + r], ph); } };
+      const ffB = FJ.topRel + IN.ffDeck.t;
+      V.flatCeilings.forEach(c => { const [x0, y0, x1, y1] = c.rect, z = (c.lv === "A" ? 0 : ffB) + c.z;
+        ad("mvhrceil", `Flat ceiling for MVHR ducts: ${c.name} (FFL+${c.z})`, [x0, y0, z, x1, y1, z + 15], c.lv === "A" ? "A" : "B", { area: (x1 - x0) * (y1 - y0) / 1e6 }); });
+      V.bulkheads.forEach(b => { const [x0, y0, x1, y1] = b.rect, fy = b.faceSide === "N" ? y1 : y0; ad("mvhrceil", `MVHR ${b.name}`, [x0, y0, b.z0, x1, y1, b.z0 + 15], "A", { area: (x1 - x0) * (y1 - y0) / 1e6 }); ad("mvhrceil", `MVHR ${b.name} (face)`, [x0, fy - 15, b.z0, x1, fy, b.z1], "A"); });
+      ad("mvhrman", "MVHR radial manifold (supply + extract) in plant-room void", [mf.x - mf.w / 2, mf.y - mf.d / 2, mf.z, mf.x + mf.w / 2, mf.y + mf.d / 2, mf.z + mf.h]);
+      V.unitPorts.forEach(([x, y], k) => run("mvhrtrunk", `MVHR trunk ${k ? "extract" : "supply"} 160, unit to manifold`, [[x, y, V.unitTop], [x, y, mz], [mf.x, y, mz], [mf.x, mf.y, mz]], "A", V.trunk / 2));
+      V.roofPorts.forEach(([x, y], k) => { const top = topA(y) + 85 + V.terminalUp;
+        run("mvhrtrunk", `MVHR ${k ? "exhaust" : "intake"} 160 insulated, to roof terminal`, [[x, y, V.unitTop], [x, y, top]], "A", V.trunk / 2 + 20);
+        ad("mvhrterm", `MVHR insulated roof terminal (${k ? "exhaust" : "intake"})`, [x - 110, y - 110, top, x + 110, y + 110, top + 120]); });
+      V.valves.forEach(v => { const ph = /^A /.test(v.room) ? "A" : "B", grp = v.type === "supply" ? "mvhrsup" : "mvhrext";
+        const zOf = k => V.runZ[k], pts = [[mf.x, mf.y, mz]], p0 = v.path[0];
+        pts.push([mf.x, mf.y, zOf(p0[2])]); v.path.forEach(([x, y, k]) => { const last = pts[pts.length - 1]; if (last[2] !== zOf(k)) pts.push([last[0], last[1], zOf(k)]); const l2 = pts[pts.length - 1]; if (l2[0] !== x && l2[1] !== y) pts.push([x, l2[1], zOf(k)]); pts.push([x, y, zOf(k)]); });
+        const [ax, ay, az] = v.at, last = pts[pts.length - 1];
+        if (v.riser) { pts.push([ax, ay, az]); ad("mvhrceil", `Boxed riser for ${v.room} extract`, [ax - 120, ay - 120, ffB, ax + 120, ay + 120, az + 100], ph); }
+        else pts.push([last[0], last[1], az]);
+        run(grp, `MVHR ${v.type} duct ø${V.tube} to ${v.room}`, pts, ph);
+        const F = v.face, vb = v.mount === "ceiling" ? [ax - 100, ay - 100, az - 30, ax + 100, ay + 100, az] : v.mount === "floor" ? [ax - 150, ay - 50, az, ax + 150, ay + 50, az + 8]
+          : F === "E" ? [ax, ay - 90, az - 90, ax + 35, ay + 90, az + 90] : F === "W" ? [ax - 35, ay - 90, az - 90, ax, ay + 90, az + 90] : F === "S" ? [ax - 90, ay - 35, az - 90, ax + 90, ay, az + 90] : F === "N" ? [ax - 90, ay, az - 90, ax + 90, ay + 35, az + 90] : [ax - 90, ay - 90, az - 90, ax + 90, ay + 90, az + 90];
+        ad(grp === "mvhrsup" ? "mvhrvsup" : "mvhrvext", `MVHR ${v.type} valve (${v.mount}) – ${v.room}`, vb, ph); });
+    }
+    // ---- Plumbing (provisional) and Phase B UFH: own toggles ----
+    if (IN.plumbing) { const P = IN.plumbing, BFF = PB.FFLrel;
+      const ap = (grp, label, box, ph, extra = {}) => add({ phase: ph, layer: "services", group: grp, label, box, src: P.src, status: "assumed", ...extra });
+      const pipe = (grp, label, pts, ph, r) => { let L = 0; for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]];
+        L += Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+        ap(grp, label, [Math.min(a[0], b[0]) - r, Math.min(a[1], b[1]) - r, Math.min(a[2], b[2]) - r, Math.max(a[0], b[0]) + r, Math.max(a[1], b[1]) + r, Math.max(a[2], b[2]) + r], ph, { len: Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) }); } return L; };
+      const C = P.cylinder; add({ phase: "A", layer: "stuff", group: "plbcyl", interior: true, label: C.name + " (plant room)", box: [C.x - C.d / 2, C.y - C.d / 2, 0, C.x + C.d / 2, C.y + C.d / 2, C.h], src: P.src, status: "assumed" }); // on the Stuff layer so it shows with the fittings, whatever the pipe tick
+      const H = P.heatStub; pipe("plbprim", "Primary flow/return to cylinder coil, capped for future heat source", [[H.x - 60, H.y, H.z], [H.x - 60, H.y + 40, H.z]], "A", 12);
+      ap("plbcap", "Capped primary connection – heat source TBC", [H.x - 120, H.y - 80, H.z - 60, H.x + 120, H.y, H.z + 60], "A");
+      // fixtures from the furniture list
+      const fx = IN.stuff.filter(s => P.conn[s.kind] !== undefined);
+      const out = [...fx.map(s => ({ name: s.name, lv: s.lv, kind: s.kind, x: (s.box[0] + s.box[2]) / 2, y: (s.box[1] + s.box[3]) / 2 })), { name: P.outsideTap.name, lv: "A", kind: "tap", x: P.outsideTap.x, y: P.outsideTap.y, zc: P.outsideTap.z }];
+      out.forEach((f, k) => { const ph = f.lv === "A" ? "A" : "B", hotToo = f.kind !== "wc" && f.kind !== "tap";
+        [["plbcold", "cold", -25], ["plbhot", "hot", 25]].forEach(([grp, w, off]) => { if (w === "hot" && !hotToo) return;
+          const sx = C.x + off, sy = C.y + C.d / 2 + 20 + (w === "hot" ? 0 : 40);
+          let pts;
+          if (ph === "A") { const zc = f.zc ?? P.conn[f.kind], R = P.aRoutes[f.name] || [[f.x, f.y]], z = P.zRun + (w === "hot" ? 40 : 0);
+            pts = [[C.x + off, C.y, z]]; R.forEach(([x, y]) => { const l = pts[pts.length - 1]; if (l[0] !== x + off && l[1] !== y + off) pts.push([x + off, l[1], z]); pts.push([x + off, y + off, z]); });
+            const l = pts[pts.length - 1]; pts.push([l[0], l[1], zc]); }
+          else { const [rx, ry] = P.riserAtoB, zc = BFF + 0, ffl = FJ.topRel + IN.ffDeck.t, zt = ffl + P.conn[f.kind];
+            pts = [[sx, sy, 300], [rx + off, sy, 300], [rx + off, ry + off, 300], [rx + off, ry + off, P.zB + off / 5], [f.x + off, ry + off, P.zB + off / 5], [f.x + off, f.y, P.zB + off / 5], [f.x + off, f.y, zt]]; }
+          const L = pipe(grp, `${w === "hot" ? "Hot" : "Cold"} water to ${f.name}`, pts, ph, w === "hot" ? 12 : 11);
+          T_plb.push({ ph, w, L }); }); });
+      // UFH (Phase B ground floor, in the screed)
+      const U = P.ufh, zU = BFF - U.zInScreedBelowFFL, M = U.manifold, r = U.pipe / 2;
+      ap("ufhman", M.name, [M.x - 60, M.y0, BFF + M.z0, M.x + 60, M.y1, BFF + M.z1], "B");
+      const [px, py] = U.primaryDrop; pipe("ufhprim", "UFH primary flow/return from plant room (heat source TBC)", [[C.x, C.y - 200, 300], [C.x, P.riserAtoB[1] - 100, 300], [P.riserAtoB[0] - 80, P.riserAtoB[1] - 100, 300], [P.riserAtoB[0] - 80, P.riserAtoB[1] - 100, P.zB - 40], [P.riserAtoB[0] - 80, py, P.zB - 40], [px, py, P.zB - 40], [px, py, BFF + M.z1], [M.x, py, BFF + M.z1], [M.x, (M.y0 + M.y1) / 2, BFF + M.z1]], "B", 14);
+      let port = 0;
+      U.zones.forEach(Z => { const [x0, y0, x1, y1] = Z.rect, e = U.edge, w = x1 - x0 - 2 * e, h = y1 - y0 - 2 * e, runsN = Math.floor(h / U.spacing) + 1;
+        const total = runsN * w + h, loops = Math.ceil(total / U.maxLoop), per = Math.ceil(runsN / loops);
+        for (let l = 0; l < loops; l++) { const pts = []; let first = l * per, last = Math.min(runsN - 1, (l + 1) * per - 1);
+          for (let i = first; i <= last; i++) { const y = y0 + e + i * U.spacing, even = (i - first) % 2 === 0; pts.push([even ? x0 + e : x1 - e, y, zU], [even ? x1 - e : x0 + e, y, zU]); }
+          const Lr = pipe("ufhpipe", `UFH loop ${Z.name} ${l + 1}/${loops}, 16 mm @${U.spacing}`, pts, "B", r);
+          // tails back to the manifold
+          const st = pts[0], en = pts[pts.length - 1], py0 = M.y0 + 40 + port * 90, tz = BFF + M.z0;
+          const tail = p => [[M.x, py0, tz], [M.x, py0, zU], [M.x + 200, py0, zU], [M.x + 200, p[1], zU], [p[0], p[1], zU]];
+          const Lt = pipe("ufhtail", `UFH flow/return tails ${Z.name} ${l + 1}`, tail(st), "B", r) + pipe("ufhtail", `UFH flow/return tails ${Z.name} ${l + 1}`, tail(en).map(p => [p[0], p[1] + (p[2] === zU && p[0] === M.x + 200 ? 0 : 0), p[2]]), "B", r);
+          T_ufh.push({ zone: Z.name, L: Lr + Lt, area: (x1 - x0) * (y1 - y0) / 1e6 / loops }); port++; } });
+    }
+    // ---- Electrics (provisional): consumer unit, sockets, lights, spurs, alarms, circuit runs; own toggle ----
+    if (IN.electrics) { const E = IN.electrics, ffB = FJ.topRel + IN.ffDeck.t;
+      const ae = (grp, label, box, ph, extra = {}) => add({ phase: ph, layer: "services", group: grp, label, box, src: E.src, status: "assumed", ...extra });
+      const phOf = lv => lv === "A" ? "A" : "B", floorZ = lv => lv === "A" ? 0 : lv === "BG" ? PB.FFLrel : ffB;
+      const flatA = (x, y) => (IN.mvhr ? IN.mvhr.flatCeilings : []).some(c => c.lv === "A" && x > c.rect[0] && x < c.rect[2] && y > c.rect[1] && y < c.rect[3]);
+      const ceil = globalThis.__elCeil = (lv, x, y) => lv === "A" ? (flatA(x, y) ? 2350 : zr.A[1](x, y)) : lv === "BG" ? 2976 : zr.BF[1](x, y);
+      const cu = E.cu; ae("elcu", cu.name, [cu.x - 60, cu.y - 230, cu.z0, cu.x + 40, cu.y + 230, cu.z1], "A");
+      const mt = E.meter, mo = mt.side === "N" ? 1 : -1; ae("elcu", mt.name, [mt.x - 250, Math.min(mt.y - mo * 140, mt.y + mo * 20), mt.z0, mt.x + 250, Math.max(mt.y - mo * 140, mt.y + mo * 20), mt.z1], "A"); // meter box on the outer face (cladding line), opening outward
+      const pts = {}; Object.keys(E.circuits).forEach(k => pts[k] = []);
+      const T_el = { A: { dbl: 0, wt: 0, lt: 0, spur: 0, alarm: 0, rooms: 0 }, B: { dbl: 0, wt: 0, lt: 0, spur: 0, alarm: 0, rooms: 0 } };
+      // tails meter → CU (in the floor service zone)
+      const cab = (grp, label, P, ph, r = 9) => { let L = 0; for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]]; const d = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]); L += d;
+        ae(grp, label, [Math.min(a[0], b[0]) - r, Math.min(a[1], b[1]) - r, Math.min(a[2], b[2]) - r, Math.max(a[0], b[0]) + r, Math.max(a[1], b[1]) + r, Math.max(a[2], b[2]) + r], ph, { len: d }); } return L; };
+      cab("eltails", "Meter tails 25 mm² + earth, meter to consumer unit", [[mt.x, mt.y, (mt.z0 + mt.z1) / 2], [mt.x, mt.yIn, (mt.z0 + mt.z1) / 2], [mt.x, mt.yIn, -40], [cu.x + 20, mt.yIn, -40], [cu.x + 20, cu.y, -40], [cu.x + 20, cu.y, cu.z0]], "A", 14);
+      // windows, glazed doors and doors: no sockets on or under them (MAR 1 Dec)
+      const obst = M.filter(m => /^(glass|window|door)$/.test(m.group) && m.box).map(m => m.box);
+      const blocked = (x, y, f, hw) => obst.some(b => f === "S" || f === "N" ? (x + hw + 250 > b[0] && x - hw - 250 < b[3] && y > b[1] - 500 && y < b[4] + 500)   : (y + hw + 250 > b[1] && y - hw - 250 < b[4] && x > b[0] - 500 && x < b[3] + 500));
+      // a socket must sit on a real wall: an internal partition (GA100/101) or the inside face of an external wall
+      const part = IN.walls.map(w => ({ b: w.box, lv: w.lv })), ext = { A: [62, 270, 13227, 8916], BG: [-6954, -4800, -350, 6456], BF: [-6954, -4800, -350, 6456] };
+      const onWall = (x, y, lv) => { const e = ext[lv]; if (Math.abs(x - e[0]) < 120 || Math.abs(x - e[2]) < 120 || Math.abs(y - e[1]) < 120 || Math.abs(y - e[3]) < 120) return true;
+        return part.some(p => { if (p.lv !== lv) return false; const [a, b, c, d] = p.b, alongY = d - b > c - a;
+          return alongY ? y > b + 90 && y < d - 90 && x > a - 120 && x < c + 120 : x > a + 90 && x < c - 90 && y > b - 120 && y < d + 120; }); };
+      E.rooms.forEach(R => { const [x0, y0, x1, y1] = R.rect, ph = phOf(R.lv), fz = floorZ(R.lv), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; T_el[ph].rooms++;
+        // double sockets spread round the perimeter (low), worktop sockets along the north wall
+        const per = 2 * (x1 - x0 + y1 - y0), along = d => { d = ((d % per) + per) % per; const w = x1 - x0, h = y1 - y0;
+          return d < w ? [x0 + d, y0 + 15, "S"] : d < w + h ? [x1 - 15, y0 + d - w, "E"] : d < 2 * w + h ? [x1 - (d - w - h), y1 - 15, "N"] : [x0 + 15, y1 - (d - 2 * w - h), "W"]; };
+        const placed = [], free = d0 => { for (let k = 0; k < 200; k++) { const d = d0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 100, [x, y, f] = along(d);
+            if (!(R.open || []).includes(f) && onWall(x, y, R.lv) && !blocked(x, y, f, 75) && !placed.some(p => Math.abs(p[0] - x) + Math.abs(p[1] - y) < 400)) return [x, y, f]; } return along(d0); };
+        for (let i = 0; i < R.sk; i++) { const [x, y, f] = free(per * (i + 0.5) / R.sk + 400), z = fz + E.sockZ, hz = f === "S" || f === "N"; placed.push([x, y]);
+          ae("elsock", `Double socket – ${R.n}`, hz ? [x - 75, y - 20, z - 45, x + 75, y + 20, z + 45] : [x - 20, y - 75, z - 45, x + 20, y + 75, z + 45], ph); pts[R.c[0]].push({ x, y, z, lv: R.lv }); T_el[ph].dbl++; }
+        const wtFree = []; for (let x = x0 + 200; x <= x1 - 200; x += 50) if (!blocked(x, y1 - 15, "N", 75)) wtFree.push(x);
+        for (let i = 0; i < (R.wt || 0); i++) { const want = x0 + (x1 - x0) * (i + 0.5) / R.wt, x = wtFree.length ? wtFree.reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) && !placed.some(p => Math.abs(p[0] - b) < 400 && Math.abs(p[1] - y1) < 400) ? b : a, wtFree[0]) : want, y = y1 - 15, z = fz + E.worktopZ; placed.push([x, y]);
+          ae("elsock", `Double socket over worktop – ${R.n}`, [x - 75, y - 20, z - 45, x + 75, y + 20, z + 45], ph); pts[R.c[0]].push({ x, y, z, lv: R.lv }); T_el[ph].wt++; }
+        // ceiling lights on a simple grid
+        const n = R.lt, cols = Math.max(1, Math.round(Math.sqrt(n * (x1 - x0) / (y1 - y0)))), rows = Math.ceil(n / cols);
+        for (let i = 0; i < n; i++) { const c = i % cols, r = Math.floor(i / cols), x = x0 + (x1 - x0) * (c + 0.5) / cols, y = y0 + (y1 - y0) * (r + 0.5) / rows, z = ceil(R.lv, x, y);
+          ae("ellight", `Ceiling light – ${R.n}`, [x - 70, y - 70, z - 40, x + 70, y + 70, z], ph); pts[R.c[1]].push({ x, y, z: z - 20, lv: R.lv, ceil: true }); T_el[ph].lt++; }
+        // light switch by the room's door side (indicative: middle of the longest internal wall)
+      });
+      E.spurs.forEach(s => { const [x, y] = s.at, z = floorZ(s.lv) + s.z; ae("elspur", s.n, [x - 45, y - 45, z - 45, x + 45, y + 45, z + 45], phOf(s.lv)); pts[s.c].push({ x, y, z, lv: s.lv }); T_el[phOf(s.lv)].spur++; });
+      (E.alarms || []).forEach(a => { const [x, y] = a.at, z = ceil(a.lv, x, y); ae("elalarm", a.n + " (mains, interlinked)", [x - 60, y - 60, z - 45, x + 60, y + 60, z], phOf(a.lv)); pts[a.lv === "A" ? "A spurs (MVHR, cylinder, alarms)" : a.lv === "BG" ? "B ground lights" : "B first lights"].push({ x, y, z: z - 20, lv: a.lv, ceil: true }); T_el[phOf(a.lv)].alarm++; });
+      // circuits: nearest-neighbour chain from the CU, low runs for power (behind skirtings), ceiling runs for lights; B circuits cross the party wall in the FF joist zone
+      const T_cab = {}, floorRun = lv => lv === "A" ? -40 : lv === "BG" ? PB.FFLrel - 40 : FJ.topRel - 120;
+      Object.entries(E.circuits).forEach(([name, kind]) => { const list = pts[name].slice(); if (!list.length) return;
+        const toB = list.some(p => p.lv !== "A"), path = [[cu.x + 20, cu.y, cu.z1]], grp = kind === "light" ? "ellcab" : kind === "cooker" ? "elccab" : kind === "radial" ? "elrcab" : "elscab";
+        let cur = { x: cu.x + 20, y: cu.y, z: cu.z1, lv: "A", ceil: false };
+        if (toB) { path.push([cur.x, cur.y, E.crossZ], [cur.x, E.crossY, E.crossZ], [-300, E.crossY, E.crossZ]); cur = { x: -300, y: E.crossY, z: E.crossZ, lv: "X", ceil: false }; }
+        while (list.length) { let bi = 0, bd = 1e12; list.forEach((p, i) => { const d = Math.abs(p.x - cur.x) + Math.abs(p.y - cur.y) + Math.abs(p.z - cur.z) / 3; if (d < bd) { bd = d; bi = i; } });
+          const p = list.splice(bi, 1)[0], l = path[path.length - 1];
+          // cables stay in the fabric: along the ceiling surface (stepping with the vault), under the floor, or up/down inside the wall at a wall-mounted item
+          const along = (x0, y0, x1, y1, lv) => { const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 100)); for (let k = 1; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n, z = ceil(lv, x, y) - 30, q = path[path.length - 1];
+            if (z > q[2] + 1) path.push([q[0], q[1], z], [x, y, z]); else if (z < q[2] - 1) path.push([x, y, q[2]], [x, y, z]); else path.push([x, y, z]); } }; // vertical steps always on the lower-ceiling side, so they sit in the void or tight to the vault
+          if (p.ceil) { const lv = p.lv, z0 = ceil(lv, l[0], l[1]) - 30;
+            path.push([l[0], l[1], z0]); // up inside the wall (or already at the ceiling)
+            along(l[0], l[1], p.x, l[1], lv); along(p.x, l[1], p.x, p.y, lv); path.push([p.x, p.y, p.z]); }
+          else if (cur.ceil) { const lv = cur.lv === "X" ? p.lv : cur.lv; // from a ceiling item to a wall item: along the ceiling, then down inside the wall
+            along(l[0], l[1], p.x, l[1], lv); along(p.x, l[1], p.x, p.y, lv); path.push([p.x, p.y, p.z]); }
+          else { const runZ = floorRun(p.lv); path.push([l[0], l[1], runZ], [p.x, l[1], runZ], [p.x, p.y, runZ], [p.x, p.y, p.z]); }
+          cur = p; }
+        if (kind === "ring") { const l = path[path.length - 1]; path.push([l[0], l[1], floorRun(cur.lv)]); }
+        T_cab[name] = { kind, ph: toB ? "B" : "A", L: cab(grp, `Circuit: ${name} (${kind})`, path, toB ? "B" : "A", kind === "cooker" ? 12 : 8) * (kind === "ring" ? 1.6 : 1.15) }; });
+      O_el = { T_el, T_cab };
+    }
+    IN.stuff.forEach(s => { const [x0, y0, x1, y1] = s.box, z0 = zr[s.lv][0], ph = s.lv === "A" ? "A" : "B";
+      const put = (grp, b, part) => add({ phase: ph, layer: "stuff", group: grp, label: s.name + (part ? " – " + part : ""), box: b, src: IN.stuffSrc, status: "drawn" });
+      const side = (d, t) => d === "N" ? [x0, y1 - t, x1, y1] : d === "S" ? [x0, y0, x1, y0 + t] : d === "E" ? [x1 - t, y0, x1, y1] : [x0, y0, x0 + t, y1];
+      const lift = (b, za, zb) => [b[0], b[1], z0 + za, b[2], b[3], z0 + zb];
+      switch (s.kind) {
+        case "unit": put("kitchen", [x0, y0, z0, x1, y1, z0 + 870]); put("worktop", [x0 - 10, y0 - 10, z0 + 870, x1 + 10, y1 + 10, z0 + 910], "worktop"); break;
+        case "sink": put("appliance", [x0, y0, z0 + 905, x1, y1, z0 + 912]); break;
+        case "hob": put("appliance", [x0, y0, z0 + 910, x1, y1, z0 + 916]); break;
+        case "stool": put("chair", [x0, y0, z0, x1, y1, z0 + 650]); break;
+        case "table": { const h = s.h || 750; put("table", [x0, y0, z0 + h - 35, x1, y1, z0 + h], "top"); [[x0, y0], [x1 - 50, y0], [x0, y1 - 50], [x1 - 50, y1 - 50]].forEach(([a, b]) => put("table", [a, b, z0, a + 50, b + 50, z0 + h - 35], "leg")); break; }
+        case "desk": put("table", [x0, y0, z0 + 705, x1, y1, z0 + 740], "top"); put("table", [x0, y0, z0, x1, y0 + 30, z0 + 705], "end"); put("table", [x0, y1 - 30, z0, x1, y1, z0 + 705], "end"); break;
+        case "chair": put("chair", [x0, y0, z0 + 420, x1, y1, z0 + 460], "seat"); put("chair", lift(side(s.back, 40), 0, 880), "back"); put("chair", [x0 + 40, y0 + 40, z0, x1 - 40, y1 - 40, z0 + 420], "legs"); break;
+        case "sofa": case "armchair": put("sofa", [x0, y0, z0, x1, y1, z0 + 430], "seat"); put("sofa", lift(side(s.back, 220), 430, 800), "back"); break;
+        case "bed": put("bed", [x0, y0, z0, x1, y1, z0 + 500], "bed"); put("bedHead", lift(side(s.head, 70), 0, 1050), "headboard"); break;
+        case "bath": put("sanitary", [x0, y0, z0, x1, y1, z0 + 560]); break;
+        case "wc": put("sanitary", [x0, y0, z0, x1, y1, z0 + 400], "pan"); put("sanitary", lift(side(s.back, 180), 0, 820), "cistern/frame"); break;
+        case "basin": put("sanitary", [x0, y0, z0, x1, y1, z0 + 850]); break;
+        case "shower": put("sanitary", [x0, y0, z0, x1, y1, z0 + 40], "tray"); put("partScreen", [x0, y1 - 10, z0 + 40, (x0 + x1) / 2, y1, z0 + 2000], "glass screen"); break;
+        case "wardrobe": put("wardrobe", [x0, y0, z0, x1, y1, z0 + 2200]); break;
+        case "stove": put("appliance", [x0, y0, z0, x1, y1, z0 + 900]); break;
+        case "mvhr": put("appliance", [x0, y0, z0 + 1100, x1, y1, z0 + 1800]); break;
+      } });
+    // clay plaster (10) on bathroom walls
+    IN.bathrooms.forEach(bt => { const [rx0, ry0, rx1, ry1] = bt.rect, [zb, top] = zr[bt.lv], ph = bt.lv === "A" ? "A" : "B", t = 10;
+      const faces = { N: [rx0, ry1 - t, rx1, ry1, "X"], S: [rx0, ry0, rx1, ry0 + t, "X"], W: [rx0, ry0, rx0 + t, ry1, "Y"], E: [rx1 - t, ry0, rx1, ry1, "Y"] };
+      Object.entries(faces).forEach(([fk, [a0, b0, a1, b1, ax]]) => { let spans = [ax === "X" ? [a0, a1] : [b0, b1]];
+        bt.doors.filter(d => d[0] === fk).forEach(([, d0, d1]) => { spans = spans.flatMap(([p, q]) => (d1 <= p || d0 >= q) ? [[p, q]] : [[p, d0], [d1, q]].filter(([u, v]) => v - u > 20)); });
+        spans.forEach(([p, q]) => { const n = Math.max(1, Math.ceil((q - p) / 150)); for (let k = 0; k < n; k++) { const u = p + (q - p) * k / n, v = p + (q - p) * (k + 1) / n, xm = ax === "X" ? (u + v) / 2 : (a0 + a1) / 2, ym = ax === "X" ? (b0 + b1) / 2 : (u + v) / 2, zt = top(xm, ym);
+          add({ phase: ph, layer: "space", group: "clay", interior: true, label: `${bt.name} – clay plaster`, box: ax === "X" ? [u, b0, zb, v, b1, zt] : [a0, u, zb, a1, v, zt], area: (v - u) * (zt - zb) / 1e6, src: IN.finishes.src, status: "stated" }); } }); }); });
+    // boarded infill closing the void above the internal truss tie (as Mar's reference photo)
+    { const T = RA.intTruss, ceil = y => topA(y) - IN.ceilingZoneA / cA, dy = (RA.topAtRidge - IN.ceilingZoneA / cA - T.tie.topZ) / tA;
+      for (let y = RA.ridgeY - dy; y < RA.ridgeY + dy - 1; y += 150) { const y1 = Math.min(y + 150, RA.ridgeY + dy), zt = Math.min(ceil(y), ceil(y1));
+        if (zt > T.tie.topZ + 20) add({ layer: "space", group: "boardInfill", interior: true, label: "Boarded infill above internal truss tie (closes the void to the vault)", box: [T.x - 45, y, T.tie.topZ, T.x + 45, y1, zt], area: 2 * (y1 - y) * (zt - T.tie.topZ) / 1e6, src: IN.finishes.src, status: "stated" }); } }
+    // stair: half-turn, 15 risers
+    const T = IN.stair, rise = (ffl - PB.FFLrel) / T.risers;
+    const step = (xa, xb, ys, i, lbl) => add({ phase: "B", layer: "space", group: "stair", interior: true, label: `Stair ${lbl} – riser ${i}`, box: [Math.min(xa, xb), ys[0], PB.FFLrel + rise * i - 200, Math.max(xa, xb), ys[1], PB.FFLrel + rise * i], src: T.src, status: "assumed" });
+    const g1 = (T.xStart1 - T.landingX) / (T.landingAfter - 1); for (let i = 1; i < T.landingAfter; i++) step(T.xStart1 - g1 * (i - 1), T.xStart1 - g1 * i, T.yN, i, "flight 1 (north, up westward)");
+    add({ phase: "B", layer: "space", group: "stair", interior: true, label: "Stair half-landing (west wall)", box: [T.x0, T.yS[0], PB.FFLrel + rise * T.landingAfter - 200, T.landingX, T.yN[1], PB.FFLrel + rise * T.landingAfter], src: T.src, status: "assumed" });
+    const n2 = T.risers - T.landingAfter, g2 = (T.xTop - T.landingX) / (n2 - 1); for (let i = 1; i < n2; i++) step(T.landingX + g2 * (i - 1), T.landingX + g2 * i, T.yS, T.landingAfter + i, "flight 2 (south, up eastward)");
+    // first-floor deck with stair hole
+    const fx0 = -6892, fx1 = -350, fy0 = -4800, fy1 = 6456, hy0 = -161, hy1 = 1819;
+    [[fx0, fy0, fx1, hy0], [fx0, hy1, fx1, fy1], [T.xTop, hy0, fx1, hy1]].forEach(b => add({ phase: "B", layer: "space", group: "ffdeck", interior: true, label: "B first-floor deck 22 (stair hole left open)", box: [b[0], b[1], FJ.topRel, b[2], b[3], ffl], area: (b[2] - b[0]) * (b[3] - b[1]) / 1e6, src: IN.ffDeck.src, status: "assumed" }));
+    // plasterboard ceiling under the FF joists (B ground floor)
+    [[fx0, fy0, fx1, hy0], [fx0, hy1, fx1, fy1], [T.xTop, hy0, fx1, hy1]].forEach(b => add({ phase: "B", layer: "space", group: "ceilingB", interior: true, label: "B ground-floor ceiling, lime plaster on carrier under FF joists", box: [b[0], b[1], FJ.topRel - FJ.depth - 12.5, b[2], b[3], FJ.topRel - FJ.depth], area: (b[2] - b[0]) * (b[3] - b[1]) / 1e6, src: "ASM", status: "assumed" }));
+    // link steps down from B into Phase A entrance
+    const lk = S.walls.B.E.openings.find(o => o.opening); [[0, 280, 296], [280, 560, 148]].forEach(([a, b, zt], i) => add({ phase: "B", layer: "space", group: "stair", interior: true, label: `Link steps B→A, step ${i + 1}`, box: [a, lk.c - lk.w / 2, 0, b, lk.c + lk.w / 2, zt], src: IN.link.src, status: "assumed" }));
+    O_rooms = IN.rooms.map(r => ({ ...r, z: r.lv === "A" ? 0 : r.lv === "BG" ? PB.FFLrel : ffl, phase: r.lv === "A" ? "A" : "B" }));
+  }
+
+  // ---- Bat tubes: 3 No. Schwegler 1FR built into B's south gable (GA600 key L; positions per Arbor PL200) ----
+  { const RBb = S.roofB, rafDb = RBb.rafters.d / Math.cos(RBb.pitch * Math.PI / 180), yF = -5150 - 111, xs = [RBb.ridgeX, -7242 + 450, -450];
+    xs.forEach((x, i) => { const zt = topB(x) - rafDb - (i === 0 ? 350 : 250); add({ phase: "B", layer: "skin", group: "battube", label: "Schwegler 1FR bat tube, flush in cladding (ecology mitigation)", box: [x - 100, yF - 5, zt - 475, x + 100, yF + 125, zt], src: "FA GA600 key L (3 x Schwegler 1FR); ATW ecology; positions per PL200", status: "drawn" }); }); }
+
+  // ---- ROOF FINISH, both roofs (FA DD150/151/152) ----
+  { const RF = S.roofFinish, cA = Math.cos(RA.pitch * Math.PI / 180), cB = Math.cos(RB.pitch * Math.PI / 180);
+    const lay = { osb: [0, RF.osb.t], cb: [RF.osb.t, RF.osb.t + RF.counter.d], bat: [RF.osb.t + RF.counter.d, RF.osb.t + RF.counter.d + RF.batten.d] };
+    const sh0 = lay.bat[1], sh1 = sh0 + RF.sheet.t;
+    // A roof: slopes run along Y; ph 'A'
+    { const R = RF.A, up = (y, off) => topA(y) + off / cA, ry = RA.ridgeY;
+      const slopes = [[R.y0, ry, "S"], [ry, R.y1, "N"]];
+      slopes.forEach(([ya, yb, sd]) => {
+        const xL = sd === "N" ? R.xNorthWest : R.x0;
+        // sheets in 990 strips (N slope: west end beyond Phase B only north of it)
+        for (let x = R.x0; x < R.x1 - 1; x += RF.sheet.cover) { const x1 = Math.min(x + RF.sheet.cover, R.x1); seg({ layer: "skin", group: "roofSheet", label: `A roof ${sd} slope – black Sinus 18W sheet`, p0: [(x + x1) / 2, ya, up(ya, sh1)], p1: [(x + x1) / 2, yb, up(yb, sh1)], b: x1 - x, d: RF.sheet.t, src: RF.sheet.src, status: "drawn" }); }
+        if (sd === "N") { const ya2 = R.northWestFromY; seg({ layer: "skin", group: "roofSheet", label: "A roof N slope – black Sinus 18W sheet (NW corner past Phase B)", p0: [xL / 2, ya2, up(ya2, sh1)], p1: [xL / 2, yb, up(yb, sh1)], b: -xL, d: RF.sheet.t, src: RF.sheet.src, status: "drawn" }); }
+        // battens across the slope @600
+        const L = (yb - ya) / cA, n = Math.ceil(L / RF.batten.at);
+        for (let k = 0; k <= n; k++) { const y = sd === "S" ? ya + 40 + Math.min(k * RF.batten.at * cA, yb - ya - 65) : yb - 40 - Math.min(k * RF.batten.at * cA, yb - ya - 65), x0 = sd === "N" && y > R.northWestFromY ? xL : R.x0;
+          seg({ layer: "skin", group: "roofBatten", label: `A roof ${sd} batten 25x50 @600`, p0: [x0, y, up(y, lay.bat[1])], p1: [R.x1, y, up(y, lay.bat[1])], b: RF.batten.b, d: RF.batten.d, src: RF.batten.src, status: "drawn-rule" }); C(`A roof batten`, "25x50 treated SW", R.x1 - x0); }
+        // counter battens over every rafter / canopy rafter
+        const ry0 = RA.rafters.y0, ry1 = RA.rafters.y1, runs = [[RA.rafters.xs, Math.max(ya, ry0), Math.min(yb, ry1)], [RA.canopyE.xs, ya, yb]];
+        if (sd === "S") runs.push([RA.canopyS.xs, ya, ry0]); else runs.push([RA.canopyN.xs, ry1, yb]);
+        runs.forEach(([xs, yy0, yy1]) => xs.forEach(x => { seg({ layer: "skin", group: "roofCounter", label: `A roof ${sd} counter batten 25x50 on rafter`, p0: [x, yy0, up(yy0, lay.cb[1])], p1: [x, yy1, up(yy1, lay.cb[1])], b: RF.counter.b, d: RF.counter.d, src: RF.counter.src, status: "drawn-rule" }); C("A roof counter batten", "25x50 treated SW", (yy1 - yy0) / cA); }));
+        // OSB + Solitex Plus over the rafter zone (main roof only, not the open canopies)
+        const oy0 = Math.max(ya, RA.rafters.y0), oy1 = Math.min(yb, RA.rafters.y1);
+        seg({ layer: "skin", group: "roofOSB", label: `A roof ${sd} 15 OSB3 + Solitex Plus`, p0: [(R.x0 + RA.ridge.x1) / 2, oy0, up(oy0, lay.osb[1])], p1: [(R.x0 + RA.ridge.x1) / 2, oy1, up(oy1, lay.osb[1])], b: RA.ridge.x1 - R.x0, d: RF.osb.t, src: RF.osb.src, status: "drawn" });
+        // Warmcel in rafter depth + Propassiv under, over the heated footprint
+        const wy0 = Math.max(ya, R.warm.y0), wy1 = Math.min(yb, R.warm.y1), xm = (R.warm.x0 + R.warm.x1) / 2, bw = R.warm.x1 - R.warm.x0;
+        seg({ layer: "skin", group: "roofIns", label: `A roof ${sd} Warmcel ${RF.ins.t} between rafters`, p0: [xm, wy0, up(wy0, 0)], p1: [xm, wy1, up(wy1, 0)], b: bw, d: RF.ins.t, src: RF.ins.src, status: "drawn" });
+        seg({ layer: "skin", group: "roofPro", label: `A roof ${sd} 12 Propassiv under rafters (airtight)`, p0: [xm, wy0, up(wy0, -RF.ins.t)], p1: [xm, wy1, up(wy1, -RF.ins.t)], b: bw, d: 12, src: RF.ins.src, status: "drawn" });
+      });
+      { const V = RF.pv, sa = Math.sin(RA.pitch * Math.PI / 180), yt = ry - V.fromRidge * cA, yb = yt - V.down * cA;
+        seg({ layer: "services", group: "pv", label: "PV array, in-roof on A south slope (extent scaled from GA600/PL201)", p0: [(V.x0 + V.x1) / 2, yb, up(yb, sh1 + V.t)], p1: [(V.x0 + V.x1) / 2, yt, up(yt, sh1 + V.t)], b: V.x1 - V.x0, d: V.t, src: V.src, status: "assumed" }); }
+      add({ layer: "skin", group: "ridgeCap", label: "A roof ridge cap + foam filler vent strip", box: [R.x0, ry - 150, up(ry, sh1), R.x1, ry + 150, up(ry, sh1) + 40], len: R.x1 - R.x0, src: RF.ridge.src, status: "drawn" });
+      [[R.y0, R.x0, R.x1], [R.y1, R.xNorthWest, R.x1]].forEach(([y, x0, x1]) => add({ layer: "services", group: "gutter", label: `A ${y < 0 ? "south" : "north"} eaves gutter (Lindab, size ASM)`, box: [x0, y + (y < 0 ? -125 : 0), up(y, 0) - 100, x1, y + (y < 0 ? 0 : 125), up(y, 0) - 25], len: x1 - x0, src: RF.gutter.src, status: "assumed" }));
+      (RF.downpipesA || []).forEach(dp => { const [px, py] = dp.post, half = 75, r = 44, S_ = dp.face === "S", gy = S_ ? R.y0 - 62 : R.y1 + 62, gz = up(S_ ? R.y0 : R.y1, 0) - 100;
+        const dy = S_ ? py - half - r - 5 : py + half + r + 5, g0 = PGL(px, dy), lab = `A downpipe 87 on the outer face of post at x ${px} (${S_ ? "south" : "north"})`;
+        if (Math.abs(dy - gy) > 60) { // north eaves cantilever past the posts: offset (swan neck) under the canopy soffit back to the post
+          add({ layer: "services", group: "downpipe", label: lab + " – offset under soffit", box: [px - r, Math.min(dy, gy) - r, gz - 200 - r, px + r, Math.max(dy, gy) + r, gz - 200 + r], len: Math.abs(dy - gy), src: dp.src, status: "assumed" });
+          add({ layer: "services", group: "downpipe", label: lab + " – outlet drop", box: [px - r, gy - r, gz - 200, px + r, gy + r, gz], len: 200, src: dp.src, status: "assumed" }); }
+        const top = Math.abs(dy - gy) > 60 ? gz - 200 : gz;
+        add({ layer: "services", group: "downpipe", label: lab, box: [px - r, dy - r, g0, px + r, dy + r, top], len: top - g0, src: dp.src, status: "assumed" });
+        add({ layer: "services", group: "downpipe", label: lab + " – shoe/gully", box: [px - 80, dy - 80, g0 - 50, px + 80, dy + 80, g0 + 60], len: 0, src: dp.src, status: "assumed" }); });
+    }
+    // B roof: slopes run along X; ph 'B'
+    { const R = RF.B, up = (x, off) => topB(x) + off / cB, rx = RB.ridgeX, ym = (R.y0 + R.y1) / 2;
+      [[R.x0, rx, "W"], [rx, R.x1, "E"]].forEach(([xa, xb, sd]) => {
+        for (let y = R.y0; y < R.y1 - 1; y += RF.sheet.cover) { const y1 = Math.min(y + RF.sheet.cover, R.y1); seg({ phase: "B", layer: "skin", group: "roofSheet", label: `B roof ${sd} slope – black Sinus 18W sheet`, p0: [xa, (y + y1) / 2, up(xa, sh1)], p1: [xb, (y + y1) / 2, up(xb, sh1)], b: y1 - y, d: RF.sheet.t, src: RF.sheet.src, status: "drawn" }); }
+        const L = (xb - xa) / cB, n = Math.ceil(L / RF.batten.at);
+        for (let k = 0; k <= n; k++) { const x = sd === "W" ? xa + 60 + Math.min(k * RF.batten.at * cB, xb - xa - 85) : xb - 60 - Math.min(k * RF.batten.at * cB, xb - xa - 85);
+          seg({ phase: "B", layer: "skin", group: "roofBatten", label: `B roof ${sd} batten 25x50 @600`, p0: [x, R.y0 + 30, up(x, lay.bat[1])], p1: [x, R.y1 - 30, up(x, lay.bat[1])], b: RF.batten.b, d: RF.batten.d, src: RF.batten.src, status: "drawn-rule" }); C("B roof batten", "25x50 treated SW", R.y1 - R.y0); }
+        const ca = Math.max(xa, RB.rafters.x0), cbx = Math.min(xb, RB.rafters.x1); RB.rafters.ys.forEach(y => { seg({ phase: "B", layer: "skin", group: "roofCounter", label: `B roof ${sd} counter batten 25x50 on rafter`, p0: [ca, y, up(ca, lay.cb[1])], p1: [cbx, y, up(cbx, lay.cb[1])], b: RF.counter.b, d: RF.counter.d, src: RF.counter.src, status: "drawn-rule" }); C("B roof counter batten", "25x50 treated SW", (xb - xa) / cB); });
+        seg({ phase: "B", layer: "skin", group: "roofOSB", label: `B roof ${sd} 15 OSB3 + Solitex Plus`, p0: [ca, ym, up(ca, lay.osb[1])], p1: [cbx, ym, up(cbx, lay.osb[1])], b: R.y1 - R.y0 - 60, d: RF.osb.t, src: RF.osb.src, status: "drawn" });
+        const wx0 = Math.max(xa, R.warm.x0), wx1 = Math.min(xb, R.warm.x1), wy = (R.warm.y0 + R.warm.y1) / 2, bw = R.warm.y1 - R.warm.y0;
+        seg({ phase: "B", layer: "skin", group: "roofIns", label: `B roof ${sd} Warmcel ${RF.ins.t} between rafters`, p0: [wx0, wy, up(wx0, 0)], p1: [wx1, wy, up(wx1, 0)], b: bw, d: RF.ins.t, src: RF.ins.src, status: "drawn" });
+        seg({ phase: "B", layer: "skin", group: "roofPro", label: `B roof ${sd} 12 Propassiv under rafters (airtight)`, p0: [wx0, wy, up(wx0, -RF.ins.t)], p1: [wx1, wy, up(wx1, -RF.ins.t)], b: bw, d: 12, src: RF.ins.src, status: "drawn" });
+      });
+      add({ phase: "B", layer: "skin", group: "ridgeCap", label: "B roof ridge cap + foam filler vent strip", box: [rx - 150, R.y0, up(rx, sh1), rx + 150, R.y1, up(rx, sh1) + 40], len: R.y1 - R.y0, src: RF.ridge.src, status: "drawn" });
+      [[R.x0, "west"], [R.x1, "east"]].forEach(([x, nm]) => add({ phase: "B", layer: "services", group: "gutter", label: `B ${nm} eaves gutter (Lindab, size ASM)${nm === "east" ? " – downpipe at SE corner (PL200)" : ""}`, box: [x + (x < rx ? -125 : 0), R.y0, up(x, 0) - 100, x + (x < rx ? 0 : 125), R.y1, up(x, 0) - 25], len: R.y1 - R.y0, src: RF.gutter.src, status: "assumed" }));
+      [[R.x0 - 60, R.y0 + 400], [R.x0 - 60, R.y1 - 400], [R.x1 + 60, R.y0 + 60]].forEach(([x, y]) => add({ phase: "B", layer: "services", group: "downpipe", label: x > rx ? "B downpipe 87 at SE corner (from east gutter, per PL200)" : "B downpipe 87 (position ASM)", box: [x - 44, y - 44, PGL(x, y), x + 44, y + 44, up(x < rx ? R.x0 : R.x1, 0) - 100], len: up(x < rx ? R.x0 : R.x1, 0) - 100 - PGL(x, y), src: RF.gutter.src, status: "assumed" }));
+    }
+  }
+
+  // ---- Takeoff ----
+  const vol = m => (m.box[3] - m.box[0]) * (m.box[4] - m.box[1]) * (m.box[5] - m.box[2]) / 1e9;
+  const area = m => (m.box[3] - m.box[0]) * (m.box[4] - m.box[1]) / 1e6;
+  const by = g => M.filter(m => m.group === g);
+  const sum = (a, f) => a.reduce((s, m) => s + f(m), 0);
+  const r = (v, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
+  const exA = sum(by("pad1200"), m => 1.44 * SB.formationBelowGL / 1000) + sum(by("pad600"), m => 0.36 * SB.formationBelowGL / 1000);
+  const exB = sum(by("strip"), m => (m.box[3] - m.box[0]) * (m.box[4] - m.box[1]) / 1e6 * (m.gl - m.form) / 1000);
+  const T = [];
+  const row = (phase, layer, item, spec, qty, unit, waste, src, status, note = "") => T.push({ phase, layer, item, spec, qty: r(qty), unit, waste, order: r(qty * (1 + waste / 100)), src, status, note });
+  const lenList = g => { const c = {}; by(g).forEach(m => { const k = Math.ceil(m.len / 100) * 100; c[k] = (c[k] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[0] - a[0]).map(([k, n]) => `${n}×${(k / 1000).toFixed(1)}m`).join(", "); };
+  const vB = gr => sum(by(gr).filter(m => m.phase !== "A"), vol), aB = gr => sum(by(gr).filter(m => m.phase !== "A"), area);
+  const faceArea = gr => sum(by(gr), m => m.len * m.h / 1e6);
+
+  // ---- Phase A ----
+  row("A", "Site", "Excavation – Phase A pads", `to ${SB.formationBelowGL}mm below existing GL`, exA, "m³ (solid)", 25, "GI 1.0m min", "assumed", "Bulking 25% in order qty");
+  row("A", "Site", "Reduce level under Phase A floor", `to ${-voidZ}mm below FFL A (min ${SB.minVoid} void)`, digVol, "m³", 25, "GA801 'pad to be lowered'", "assumed", `${r(digArea, 1)} m² of footprint`);
+  row("A", "Site", "Pads 1200×1200×450", "GEN1 mass concrete", sum(by("pad1200"), vol), "m³", 5, SB.pad1200.src, "drawn", `${by("pad1200").length} No.`);
+  row("A", "Site", "Pads 600×600×450 (posts)", "GEN1 mass concrete", sum(by("pad600"), vol), "m³", 5, SB.pad600.src, "drawn", `${by("pad600").length} No.`);
+  row("A", "Site", "Brick piers under ground beams", "Frost-resistant brick, M12/NHL5 mortar", sum(by("pier"), vol) * SB.brickPerM3, "bricks", 10, S.piers.src, "drawn", `${by("pier").length} No., heights ${r(Math.min(...by("pier").map(m => m.h)) / 1000)}–${r(Math.max(...by("pier").map(m => m.h)) / 1000)} m`);
+  row("A", "Site", "Brick piers 215×215 (posts)", "as above", sum(by("postpier"), vol) * SB.brickPerM3, "bricks", 10, S.posts.src, "drawn", `${by("postpier").length} No.`);
+  row("A", "Site", "DPC to pier tops", "", by("pier").length + by("postpier").length, "No.", 0, "ASM", "assumed");
+  S.groundBeams.forEach(b => row("A", "Structure", `Ground beam ${b.id}`, b.name, (b.to - b.from) / 1000 * (b.b === 180 ? 2 : 1), "m (per ply)", 0, b.src, "drawn", `${b.b === 180 ? "2 plies × " : ""}${r((b.to - b.from) / 1000)} m – splices not given`));
+  row("A", "Structure", "Floor joists S bay @400", `${F.joistDepth}×${F.joistB} engineered I-joist`, sum(by("joist").filter(m => m.bay === "south"), m => m.len) / 1000, "m", 0, F.southBay.src, "drawn", `33 × ${r(mS - sIn)} mm`);
+  row("A", "Structure", "Floor joists N bay @600", `${F.joistDepth}×${F.joistB} engineered I-joist`, sum(by("joist").filter(m => m.bay === "north"), m => m.len) / 1000, "m", 0, F.northBay.src, "drawn", `${by("joist").filter(m => m.bay === "north").length} × ${r(nIn - mN)} mm`);
+  row("A", "Structure", "Joist hangers (full depth)", `I-joist hanger ${F.joistB}/${F.joistDepth}; doubles ${2 * F.joistB}/${F.joistDepth}`, by("joist").length * 2, "No.", 5, "Jengo note 23", "drawn");
+  row("A", "Structure", "Noggins / blocking", `${F.joistDepth} I-joist offcut or solid (TBC)`, sum(by("noggin"), m => m.len) / 1000, "m", 10, F.noggins.src, "drawn-rule", `${by("noggin").length} pieces`);
+  row("A", "Structure", "Deck joists", "150×50 C18", sum(by("deckjoist"), m => m.len) / 1000, "m", 10, D.joist.src, "drawn", `${by("deckjoist").length} No.`);
+  row("A", "Structure", "Deck beams", "200×100 C18", sum(by("deckbeam"), m => m.len) / 1000, "m", 5, D.beam.src, "drawn");
+  row("A", "Structure", "Posts", "150×150 C18 / Douglas fir", sum(by("post"), m => m.len) / 1000, "m", 5, S.posts.src, "drawn", `${by("post").length} No., up to eaves beam / truss tie / cantilever arm`);
+  const insVol = sum(by("insul"), vol) - sum(by("joist"), m => m.len * F.joistB * F.joistDepth / 1e9) * 0.55;
+  row("A", "Skin", "Floor insulation", "Warmcel dense-pack", insVol * F.insulation.density, "kg", 10, F.insulation.src, "assumed", `${r(insVol, 1)} m³ @ ${F.insulation.density} kg/m³`);
+  row("A", "Skin", "Board under joists", "12 cement-bonded particleboard + Solitex Plus", sum(by("underside"), area), "m²", 10, F.underside.src, "drawn", "membrane same area + laps");
+  row("A", "Skin", "Airtight floor deck", "12 Propassiv, all joints taped", sum(by("deckboard"), area), "m²", 8, F.build[2].src, "drawn");
+  row("A", "Space plan", "Floor service battens", "38x50 @400 (direction ASM)", sum(by("fbatten"), m => m.len) / 1000, "m", 10, F.build[1].src, "drawn-rule");
+  row("A", "Skin", "External decking", "20 Chestnut or Douglas fir, gapped/falls", sum(by("deckboards"), area), "m²", 10, D.boardSrc, "drawn");
+  row("A", "Site", "Ground cover under floor", "compacted gravel, ground laid to fall (75 ASM)", 13.197 * 8.678 * 0.075, "m³", 10, "FA DD100", "drawn", "≈115 m² × 75 mm");
+  if (F.plinth) { const P = F.plinth, T = P.t, fa = by("pstone").reduce((s, m) => s + (m.face || 0), 0);
+    row("A", "Site", "Excavation – skirt footing trench (option, G-45)", "450 wide, footing top 100 below ground", sum(by("pstrip"), m => m.len * P.footing.b * (P.footing.d + P.footing.topBelowGL)) / 1e9, "m³ (solid)", 0, P.footSrc, "assumed", `${r(sum(by("pstrip"), m => m.len) / 1000, 1)} m of trench`);
+    row("A", "Site", "Skirt wall footing", "450x200 GEN1, top 100 below ground", sum(by("pstrip"), vol), "m³", 5, P.footSrc, "assumed", `${r(sum(by("pstrip"), m => m.len) / 1000, 1)} m run`);
+    const ev = by("pstone").reduce((s, m) => s + (m.vol || (m.face || 0) * T / 1000), 0), bv = by("pbase").reduce((s, m) => s + (m.vol || 0), 0), bl = sum(by("pbase").filter(m => /^Skirt/.test(m.label)), m => m.len) / 1000;
+    if (P.material !== "earth blocks") row("A", "Skin", "Plinth Herefordshire stone skirt (option, G-45)", "300 thick rubble stone, NHL lime mortar, footing to underside of deck/floor", ev, "m³", 10, P.stoneSrc || P.src, "stated", `${r(fa, 1)} m² face`);
+    else row("A", "Skin", "Plinth earth-block skirt (option, G-45)", "300 thick, two stabilised earth blocks wide, earth-lime mortar, base course to underside of deck/floor", ev, "m³", 10, P.earthSrc || P.src, "assumed", `${r(fa, 1)} m² face`);
+    if (bv > 0) row("A", "Skin", "Plinth skirt stone base course (option, G-45)", "300 wide stone base 200 above ground, DPC on top", bv, "m³", 10, P.src, "assumed", `${r(bl, 1)} m run`);
+    row("A", "Skin", "Plinth vents", "215x140 stainless louvre + 3 mm mesh", by("pvent").length, "No.", 0, P.vents.src, "assumed", "net ≈" + by("pvent").length * P.vents.net + " mm²");
+    row("A", "Skin", "Plinth access door", "steel, lockable", by("hatch").length, "No.", 0, P.hatch.src, "stated", ""); }
+  else row("A", "Skin", "Plinth fascia", "Medite Tricoya Extreme, painted, + SS insect mesh", 13.497 * 2 + 9.278 + 2.62, "m", 10, "FA DD100", "drawn", "exposed perimeter; height varies with ground");
+  row("A", "Space plan", "Solid ash flooring", "20mm", sum(by("finish"), area), "m²", 10, F.build[0].src, "stated");
+  // ---- Phase B (foundations cast now; rest later) ----
+  row("B now", "Site", "Excavation – Phase B strip (stepped)", `to ${SB.formationBelowGL}mm below GL, ${PB.stepRound} steps`, exB, "m³ (solid)", 25, "GI 1.0m min", "assumed", `${stripSteps} steps in the strip`);
+  row("B now", "Site", "Strip 750×450 (cast with A)", "GEN1 mass concrete", sum(by("strip"), vol), "m³", 5, st.src, "drawn", `${r(sum(by("strip"), m => m.len) / 1000, 1)} m run incl. north extension`);
+  row("B now", "Site", "Celcon thermal block to FFL B", "2 × 100 Celcon 3.6N leaves (W, S, N sides)", faceArea("bcelcon"), "m² face", 5, PB.dd101.src, "drawn", `≈${Math.round(faceArea("bcelcon") * 10)} blocks 440×215`);
+  row("B now", "Site", "EPS core between Celcon leaves", "120 EPS (grade TBC)", vB("bcore"), "m³", 10, PB.dd101.src, "drawn");
+  row("B now", "Site", "Dense blockwork below ground (outer leaf)", "200 dense concrete block, frost-resistant mortar", faceArea("bstone"), "m² face", 5, PB.dd101.src + "; MAR: no stone below ground", "stated", "Herefordshire stone starts at ground level (wall stage)");
+  row("B now", "Site", "East wall masonry (shared with A)", "365 outer skin + 100 thermal block (Jengo)", faceArea("bskin") + faceArea("bblock"), "m² face", 5, PB.blockSrc, "drawn", "incl. internal 100 blocks (G-22) and A's west wall block");
+  row("B now", "Site", "Level platform round Phase B – cut", `to ${(S.datum.FFL_A + PF.z / 1000).toFixed(3)} m AOD, ${PF.apron / 1000} m apron W/S/N, 1:${PF.batter} batters`, pCut, "m³ (solid)", 25, PF.src, "assumed", "mostly west of B; no retaining wall assumed (G-25)");
+  row("B now", "Site", "Level platform round Phase B – fill", "site-won from the cut, compacted in layers", pFill, "m³", 10, PF.src, "assumed", "mostly east and south of B; net cut/fill " + r(pCut - pFill, 1) + " m³");
+  row("B now", "Site", "Reduce level inside Phase B footprint", "to slab formation (under hardcore)", bCut, "m³ (solid)", 25, "FA DD101", "assumed", bFill > 0.05 ? `${r(bFill, 1)} m³ fill where ground is below formation` : "");
+  row("B later", "Space plan", "Concrete screed, ground floor B", `${PB.screed.t} sand-cement on slab, UFH pipes cast in (ASM)`, vB("bscreed"), "m³", 5, PB.screed.src, "stated", `${r(aB("bscreed"), 1)} m²`);
+  row("B later", "Site", "Hardcore 150", "to SE spec", vB("bhardcore"), "m³", 10, PB.slab.src, "later");
+  row("B later", "Site", "Sand blinding 50", "", vB("bsand"), "m³", 10, PB.slab.src, "later");
+  row("B later", "Skin", "EPS70 under slab 250", "Jabfloor HP EPS70, 0.033 W/mK (you'd said 200 PIR)", aB("beps"), "m²", 5, PB.slab.src, "later");
+  row("B later", "Skin", "DPM 1200g", "later", aB("bdpm") * 1.15, "m²", 10, PB.slab.src, "later", "+15% laps/upstands");
+  row("B later", "Structure", "RC slab 150 RC20/25 + A193", "top = FFL B − screed", vB("bslab"), "m³", 5, PB.slab.src, "later", `${r(aB("bslab"), 1)} m² A193 mesh`);
+  row("B later", "Structure", "First-floor joists 300 metal-web", "300×72 (JV) or 300×47 (JC)", sum(by("ffjoist"), m => m.len) / 1000, "m", 5, PB.ffJoists.src, "drawn", `${by("ffjoist").length} pieces; walls not modelled yet`);
+  // ---- Walls (Phase A) ----
+  const byA = g => by(g).filter(m => m.phase !== "B");
+  { const ar = gr => sum(byA(gr), m => m.area || 0), Wl = S.walls;
+    row("A", "Structure", "Wall studs, plates, cripples", "90x38 C16", sum(byA("wstud").concat(byA("wplate")), m => m.len) / 1000, "m", 10, Wl.src, "drawn-rule", `${byA("wstud").length} studs + ${byA("wplate").length} plates; see Cutting list`);
+    row("A", "Structure", "Wall lintels", "2 per leaf, 100x45 (N) / 150x45 (S, E) C24", sum(byA("wlintel"), m => m.len) / 1000, "m", 5, "Jengo dwg 1002", "drawn", `${byA("wlintel").length} pieces`);
+    row("A", "Structure", `Ply gussets ${WD}x150x12`, "both faces, @750 vertical", byA("gusset").length * Wl.gusset.faces, "No.", 5, Wl.gusset.src, "drawn-rule");
+    row("A", "Skin", "Plywood sheathing 12", "structural ply (your choice)", ar("wply"), "m²", 10, Wl.layersOut[0].src, "stated", `≈${Math.ceil(ar("wply") * 1.1 / 2.977)} sheets 2440x1220; vapour check G-33`);
+    row("A", "Skin", "Breather membrane", "Solitex Fronta, taped", ar("wply") * 1.1, "m²", 10, Wl.layersOut[1].src, "drawn");
+    row("A", "Skin", "Cladding battens + counter battens", "38x50 + 38x50 treated? (untreated larch: battens TBC)", ar("wclad") / 0.6 * 2, "m", 10, Wl.layersOut[2].src, "drawn-rule", "both layers @600");
+    row("A", "Skin", "Larch cladding", "untreated larch, vertical", ar("wclad"), "m²", 15, Wl.layersOut[4].src, "stated", "net of openings");
+    row("A", "Skin", "Wall insulation", `Warmcel ${WD}`, ar("wins") * WD / 1000 * Wl.warmcelDensity * 0.93, "kg", 10, "Folia DD100 / BA", "drawn", `${r(ar("wins") * WD / 1000 * 0.93, 1)} m³ (7% timber) @ ${Wl.warmcelDensity} kg/m³ (density assumed)`);
+    row("A", "Skin", "Airtight board inside", "12 Smartply Propassiv, taped", ar("wpro"), "m²", 10, Wl.layersIn[0].src, "drawn", `≈${Math.ceil(ar("wpro") * 1.1 / 2.977)} sheets`);
+    row("A", "Space plan", "Service battens inside", "50 batten zone @600", ar("wpro") / 0.6, "m", 10, Wl.layersIn[1].src, "drawn-rule"); }
+    { const units = []; Object.values(S.walls.A).forEach(w => w.openings.forEach(o => o.units.forEach(u => units.push(u))));
+      const byPos = {}; units.forEach(u => { const k = u.pos; byPos[k] = byPos[k] || { u, n: 0 }; byPos[k].n++; });
+      Object.values(byPos).sort((a, b) => a.u.pos - b.u.pos).forEach(({ u, n }) => row("A", "Skin", `Window/door pos ${u.pos}`, `${u.w}x${u.h} ${u.name}`, n, "No.", 0, "Idealcombi 562436-1", u.asm ? "drawn/assumed" : "drawn", u.asm || "triple glazed; Idealcombi supplies"));
+      row("A", "Skin", "External sills", "black aluminium, 30 projection", sum(byA("sillOut"), m => m.len) / 1000, "m", 10, "ASM", "assumed");
+      row("A", "Skin", "Reveal linings", "12.5 plywood, behind the frame", sum(byA("reveal"), m => m.area), "m²", 15, "Jengo dwg note", "drawn", `${byA("reveal").length} pieces; window fixings 'TBC by window supplier'`);
+      row("A", "Skin", "Glazed area (check)", "triple glazing, visible lites", sum(byA("glass"), m => m.area), "m²", 0, "Idealcombi 562436-1", "drawn", "for energy model / overheating"); }
+
+  // ---- Roof structure ----
+  const roofRow = (ph, grp, filt, item, spec, src, note = "") => { const ms = by(grp).filter(filt); if (!ms.length) return; row(ph, "Structure", item, spec, sum(ms, m => m.len) / 1000, "m", 5, src, ms.some(m => m.status === "assumed") ? "drawn/assumed" : "drawn", `${ms.length} pieces${note ? "; " + note : ""}`); };
+  roofRow("A", "rafterA", m => 1, "Main roof rafters", RA.rafters.name, RA.rafters.src, `${RA.rafters.xs.length} pairs`);
+  roofRow("A", "ridgeA", m => 1, "Main ridge beam", RA.ridge.name, RA.ridge.src, "14.0 m – splice/support positions per Andy");
+  roofRow("A", "truss", m => /Internal/.test(m.label), "Internal feature truss", "300x90 tie + 2 × 350x90 rafters GL28; 2 × 8mm S275 plates, M16 bolts", RA.intTruss.src);
+  roofRow("A", "truss", m => /External/.test(m.label), "External feature truss", RA.extTruss.name, RA.extTruss.src, "tie, 2 rafters, king post, 2 struts; recessed steel plate tension joints");
+  roofRow("A", "canopyRafter", m => 1, "Canopy rafters", "125x50 C18 @400", RA.canopyS.src);
+  roofRow("A", "eavesBeam", m => 1, "Canopy eaves beams", "200x100 C18", RA.eavesS.src);
+  roofRow("A", "purlin", m => 1, "Canopy purlins & canopy ridge", "200x100 C18", RA.purlinsE.src);
+  roofRow("A", "brace", m => 1, "North cantilever braces", RA.braces.name, RA.braces.src, "diagonal geometry assumed");
+  roofRow("B later", "rafterB", m => 1, "Phase B rafters", RB.rafters.name, RB.rafters.src, `${RB.rafters.ys.length} pairs`);
+  roofRow("B later", "ridgeB", m => /ridge beam/.test(m.label), "Phase B ridge beam", RB.ridge.name, RB.ridge.src);
+  roofRow("B later", "ridgeB", m => /lintel/.test(m.label), "Phase B ridge-support lintels", RB.ridgeLintels.name, RB.ridgeLintels.src, "level assumed");
+  // ---- Drainage (H+H strategy — no layout yet) ----
+  const DR = S.drainage;
+  row("A+B", "Services", "Package treatment plant", DR.ptp, 1, "No.", 0, DR.src, "drawn", "≥7 m from house, ≤30 m from tanker access");
+  row("A+B", "Services", "Drainage field trenches", `${DR.field.trenches} × ${DR.field.len / 1000} m × ${DR.field.width} wide, invert 100 below GL`, DR.field.trenches * DR.field.len / 1000, "m", 0, DR.src, "drawn", `≥${DR.field.area} m²; 500 spoil mound over; ≥15 m from house`);
+  row("A+B", "Services", "Attenuation basin dig", `${DR.basin.w / 1000} × ${DR.basin.l / 1000} m × ${DR.basin.dig} deep`, DR.basin.w * DR.basin.l * DR.basin.dig / 1e9, "m³", 0, DR.src, "drawn", "≥23.95 m³; 2 l/s orifice chamber + 2 headwalls");
+  row("A+B", "Services", "Foul & SW pipe runs, ICs, gullies", DR.pipe, 0, "m", 0, DR.src, "gap", "no layout/inverts yet (G-21)");
+
+  // ---- Phase B walls & windows ----
+  { const BB = g => by(g).filter(m => m.phase === "B"), arB = gr => sum(BB(gr), m => m.area || 0), Wl = S.walls;
+    row("B later", "Structure", "B wall studs, plates, cripples", "90x38 C16, balloon frame (G-37)", sum(BB("wstud").concat(BB("wplate")), m => m.len) / 1000, "m", 10, Wl.Bmeta.frameSrc, "drawn-rule", `${BB("wstud").length} studs + ${BB("wplate").length} plates; see Cutting list`);
+    row("B later", "Structure", "B wall lintels", "2 per leaf, 150x45 C24 (ASM)", sum(BB("wlintel"), m => m.len) / 1000, "m", 5, "JV 1002/1004 positions", "assumed", `${BB("wlintel").length} pieces`);
+    row("B later", "Structure", "B first-floor ledgers", "300x47 on S & N inner leaves", sum(BB("ledger"), m => m.len) / 1000, "m", 5, "FA DD110", "assumed");
+    row("B later", "Structure", `B ply gussets ${WD}x150x12`, "both faces, @750", BB("gusset").length * Wl.gusset.faces, "No.", 5, Wl.gusset.src, "drawn-rule");
+    row("B later", "Skin", "B plywood sheathing 12", "structural ply BS EN 636-2S", arB("wply"), "m²", 10, Wl.layersOut[0].src, "stated", `≈${Math.ceil(arB("wply") * 1.1 / 2.977)} sheets`);
+    row("B later", "Skin", "B breather membrane", "Solitex Fronta, taped", arB("wply") * 1.1, "m²", 10, Wl.layersOut[1].src, "drawn");
+    row("B later", "Skin", "B Herefordshire stone leaf 200", "to ~first floor, W/S/N + exposed E; wall ties + Surecav cavity", arB("wstone"), "m² face", 10, Wl.Bmeta.stoneSrc, "assumed", `≈${r(arB("wstone") * 0.2, 1)} m³ stone`);
+    row("B later", "Skin", "B black cladding above stone", "vertical boards, black finish (species/finish TBC), on 38+38 battens", arB("wcladBk"), "m²", 15, Wl.Bmeta.cladSrc, "stated", `battens ≈${Math.round(arB("wcladBk") / 0.6 * 2)} m`);
+    row("B later", "Skin", "B wall insulation", `Warmcel ${WD}`, arB("wins") * WD / 1000 * Wl.warmcelDensity * 0.93, "kg", 10, "FA DD101 / MAR", "drawn", `${r(arB("wins") * WD / 1000 * 0.93, 1)} m³`);
+    row("B later", "Skin", "B airtight board inside", "12 Propassiv, taped", arB("wpro"), "m²", 10, Wl.layersIn[0].src, "drawn", `≈${Math.ceil(arB("wpro") * 1.1 / 2.977)} sheets`);
+    const units = []; Object.values(Wl.B).forEach(w => w.openings.forEach(o => o.units.forEach(u => units.push({ ...u, ref: o.ref }))));
+    units.forEach(u => row("B later", "Skin", `Window/door ${u.ref.split(" (")[0]} pos ${u.pos}`, `${u.w}x${u.h} ${u.name}`, 1, "No.", 0, "Idealcombi 562436-1", "drawn", "head height scaled from GA600/601 (ASM)"));
+    row("B later", "Skin", "B external sills", "black aluminium, 30 projection", sum(BB("sillOut"), m => m.len) / 1000, "m", 10, "ASM", "assumed");
+    row("B later", "Skin", "B external reveal returns (cladding zone)", "black cladding return + flashing", BB("revealExtB").length, "No. pieces", 0, "ASM", "assumed", "stone-zone openings get stone returns (in stone area)");
+    row("B later", "Skin", "B reveal linings", "12.5 plywood, behind the frame", sum(BB("reveal"), m => m.area), "m²", 15, "Jengo dwg note", "drawn"); }
+  // ---- Interior ----
+  { const IN = S.interior;
+    [["A", "A", m => m.phase === "A"], ["B later", "B", m => m.phase === "B"]].forEach(([P, ph, f]) => { const ws = M.filter(m => /^part/.test(m.group) && f(m)), ar = sum(ws.filter(m => m.group !== "partScreen"), m => m.area), ln = sum(ws.filter(m => m.group !== "partScreen" && m.box[2] <= (ph === "A" ? 0 : PB.FFLrel + 10) || true), m => 0);
+      row(P, "Space plan", `${ph} internal partitions`, IN.partition.stud + " (lime/clay plaster both faces, see plaster rows)", ar, "m² (one face)", 10, IN.src, "drawn", `studs ≈${Math.round(ar / 0.6 * 1.2)} m incl. plates/noggins; boards ≈${Math.ceil(ar * 2 * 1.1 / 2.88)} sheets; layout Stage 4, likely to move`); });
+    { const ar = (grp, f) => sum(M.filter(m => m.group === grp && f(m)), m => m.area || m.b * m.len / 1e6), isB = m => m.phase === "B", isA = m => m.phase !== "B";
+      const part = f => 2 * sum(M.filter(m => /^part(ition|Struct)$/.test(m.group) && f(m)), m => m.area);
+      const limeA = ar("wpro", isA) + part(isA) - ar("clay", isA), ceilA = ar("roofPro", isA), limeB = ar("wpro", isB) + part(isB) - ar("clay", isB), ceilB = ar("roofPro", isB) + ar("ceilingB", isB);
+      row("A", "Space plan", "Lime plaster – walls & partitions", "lime plaster on carrier (wood-fibre board / lath TBC)", limeA, "m²", 10, IN.finishes.src, "stated", "net of clay-plastered bathroom walls");
+      row("A", "Space plan", "Lime plaster – vaulted ceiling", "lime plaster on carrier under service battens", ceilA, "m²", 10, IN.finishes.src, "stated");
+      row("A", "Space plan", "Clay plaster – bathrooms", "En-suite + WC walls", ar("clay", isA), "m²", 10, IN.finishes.src, "stated");
+      row("A", "Space plan", "Boarded infill above internal truss tie", "T&G boards both faces on light frame", ar("boardInfill", isA), "m² (both faces)", 12, IN.finishes.src, "stated", "closes the void between tie and vault");
+      row("B later", "Space plan", "Lime plaster – walls & partitions", "lime plaster on carrier (TBC)", limeB, "m²", 10, IN.finishes.src, "stated", "net of clay-plastered en-suite walls");
+      row("B later", "Space plan", "Lime plaster – ceilings", "FF vault + GF ceiling under FF joists", ceilB, "m²", 10, IN.finishes.src, "stated");
+      row("B later", "Space plan", "Clay plaster – en-suites", "2 first-floor en-suites", ar("clay", isB), "m²", 10, IN.finishes.src, "stated"); }
+    row("B later", "Space plan", "B glazed sliding screen, Snug / Entrance", "size and type TBC", 1, "No.", 0, IN.src, "drawn");
+    row("B later", "Space plan", "Stair, half-turn", "15 risers ≈191, goings ≈250–290, 1000 flights (ASM)", 1, "No.", 0, IN.stair.src, "assumed");
+    row("B later", "Space plan", "First-floor deck", "22 T&G on FF joists", sum(by("ffdeck"), m => m.area), "m²", 10, IN.ffDeck.src, "assumed");
+    row("A", "Stuff", "Kitchen base units + worktop (run, island, pantry U)", "lengths from GA100; spec TBC", sum(IN.stuff.filter(s => s.kind === "unit"), s => Math.max(s.box[2] - s.box[0], s.box[3] - s.box[1])) / 1000, "m run", 0, IN.stuffSrc, "drawn", "sink, hob on island");
+    row("A", "Stuff", "Sanitaryware Phase A", "En-suite: bath, WC, basin · WC: WC, basin", 5, "No.", 0, IN.stuffSrc, "drawn");
+    row("B later", "Stuff", "Sanitaryware Phase B", "2 en-suites: bath, shower, WC, basin each", 8, "No.", 0, IN.stuffSrc, "drawn");
+    row("B later", "Stuff", "Dressing-room wardrobes", "600 deep, full height (layout ASM)", 2, "rooms", 0, IN.stuffSrc, "assumed");
+    row("A", "Space plan", "Internal doors (count from plans)", "A: Bedroom 1, En-suite, Plant, WC, Cloaks/St", 5, "No.", 0, IN.src, "drawn");
+    row("B later", "Space plan", "Internal doors (count from plans)", "B GF: Study, Cloaks; FF: En-suite ×2, Dressing ×2, Bedroom ×2", 8, "No.", 0, IN.src, "drawn"); }
+  // ---- Roof finish ----
+  { const RF = S.roofFinish;
+    [["A", "A"], ["B", "B later"]].forEach(([ph, P]) => { const R = g => by(g).filter(m => (m.phase === "B") === (ph === "B")), ar = g => sum(R(g), m => m.b * m.len / 1e6), ln = g => sum(R(g), m => m.len) / 1000;
+      row(P, "Skin", `${ph} roof sheets`, "Tata Sinus 18W.990, Colourcoat RAL 9005 black", ar("roofSheet"), "m² (on slope)", 10, RF.sheet.src, "drawn", `≈${Math.ceil(ar("roofSheet") / (RF.sheet.cover / 1000) * 1.1)} m run of sheet at 990 cover; fixings + closures`);
+      row(P, "Skin", `${ph} roof battens`, "25x50 treated SW @600", ln("roofBatten"), "m", 10, RF.batten.src, "drawn-rule");
+      row(P, "Skin", `${ph} roof counter battens`, "25x50 treated SW on every rafter", ln("roofCounter"), "m", 10, RF.counter.src, "drawn-rule");
+      row(P, "Skin", `${ph} roof sheathing`, "15 OSB3 (EN 300)", ar("roofOSB"), "m²", 10, RF.osb.src, "drawn", `≈${Math.ceil(ar("roofOSB") * 1.1 / 2.977)} sheets`);
+      row(P, "Skin", `${ph} roof membrane`, "Solitex Plus, taped", ar("roofOSB") * 1.1, "m²", 10, RF.osb.src, "drawn");
+      row(P, "Skin", `${ph} roof insulation`, `Warmcel ${RF.ins.t} between rafters`, ar("roofIns") * RF.ins.t / 1000 * S.walls.warmcelDensity * 0.93, "kg", 10, RF.ins.src, "drawn", `${r(ar("roofIns"), 1)} m² on slope`);
+      row(P, "Skin", `${ph} roof airtight layer`, "12 Propassiv under rafters + 50 service battens", ar("roofPro"), "m²", 10, RF.ins.src, "drawn");
+      row(P, "Skin", `${ph} ridge cap + foam filler vent`, "pre-formed metal, black", ln("ridgeCap"), "m", 10, RF.ridge.src, "drawn");
+      row(P, "Skin", `${ph} eaves foam fillers + insect mesh`, "profiled, both eaves", ln("gutter"), "m", 10, RF.ridge.src, "drawn");
+      row(P, "Skin", `${ph} verge trims`, "metal verge flashing, black", ph === "A" ? 2 * (RF.A.y1 - RF.A.y0) / Math.cos(20 * Math.PI / 180) / 1000 : 2 * (RF.B.x1 - RF.B.x0) / Math.cos(30 * Math.PI / 180) / 1000, "m", 10, "ASM", "assumed");
+      row(P, "Services", `${ph} gutters`, "Lindab half-round (size TBC)", ln("gutter"), "m", 5, RF.gutter.src, "assumed", ph === "B" ? "east gutter drops at B SE corner (PL200)" : "");
+      row(P, "Services", `${ph} downpipes`, "Lindab 87 (positions ASM)", ln("downpipe"), "m", 10, RF.gutter.src, "assumed", `${R("downpipe").filter(m => !/ – /.test(m.label)).length} No.`); });
+    row("A", "Services", "PV array, in-roof", "A south slope, flashing kit (panel make TBC)", sum(by("pv"), m => m.b * m.len / 1e6), "m²", 0, RF.pv.src, "assumed", `≈${Math.floor(sum(by("pv"), m => m.b * m.len / 1e6) / RF.pv.panelM2)} panels at ${RF.pv.panelM2} m²; sheets still counted under it`);
+    row("B later", "Stuff", "Bat tubes", "Schwegler 1FR, built flush into south gable cladding", by("battube").length, "No.", 0, "FA GA600 key L; ATW ecology", "drawn", "positions per PL200: apex + both eaves corners");
+    row("B later", "Skin", "A/B roof abutment flashing", "stepped/soaker flashing where A roof meets B east wall", (6806 - RF.A.y0) / Math.cos(20 * Math.PI / 180) / 1000, "m", 10, "ASM", "assumed"); }
+  if (S.interior.plumbing) { const P = S.interior.plumbing, sm = (ph, w) => T_plb.filter(t => t.ph === ph && t.w === w).reduce((s, t) => s + t.L, 0) / 1000;
+    row("A", "Services", "Hot water cylinder (provisional)", P.cylinder.name, 1, "No.", 0, P.src, "assumed");
+    ["A", "B"].forEach(ph => { const lab = ph === "A" ? "A" : "B later";
+      row(lab, "Services", `${ph} hot water pipe (to fixtures)`, "15/22 PEX or copper, lagged; sizes by plumber", sm(ph, "hot"), "m", 15, P.src, "assumed");
+      row(lab, "Services", `${ph} cold water pipe (to fixtures)`, "15/22 PEX or copper; sizes by plumber", sm(ph, "cold"), "m", 15, P.src, "assumed"); });
+    const U = P.ufh, Lu = T_ufh.reduce((s, t) => s + t.L, 0) / 1000;
+    row("B later", "Services", "UFH pipe in B ground-floor screed", `16 mm PE-RT @${U.spacing}, ${T_ufh.length} loops`, Lu, "m", 5, U.src, "assumed", T_ufh.map(t => `${t.zone} ${Math.round(t.L / 1000)} m`).join("; "));
+    row("B later", "Services", "UFH manifold", `${T_ufh.length}-port with actuators/pump pack (heat source TBC)`, 1, "No.", 0, U.src, "assumed"); }
+  if (O_el) { const E = S.interior.electrics;
+    row("A", "Services", "Consumer unit + meter tails", "18-way dual RCD / RCBO, surge protection (feeds both phases)", 1, "No.", 0, E.src, "assumed");
+    ["A", "B"].forEach(ph => { const t = O_el.T_el[ph], lab = ph === "A" ? "A" : "B later", L = k => Object.values(O_el.T_cab).filter(x => x.kind === k && x.ph === ph).reduce((s, x) => s + x.L, 0) / 1000;
+      row(lab, "Services", `${ph} double sockets`, "13A twin switched, incl. worktop", t.dbl + t.wt, "No.", 0, E.src, "assumed", `${t.dbl} low + ${t.wt} over worktops`);
+      row(lab, "Services", `${ph} ceiling light points`, "fittings TBC", t.lt, "No.", 0, E.src, "assumed");
+      row(lab, "Services", `${ph} light switches`, "est. 1 per room + 2-way where needed", t.rooms + 2, "No.", 0, E.src, "assumed");
+      row(lab, "Services", `${ph} fused spurs / isolators`, "MVHR, cylinder, UFH, outside, appliances", t.spur, "No.", 0, E.src, "assumed");
+      row(lab, "Services", `${ph} smoke / heat alarms`, "mains, interlinked", t.alarm, "No.", 0, E.src, "assumed");
+      row(lab, "Services", `${ph} cable 2.5 mm² T&E (power)`, "rings, radials, drops", L("ring") + L("radial"), "m", 10, E.src, "assumed");
+      row(lab, "Services", `${ph} cable 1.5 mm² T&E lighting`, "incl. switch drops (+60%)", L("light") * 1.6, "m", 10, E.src, "assumed");
+      if (L("cooker")) row(lab, "Services", `${ph} cable 6 mm² T&E (hob)`, "", L("cooker"), "m", 10, E.src, "assumed"); }); }
+  return { rooms: O_rooms, PGL, pCut, pFill, cut, stripSteps, bCut, bFill, wCut, bCells, members: M, takeoff: T, levels: { finishT, joistTop, joistBot, beamSoffit, pierTop, voidZ }, GL, digCells, digArea, digVol, pierList };
+}
+if (typeof module !== "undefined") module.exports = generate;
