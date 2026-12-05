@@ -42,6 +42,7 @@ label.t input{width:17px;height:17px;flex:none;accent-color:var(--brick)}
 label.t > span{flex:1;min-width:0}
 .sw{width:14px;height:14px;border-radius:2px;flex:none}
 .t small{color:var(--mute);font-size:12px;flex-basis:100%;padding-left:25px;margin-top:-2px;margin-bottom:4px}
+.t .dep{color:var(--brick);font-size:12px;flex-basis:100%;padding-left:25px;margin-top:-2px}.t .dep:empty{display:none}label.t.blocked{color:var(--mute)}
 .t small.r{flex-basis:auto;padding-left:0;margin:0 0 0 auto;white-space:nowrap}
 @media(pointer:coarse){label.t{min-height:38px}label.t input{width:20px;height:20px}}
 input[type=range]{width:100%;accent-color:var(--brick);height:28px}
@@ -90,12 +91,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brick);outline-
       </div>
     </div>
     <aside class="side">
-      <details name="panel" open><summary>Shearing layers</summary><div>
+      <details open><summary>Shearing layers</summary><div>
         <div id="layers"></div>
         <label class="t" style="margin-top:4px">Explode layers</label>
         <input type="range" id="explode" min="0" max="3000" value="0" aria-label="Explode layers">
       </div></details>
-      <details name="panel"><summary>Build stage &amp; ground</summary><div>
+      <details open><summary>Build stage &amp; ground</summary><div>
         <label class="t">Build stage <select id="stage" style="font:inherit;margin-left:6px"><option value="s1">Stage 1: Phase A + all footings</option><option value="all" selected>Whole house (A + B)</option><option value="custom">Custom (use ticks)</option></select></label>
         <label class="t"><input type="checkbox" data-ph="A" checked>Phase A</label>
         <label class="t"><input type="checkbox" id="phB" checked><b>Phase B</b> <small>on / off</small></label>
@@ -104,7 +105,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brick);outline-
         <label class="t">Ground <select id="gnd" style="font:inherit;margin-left:6px"><option value="pr" selected>proposed (levelled)</option><option value="ex">existing</option><option value="off">off</option></select></label>
         <label class="t"><input type="checkbox" id="skirt" checked><span id="skirtLbl">Stone skirt round A platform </span><small>option, G-45</small></label>
       </div></details>
-      <details name="panel"><summary>Look inside</summary><div>
+      <details open><summary>Look inside</summary><div>
         <label class="t"><input type="checkbox" id="ffoff">Take Phase B first floor off <small>cuts Phase B just under the ground-floor ceiling, to look down into the ground floor</small></label>
         <label class="t"><input type="checkbox" id="roofoff">Take the roof off <small>rafters, ridge, roof build-up and vault ceilings hidden, to look in from above</small></label>
         <label class="t"><input type="checkbox" id="intw" checked>Internal walls, stair &amp; FF deck <small>GA100/101</small></label>
@@ -112,7 +113,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brick);outline-
         <label class="t"><input type="checkbox" id="ctx">Walls &amp; roof massing</label>
         <label class="t"><input type="checkbox" id="asm">Highlight assumed items</label>
       </div></details>
-      <details name="panel"><summary>Services</summary><div>
+      <details open><summary>Services</summary><div>
         <label class="t"><input type="checkbox" id="mvhr" checked>MVHR ducts &amp; vents <small>indicative, blue supply / orange extract</small></label>
         <label class="t"><input type="checkbox" id="el" checked>Electrics <small>provisional: consumer unit, sockets, lights, circuits</small></label>
         <label class="t"><input type="checkbox" id="plb" checked>Hot &amp; cold water <small>provisional, red hot / blue cold, in wall service zones</small></label>

@@ -42,6 +42,7 @@ label.t input{width:17px;height:17px;flex:none;accent-color:var(--brick)}
 label.t > span{flex:1;min-width:0}
 .sw{width:14px;height:14px;border-radius:2px;flex:none}
 .t small{color:var(--mute);font-size:12px;flex-basis:100%;padding-left:25px;margin-top:-2px;margin-bottom:4px}
+.t .dep{color:var(--brick);font-size:12px;flex-basis:100%;padding-left:25px;margin-top:-2px}.t .dep:empty{display:none}label.t.blocked{color:var(--mute)}
 .t small.r{flex-basis:auto;padding-left:0;margin:0 0 0 auto;white-space:nowrap}
 @media(pointer:coarse){label.t{min-height:38px}label.t input{width:20px;height:20px}}
 input[type=range]{width:100%;accent-color:var(--brick);height:28px}
@@ -90,12 +91,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brick);outline-
       </div>
     </div>
     <aside class="side">
-      <details name="panel" open><summary>Shearing layers</summary><div>
+      <details open><summary>Shearing layers</summary><div>
         <div id="layers"></div>
         <label class="t" style="margin-top:4px">Explode layers</label>
         <input type="range" id="explode" min="0" max="3000" value="0" aria-label="Explode layers">
       </div></details>
-      <details name="panel"><summary>Build stage &amp; ground</summary><div>
+      <details open><summary>Build stage &amp; ground</summary><div>
         <label class="t">Build stage <select id="stage" style="font:inherit;margin-left:6px"><option value="s1">Stage 1: Phase A + all footings</option><option value="all" selected>Whole house (A + B)</option><option value="custom">Custom (use ticks)</option></select></label>
         <label class="t"><input type="checkbox" data-ph="A" checked>Phase A</label>
         <label class="t"><input type="checkbox" id="phB" checked><b>Phase B</b> <small>on / off</small></label>
@@ -104,7 +105,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brick);outline-
         <label class="t">Ground <select id="gnd" style="font:inherit;margin-left:6px"><option value="pr" selected>proposed (levelled)</option><option value="ex">existing</option><option value="off">off</option></select></label>
         <label class="t"><input type="checkbox" id="skirt" checked><span id="skirtLbl">Stone skirt round A platform </span><small>option, G-45</small></label>
       </div></details>
-      <details name="panel"><summary>Look inside</summary><div>
+      <details open><summary>Look inside</summary><div>
         <label class="t"><input type="checkbox" id="ffoff">Take Phase B first floor off <small>cuts Phase B just under the ground-floor ceiling, to look down into the ground floor</small></label>
         <label class="t"><input type="checkbox" id="roofoff">Take the roof off <small>rafters, ridge, roof build-up and vault ceilings hidden, to look in from above</small></label>
         <label class="t"><input type="checkbox" id="intw" checked>Internal walls, stair &amp; FF deck <small>GA100/101</small></label>
@@ -112,7 +113,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brick);outline-
         <label class="t"><input type="checkbox" id="ctx">Walls &amp; roof massing</label>
         <label class="t"><input type="checkbox" id="asm">Highlight assumed items</label>
       </div></details>
-      <details name="panel"><summary>Services</summary><div>
+      <details open><summary>Services</summary><div>
         <label class="t"><input type="checkbox" id="mvhr" checked>MVHR ducts &amp; vents <small>indicative, blue supply / orange extract</small></label>
         <label class="t"><input type="checkbox" id="el" checked>Electrics <small>provisional: consumer unit, sockets, lights, circuits</small></label>
         <label class="t"><input type="checkbox" id="plb" checked>Hot &amp; cold water <small>provisional, red hot / blue cold, in wall service zones</small></label>
@@ -1396,7 +1397,7 @@ const LAYERS = [
   { id: "site", name: "Site (ground, foundations)", life: "permanent" },
   { id: "structure", name: "Structure (beams, joists, deck, posts)", life: "30–300 yrs" },
   { id: "skin", name: "Skin (insulation, boards)", life: "~20 yrs" },
-  { id: "services", name: "Services (PV, gutters, downpipes)", life: "7–15 yrs" },
+  { id: "services", name: "Services (PV, rainwater, MVHR, pipes, wiring)", life: "7–15 yrs" },
   { id: "space", name: "Space plan (floors, internal walls, stair)", life: "3–30 yrs" },
   { id: "stuff", name: "Stuff (furniture & fittings)", life: "daily" }
 ];
@@ -1456,7 +1457,7 @@ const hemi = new THREE.HemisphereLight(0xffffff, 0x8a7f70, 0.75); scene.add(hemi
 const sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(-10, 25, 12); scene.add(sun);
 // world: x=X, y=Z, z=-Y ; metres
 const toW = (x, y, z) => new THREE.Vector3(x / 1000, z / 1000, -y / 1000);
-const groups = Object.fromEntries(LAYERS.map(l => [l.id, new THREE.Group()])); groups.mep = new THREE.Group(); // MVHR, plumbing, UFH, electrics: own ticks only
+const groups = Object.fromEntries(LAYERS.map(l => [l.id, new THREE.Group()])); groups.mep = new THREE.Group(); // MVHR, plumbing, UFH, electrics: Services layer, then own ticks
 Object.values(groups).forEach(g => scene.add(g));
 const meshes = [];
 const edgeMat = new THREE.LineBasicMaterial({ color: 0x2a2520, transparent: true, opacity: 0.35 });
@@ -1621,13 +1622,35 @@ const pickAt = e => { if (window.__walking) return;
   info.innerHTML = `<b>${esc(m.label)}</b><span class="tag ${m.status === "assumed" ? "assumed" : "drawn"}">${esc(m.status)}</span><br>` + rows.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join("<br>") + `<br><span style="color:var(--mute)">Source: ${esc(m.src)}</span>`;
 };
 let skirtOn = true, mvhrOn = true, pvOn = true, plbOn = true, ufhOn = true, elOn = true, roofOff = false, ffOff = false;
+// room names sit on floors (Structure) and are Space plan items
+const roomsShown = () => on.space && on.structure;
+// controls that show nothing until something else is on: [control id, () => [missing things]]
+const LNAME = { site: "Site", structure: "Structure", skin: "Skin", services: "Services", space: "Space plan" };
+const needLayers = (...ids) => () => ids.filter(i => !on[i]).map(i => LNAME[i]);
+const DEPS = [
+  ["rooms", needLayers("space", "structure")],
+  ["intw", needLayers("space")],
+  ["skirt", needLayers("site")],
+  ["pvrain", needLayers("services")], ["mvhr", needLayers("services")], ["el", needLayers("services")], ["plb", needLayers("services")],
+  ["ufh", () => [...needLayers("services")(), ...(phaseOn.B ? [] : ["Phase B slab, walls, floor & roof"])]],
+  ["ffoff", () => phaseOn.B ? [] : ["Phase B slab, walls, floor & roof"]],
+  ["roofoff", () => on.structure || on.skin ? [] : ["Structure or Skin"]]
+];
+const showDeps = () => DEPS.forEach(([id, miss]) => {
+  const lab = document.getElementById(id).closest("label"); let d = lab.querySelector(".dep");
+  if (!d) { d = document.createElement("span"); d.className = "dep"; const sm = lab.querySelector(":scope > small"); lab.insertBefore(d, sm); }
+  const m = miss(), layers = m.filter(x => Object.values(LNAME).includes(x));
+  d.textContent = !m.length ? "" : `(needs ${m.length === layers.length ? m.join(" and ") + (m.length > 1 ? " layers" : " layer") : m.join(" and ")} on)`;
+  lab.classList.toggle("blocked", m.length > 0);
+});
 const layout = () => {
   const ex = +document.getElementById("explode").value / 1000;
   const order = { site: 0, structure: 1, skin: 2, services: 3, mep: 3, space: 4, stuff: 5 };
-  for (const [id, g] of Object.entries(groups)) { g.position.y = order[id] * ex; g.visible = id === "mep" ? true : on[id]; }
-  meshes.forEach(m => m.visible = !!phaseOn[m.userData.phase] && (!m.userData.interior || intOn) && (skirtOn || !/^(pstrip|pstone|pbase|pvent|hatch)$/.test(m.userData.group)) && (mvhrOn || !/^mvhr/.test(m.userData.group)) && (pvOn || !/^(pv|gutter|downpipe)$/.test(m.userData.group)) && (plbOn || !/^plb(?!cyl)/.test(m.userData.group)) && (elOn || !/^el/.test(m.userData.group)) && (!roofOff || !/^(rafterA|rafterB|ridgeA|ridgeB|canopyRafter|purlin|brace|roofSheet|roofBatten|roofCounter|roofOSB|roofIns|roofPro|pv|ridgeCap|gutter|boardInfill|mvhrceil)$/.test(m.userData.group)) && !(window.__walking && /^(elscab|ellcab|elccab|elrcab|eltails|plbhot|plbcold|plbprim|ufhprim)$/.test(m.userData.group)) && (ufhOn || !/^ufh/.test(m.userData.group))); roomsGrp.visible = roomsOn && on.space && !window.__walking; roomsGrp.children.forEach(s => s.visible = !!phaseOn[s.userData.phase]); marks.forEach(m => m.visible = !!phaseOn[m.userData.phase]);
-  cutB.constant = ffOff && !+document.getElementById("explode").value ? CUT_B_Z / 1000 : 1e6; roomsGrp.children.forEach(s => { if (s.userData.lv === "BF") s.visible = !ffOff; });
+  for (const [id, g] of Object.entries(groups)) { g.position.y = order[id] * ex; g.visible = id === "mep" ? on.services : on[id]; }
+  meshes.forEach(m => m.visible = !!phaseOn[m.userData.phase] && (!m.userData.interior || intOn) && (skirtOn || !/^(pstrip|pstone|pbase|pvent|hatch)$/.test(m.userData.group)) && (mvhrOn || !/^mvhr/.test(m.userData.group)) && (pvOn || !/^(pv|gutter|downpipe)$/.test(m.userData.group)) && (plbOn || !/^plb(?!cyl)/.test(m.userData.group)) && (elOn || !/^el/.test(m.userData.group)) && (!roofOff || !/^(rafterA|rafterB|ridgeA|ridgeB|canopyRafter|purlin|brace|roofSheet|roofBatten|roofCounter|roofOSB|roofIns|roofPro|pv|ridgeCap|gutter|boardInfill|mvhrceil)$/.test(m.userData.group)) && !(window.__walking && /^(elscab|ellcab|elccab|elrcab|eltails|plbhot|plbcold|plbprim|ufhprim)$/.test(m.userData.group)) && (ufhOn || !/^ufh/.test(m.userData.group))); roomsGrp.visible = roomsOn && roomsShown() && !window.__walking; roomsGrp.children.forEach(s => s.visible = !!phaseOn[s.userData.phase] && !(s.userData.lv === "BF" && ffOff)); marks.forEach(m => m.visible = !!phaseOn[m.userData.phase]);
+  cutB.constant = ffOff && !+document.getElementById("explode").value ? CUT_B_Z / 1000 : 1e6; 
   ctx.visible = ctxOn && phaseOn.A; ctxB.visible = ctxOn && (phaseOn.B || phaseOn.Bf);
+  showDeps();
 };
 document.getElementById("layers").addEventListener("change", e => { on[e.target.dataset.l] = e.target.checked; layout(); });
 document.getElementById("explode").addEventListener("input", layout);
@@ -1672,7 +1695,7 @@ const near = () => { const x = walk.x, y = walk.y; colCache = collidable().filte
 const wBtn = document.createElement("button"); wBtn.textContent = "Walk"; wBtn.className = "walkbtn"; fig.appendChild(wBtn);
 const help = document.createElement("div"); help.className = "walkhelp"; help.innerHTML = "Pick a room top-left, or move with W A S D / arrows · drag to look · walls don't stop you · Esc to leave"; fig.appendChild(help);
 const joy = document.createElement("div"); joy.className = "joy"; joy.innerHTML = "<div></div>"; fig.appendChild(joy);
-const on_space = () => on.space;
+const on_space = () => roomsShown();
 const plaster = /^(wpro|roofPro)$/, keepClear = /^(glass|partScreen)$/;
 const finishLook = on => meshes.forEach(m => { const mt = m.material, u = m.userData;
   if (on) { u.saved = [mt.opacity, mt.transparent, mt.color.getHex(), mt.depthWrite]; if (keepClear.test(u.group)) return; mt.opacity = 1; mt.transparent = false; mt.depthWrite = true;  }

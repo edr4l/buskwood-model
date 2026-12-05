@@ -5,7 +5,7 @@ const LAYERS = [
   { id: "site", name: "Site (ground, foundations)", life: "permanent" },
   { id: "structure", name: "Structure (beams, joists, deck, posts)", life: "30–300 yrs" },
   { id: "skin", name: "Skin (insulation, boards)", life: "~20 yrs" },
-  { id: "services", name: "Services (PV, gutters, downpipes)", life: "7–15 yrs" },
+  { id: "services", name: "Services (PV, rainwater, MVHR, pipes, wiring)", life: "7–15 yrs" },
   { id: "space", name: "Space plan (floors, internal walls, stair)", life: "3–30 yrs" },
   { id: "stuff", name: "Stuff (furniture & fittings)", life: "daily" }
 ];
@@ -65,7 +65,7 @@ const hemi = new THREE.HemisphereLight(0xffffff, 0x8a7f70, 0.75); scene.add(hemi
 const sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(-10, 25, 12); scene.add(sun);
 // world: x=X, y=Z, z=-Y ; metres
 const toW = (x, y, z) => new THREE.Vector3(x / 1000, z / 1000, -y / 1000);
-const groups = Object.fromEntries(LAYERS.map(l => [l.id, new THREE.Group()])); groups.mep = new THREE.Group(); // MVHR, plumbing, UFH, electrics: own ticks only
+const groups = Object.fromEntries(LAYERS.map(l => [l.id, new THREE.Group()])); groups.mep = new THREE.Group(); // MVHR, plumbing, UFH, electrics: Services layer, then own ticks
 Object.values(groups).forEach(g => scene.add(g));
 const meshes = [];
 const edgeMat = new THREE.LineBasicMaterial({ color: 0x2a2520, transparent: true, opacity: 0.35 });
@@ -230,13 +230,35 @@ const pickAt = e => { if (window.__walking) return;
   info.innerHTML = `<b>${esc(m.label)}</b><span class="tag ${m.status === "assumed" ? "assumed" : "drawn"}">${esc(m.status)}</span><br>` + rows.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join("<br>") + `<br><span style="color:var(--mute)">Source: ${esc(m.src)}</span>`;
 };
 let skirtOn = true, mvhrOn = true, pvOn = true, plbOn = true, ufhOn = true, elOn = true, roofOff = false, ffOff = false;
+// room names sit on floors (Structure) and are Space plan items
+const roomsShown = () => on.space && on.structure;
+// controls that show nothing until something else is on: [control id, () => [missing things]]
+const LNAME = { site: "Site", structure: "Structure", skin: "Skin", services: "Services", space: "Space plan" };
+const needLayers = (...ids) => () => ids.filter(i => !on[i]).map(i => LNAME[i]);
+const DEPS = [
+  ["rooms", needLayers("space", "structure")],
+  ["intw", needLayers("space")],
+  ["skirt", needLayers("site")],
+  ["pvrain", needLayers("services")], ["mvhr", needLayers("services")], ["el", needLayers("services")], ["plb", needLayers("services")],
+  ["ufh", () => [...needLayers("services")(), ...(phaseOn.B ? [] : ["Phase B slab, walls, floor & roof"])]],
+  ["ffoff", () => phaseOn.B ? [] : ["Phase B slab, walls, floor & roof"]],
+  ["roofoff", () => on.structure || on.skin ? [] : ["Structure or Skin"]]
+];
+const showDeps = () => DEPS.forEach(([id, miss]) => {
+  const lab = document.getElementById(id).closest("label"); let d = lab.querySelector(".dep");
+  if (!d) { d = document.createElement("span"); d.className = "dep"; const sm = lab.querySelector(":scope > small"); lab.insertBefore(d, sm); }
+  const m = miss(), layers = m.filter(x => Object.values(LNAME).includes(x));
+  d.textContent = !m.length ? "" : `(needs ${m.length === layers.length ? m.join(" and ") + (m.length > 1 ? " layers" : " layer") : m.join(" and ")} on)`;
+  lab.classList.toggle("blocked", m.length > 0);
+});
 const layout = () => {
   const ex = +document.getElementById("explode").value / 1000;
   const order = { site: 0, structure: 1, skin: 2, services: 3, mep: 3, space: 4, stuff: 5 };
-  for (const [id, g] of Object.entries(groups)) { g.position.y = order[id] * ex; g.visible = id === "mep" ? true : on[id]; }
-  meshes.forEach(m => m.visible = !!phaseOn[m.userData.phase] && (!m.userData.interior || intOn) && (skirtOn || !/^(pstrip|pstone|pbase|pvent|hatch)$/.test(m.userData.group)) && (mvhrOn || !/^mvhr/.test(m.userData.group)) && (pvOn || !/^(pv|gutter|downpipe)$/.test(m.userData.group)) && (plbOn || !/^plb(?!cyl)/.test(m.userData.group)) && (elOn || !/^el/.test(m.userData.group)) && (!roofOff || !/^(rafterA|rafterB|ridgeA|ridgeB|canopyRafter|purlin|brace|roofSheet|roofBatten|roofCounter|roofOSB|roofIns|roofPro|pv|ridgeCap|gutter|boardInfill|mvhrceil)$/.test(m.userData.group)) && !(window.__walking && /^(elscab|ellcab|elccab|elrcab|eltails|plbhot|plbcold|plbprim|ufhprim)$/.test(m.userData.group)) && (ufhOn || !/^ufh/.test(m.userData.group))); roomsGrp.visible = roomsOn && on.space && !window.__walking; roomsGrp.children.forEach(s => s.visible = !!phaseOn[s.userData.phase]); marks.forEach(m => m.visible = !!phaseOn[m.userData.phase]);
-  cutB.constant = ffOff && !+document.getElementById("explode").value ? CUT_B_Z / 1000 : 1e6; roomsGrp.children.forEach(s => { if (s.userData.lv === "BF") s.visible = !ffOff; });
+  for (const [id, g] of Object.entries(groups)) { g.position.y = order[id] * ex; g.visible = id === "mep" ? on.services : on[id]; }
+  meshes.forEach(m => m.visible = !!phaseOn[m.userData.phase] && (!m.userData.interior || intOn) && (skirtOn || !/^(pstrip|pstone|pbase|pvent|hatch)$/.test(m.userData.group)) && (mvhrOn || !/^mvhr/.test(m.userData.group)) && (pvOn || !/^(pv|gutter|downpipe)$/.test(m.userData.group)) && (plbOn || !/^plb(?!cyl)/.test(m.userData.group)) && (elOn || !/^el/.test(m.userData.group)) && (!roofOff || !/^(rafterA|rafterB|ridgeA|ridgeB|canopyRafter|purlin|brace|roofSheet|roofBatten|roofCounter|roofOSB|roofIns|roofPro|pv|ridgeCap|gutter|boardInfill|mvhrceil)$/.test(m.userData.group)) && !(window.__walking && /^(elscab|ellcab|elccab|elrcab|eltails|plbhot|plbcold|plbprim|ufhprim)$/.test(m.userData.group)) && (ufhOn || !/^ufh/.test(m.userData.group))); roomsGrp.visible = roomsOn && roomsShown() && !window.__walking; roomsGrp.children.forEach(s => s.visible = !!phaseOn[s.userData.phase] && !(s.userData.lv === "BF" && ffOff)); marks.forEach(m => m.visible = !!phaseOn[m.userData.phase]);
+  cutB.constant = ffOff && !+document.getElementById("explode").value ? CUT_B_Z / 1000 : 1e6; 
   ctx.visible = ctxOn && phaseOn.A; ctxB.visible = ctxOn && (phaseOn.B || phaseOn.Bf);
+  showDeps();
 };
 document.getElementById("layers").addEventListener("change", e => { on[e.target.dataset.l] = e.target.checked; layout(); });
 document.getElementById("explode").addEventListener("input", layout);
@@ -281,7 +303,7 @@ const near = () => { const x = walk.x, y = walk.y; colCache = collidable().filte
 const wBtn = document.createElement("button"); wBtn.textContent = "Walk"; wBtn.className = "walkbtn"; fig.appendChild(wBtn);
 const help = document.createElement("div"); help.className = "walkhelp"; help.innerHTML = "Pick a room top-left, or move with W A S D / arrows · drag to look · walls don't stop you · Esc to leave"; fig.appendChild(help);
 const joy = document.createElement("div"); joy.className = "joy"; joy.innerHTML = "<div></div>"; fig.appendChild(joy);
-const on_space = () => on.space;
+const on_space = () => roomsShown();
 const plaster = /^(wpro|roofPro)$/, keepClear = /^(glass|partScreen)$/;
 const finishLook = on => meshes.forEach(m => { const mt = m.material, u = m.userData;
   if (on) { u.saved = [mt.opacity, mt.transparent, mt.color.getHex(), mt.depthWrite]; if (keepClear.test(u.group)) return; mt.opacity = 1; mt.transparent = false; mt.depthWrite = true;  }
