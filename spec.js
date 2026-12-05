@@ -304,7 +304,7 @@ const SPEC = {
       S: { axis: "X", from: -7242, to: 0, outer: -5150, dir: 1, stone: [-7504, 262], env: [-7353, 111], openings: [
         { c: -5587, w: 1452, head: 2120, ref: "W15 (pos 13) GF", units: [ { pos: 13, w: 1100, h: 1100, kind: "top", name: "Top-guided Futura+" } ] },
         { c: -1283.5, w: 1507, head: 2120, door: true, ref: "D3 (pos 14) GF", units: [ { pos: 14, w: 1100, h: 2100, kind: "door", name: "Entrance door NATION IC, PAS24" } ] },
-        { c: -5276.5, w: 832, head: 3800, ref: "W18 (pos 18) FF", units: [ { pos: 18, w: 500, h: 500, kind: "fixed", name: "Fixed Futura+" } ] },
+        { c: -5480, w: 832, head: 3900, ref: "W18 (pos 18) FF, bath window", src: "FA GA101: opening ends on the En-suite 1 / Bedroom 1 partition, over the bath (MAR: designed to look out from the bath); head re-scaled from GA600 against W15 so the glass starts just above the bath rim. JV 1004 lintel centre -5276.5 runs into the partition (G-54)", units: [ { pos: 18, w: 500, h: 500, kind: "fixed", name: "Fixed Futura+" } ] },
         { c: -2621, w: 1516, head: 5270, ref: "W19 (pos 19) FF", units: [ { pos: 19, w: 1100, h: 1900, kind: "fixed", name: "Fixed Futura+" } ] } ] },
       N: { axis: "X", from: -7242, to: 0, outer: 6806, dir: -1, stone: [-7504, 0], env: [-7353, 0], openings: [
         { c: -5695.5, w: 1831, head: 2120, ref: "W13 (pos 12) GF", units: [ { pos: 12, w: 1488, h: 1500, kind: "top", name: "Top-guided Futura+ (max width)" } ] },
