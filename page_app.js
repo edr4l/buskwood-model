@@ -43,7 +43,7 @@ document.getElementById("levels").innerHTML = `<thead><tr><th>Pad</th><th>Positi
 // Layer toggles
 const on = Object.fromEntries(LAYERS.map(l => [l.id, !l.none]));
 const phaseOn = { A: true, Bf: true, B: true };
-document.getElementById("layers").innerHTML = LAYERS.map(l => `<label class="t"><input type="checkbox" data-l="${l.id}" ${l.none ? "disabled" : "checked"}><span>${esc(l.name)}</span><small>${l.none ? "not yet" : esc(l.life)}</small></label>`).join("");
+document.getElementById("layers").innerHTML = LAYERS.map(l => `<label class="t"><input type="checkbox" data-l="${l.id}" ${l.none ? "disabled" : "checked"}><span>${esc(l.name)}</span><small class="r">${l.none ? "not yet" : esc(l.life)}</small></label>`).join("");
 
 // ---- three.js ----
 const fig = document.getElementById("fig");
