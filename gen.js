@@ -278,7 +278,11 @@ function generate(S) {
   const ra = RA.rafters;
   ra.xs.forEach((x, i) => { seg({ layer: "structure", group: "rafterA", label: `A rafter R${i + 1} (S slope) ${ra.name}`, p0: [x, ra.y0, topA(ra.y0)], p1: [x, RA.ridgeY - 45, topA(RA.ridgeY - 45)], b: ra.b, d: ra.d, src: ra.src, status: "drawn" });
     seg({ layer: "structure", group: "rafterA", label: `A rafter R${i + 1} (N slope) ${ra.name}`, p0: [x, RA.ridgeY + 45, topA(RA.ridgeY + 45)], p1: [x, ra.y1, topA(ra.y1)], b: ra.b, d: ra.d, src: ra.src, status: "drawn" }); });
-  { const r = RA.ridge; add({ layer: "structure", group: "ridgeA", inVault: true /* MAR 6 Dec: not to be seen from inside (G-56) */, label: r.name, box: [r.x0, RA.ridgeY - r.b / 2, RA.topAtRidge - r.d, r.x1, RA.ridgeY + r.b / 2, RA.topAtRidge], len: r.x1 - r.x0, src: r.src, status: "drawn" }); }
+  { const r = RA.ridge, sp = r.split;
+    if (!sp) add({ layer: "structure", group: "ridgeA", inVault: true /* MAR 6 Dec: not to be seen from inside (G-56) */, label: r.name, box: [r.x0, RA.ridgeY - r.b / 2, RA.topAtRidge - r.d, r.x1, RA.ridgeY + r.b / 2, RA.topAtRidge], len: r.x1 - r.x0, src: r.src, status: "drawn" });
+    else { const cuts = [r.x0, ...RA.intTruss.at.map(t => t.x).sort((a, b) => a - b), r.x1]; // lengths butt-jointed on each truss centreline
+      for (let k = 0; k < cuts.length - 1; k++) { const b = sp.b[k] ?? sp.b[sp.b.length - 1], x0 = cuts[k], x1 = cuts[k + 1];
+        add({ layer: "structure", group: "ridgeA", inVault: true, label: `Ridge length ${k + 1} of ${cuts.length - 1}: ${b}x${sp.d} ${sp.grade} glulam, ${((x1 - x0) / 1000).toFixed(2)} m long, jointed over ${k === 0 ? "truss 1" : k === cuts.length - 2 ? "truss 2" : "trusses 1 and 2"}`, box: [x0, RA.ridgeY - b / 2, RA.topAtRidge - sp.d, x1, RA.ridgeY + b / 2, RA.topAtRidge], len: x1 - x0, b, d: sp.d, src: sp.src, status: "assumed" }); } } }
   { const T = RA.intTruss; T.at.forEach(t => { const lbl = `Internal feature truss – ${t.name}`, src = `${T.src}; ${t.src}`;
     add({ layer: "structure", group: "truss", label: `${lbl} – ${T.tie.name}`, box: [t.x - T.tie.b / 2, T.y0, T.tie.topZ - T.tie.d, t.x + T.tie.b / 2, T.y1, T.tie.topZ], len: T.y1 - T.y0, src, status: "drawn" });
     // MAR 29 Nov (revised): truss rafters sit in the rafter zone, lined over with the vault; only the tie beam shows below the ceiling (as JV 1006)
@@ -933,7 +937,8 @@ function generate(S) {
   // ---- Roof structure ----
   const roofRow = (ph, grp, filt, item, spec, src, note = "") => { const ms = by(grp).filter(filt); if (!ms.length) return; row(ph, "Structure", item, spec, sum(ms, m => m.len) / 1000, "m", 5, src, ms.some(m => m.status === "assumed") ? "drawn/assumed" : "drawn", `${ms.length} pieces${note ? "; " + note : ""}`); };
   roofRow("A", "rafterA", m => 1, "Main roof rafters", RA.rafters.name, RA.rafters.src, `${RA.rafters.xs.length} pairs`);
-  roofRow("A", "ridgeA", m => 1, "Main ridge beam", RA.ridge.name, RA.ridge.src, "14.0 m – splice/support positions per Andy");
+  if (!RA.ridge.split) roofRow("A", "ridgeA", m => 1, "Main ridge beam", RA.ridge.name, RA.ridge.src, "14.0 m – splice/support positions per Andy");
+  else [...new Set(RA.ridge.split.b)].forEach(b => roofRow("A", "ridgeA", m => m.b === b, `Main ridge beam ${b}x${RA.ridge.split.d}`, `${b}x${RA.ridge.split.d} ${RA.ridge.split.grade} glulam, lengths jointed over the trusses`, RA.ridge.split.src, "delivered together"));
   roofRow("A", "truss", m => /Internal/.test(m.label), `Internal feature trusses (${RA.intTruss.at.length})`, "each: 300x90 tie + 2 × 350x90 rafters GL28; 2 × 8mm S275 plates, M16 bolts", RA.intTruss.src + "; " + RA.intTruss.at.map(t => `${t.name} at x ${t.x}`).join(", "));
   roofRow("A", "truss", m => /External/.test(m.label), "External feature truss", RA.extTruss.name, RA.extTruss.src, "tie, 2 rafters, king post, 2 struts; recessed steel plate tension joints");
   roofRow("A", "canopyRafter", m => 1, "Canopy rafters", "125x50 C18 @400", RA.canopyS.src);

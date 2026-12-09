@@ -176,7 +176,9 @@ const SPEC = {
   roofA: {
     pitch: 20, ridgeY: 4636, topAtRidge: 4420, src: "JV 1003 plan positions; JV 1006 truss elevations (scaled 1:50); pitch 20° (JC wind calc); top-of-structure from GA801 S6 roof line",
     rafters: { b: 60, d: 300, name: "300x60 I-joist rafter @600 (MAR 1 Dec; JC JoistMaster checked 300x63; to manufacturer's design)", y0: -199, y1: 9477, xs: [444,1044,1644,2244,2843,4043,4644,5243,5844,6443,7044,7643,8243,8637,9444,10044,10644,11244,11844,12444,13044], src: "JV 1003 / JC Annex 2002; MAR 6 Dec: truss 1 takes the place of the rafter at 3444; 8637 added so spacing stays <= 600 next to truss 2 (ASM, Jengo to confirm)" },
-    ridge: { b: 90, d: 400, name: "400x90 GL28 glulam ridge beam", x0: -299, x1: 13696, src: "JV 1003 / JC Annex 2003 (span 5.3, 225 spreaders)" },
+    ridge: { b: 90, d: 400, name: "400x90 GL28 glulam ridge beam", x0: -299, x1: 13696, src: "JV 1003 / JC Annex 2003 (span 5.3, 225 spreaders)",
+      // MAR 9 Dec: with two trusses the ridge goes in three lengths, butt-jointed over the trusses, 300 deep (flush with the 300 rafters, nothing hangs below the vault)
+      split: { d: 300, b: [90, 140, 90], grade: "GL28", src: "MAR 9 Dec: three glulam lengths delivered together, jointed over truss 1 and truss 2; widths ASM for spans 3.7 / 5.6 / 4.7 m, Andy to size" } },
     intTruss: { at: [ /* MAR 6 Dec 2-bed proposal: two trusses, symmetric bays 3.85 / 5.18 / 3.85 */
       { x: 3444, open: true, name: "Truss 1 (in the shower/utility east wall)", src: "MAR 6 Dec: new, on the rafter line 3444, inside the east wall of the shower/utility block (3329-3494); S end on the entrance-glazing jamb, N end on solid wall (Bedroom 1 window moved east) – Jengo to confirm (G-55)" },
       { x: 9030, open: false, name: "Truss 2 (closed gable)", src: "JV 1006 truss moved from x 8844 to 9030 (MAR 6 Dec), over the Bedroom 2 / kitchen wall" } ],

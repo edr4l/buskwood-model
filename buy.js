@@ -49,7 +49,7 @@ for(const ph of ["A","B"]){
   eng("Metal-web joist 300 (first floor)",grp(/^ffjoist$/),"Phase B first floor");
   eng(`I-joist rafter ${S.roofA.rafters.d} deep @600`,grp(/^rafter[AB]$/),"main roof");
   eng("Glulam GL28 350x90 / 350x100 ground beams",grp(/^gbeam$/),"ring beam + GB3");
-  eng("Glulam GL28 ridge beam",grp(/^ridge[AB]$/,m=>/glulam/i.test(m.label)),ph==="A"?"400x90 (two lengths meeting on the truss)":"350x90");
+  eng("Glulam GL28 ridge beam",grp(/^ridge[AB]$/,m=>/glulam/i.test(m.label)),ph==="A"?((SP=>SP.roofA.ridge.split?`${SP.roofA.ridge.split.b.join(" / ")} x ${SP.roofA.ridge.split.d}, three lengths jointed over the trusses`:"400x90 (two lengths meeting on the truss)")(S.SPEC||S)):"350x90");
   eng("Glulam GL28 internal feature truss (300x90 tie, 350x90 rafters)",grp(/^truss$/,m=>/Internal/.test(m.label)),"living-room truss");
   if(ph==="A"){ add(ph,"Metalwork",`Joist hangers I-joist ${S.floor.joistB}/${S.floor.joistDepth} (doubles ${2*S.floor.joistB}/${S.floor.joistDepth})`,"each",Math.ceil(tq(/Joist hangers/,ph)*1.05),"No.",tq(/Joist hangers/,ph),"floor joists","+5%");
     add(ph,"Metalwork","S275 truss plates 8 mm + M16 bolts","fabricated set",1,"set","","internal feature truss connections","per Jengo dwg 1006 / Annex 2004"); }
