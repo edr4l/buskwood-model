@@ -80,10 +80,22 @@ for(const ph of ["A","B"]){
     const cel=tq(/Celcon/,ph)*9.88; add(ph,"Masonry","Celcon thermal block 440x215x100, 3.6N","each",Math.ceil(cel*1.05),"blocks",r1(tq(/Celcon/,ph))+" m²","B substructure (cast with A)","9.88 blocks/m², +5%");
     const dense=tq(/Dense blockwork/,ph)*9.88; add(ph,"Masonry","Dense concrete block 440x215x100, 7.3N","each",Math.ceil(dense*1.05),"blocks",r1(tq(/Dense blockwork/,ph))+" m²","B outer leaf below ground","9.88 blocks/m², +5%");
     const ew=tq(/East wall masonry/,ph); add(ph,"Masonry","B east wall: 365 brick/block skin + 100 thermal block","make-up TBC (Jengo)",Math.ceil(ew*1.05),"m² of wall",r1(ew)+" m²","B east wall carrying Phase A's beams","Jengo gives thickness only; confirm bricks/blocks before ordering","assumed");
-    const mort=br/1000*0.55+(tq(/Celcon/,ph)+tq(/Dense blockwork/,ph)+ew*4.6)*0.012;
+    const mort=br/1000*0.55+(tq(/Celcon/,ph)+tq(/Dense blockwork/,ph)+ew*4.6+tq(/^Trench blockwork/,ph)*2.5+tq(/^Dense blockwork 2×140/,ph)*2)*0.012;
     add(ph,"Masonry","Building sand (mortar)","bulk bag ≈0.85 t",Math.ceil(mort*1.6*1.1/0.85),"bulk bags",r1(mort)+" m³ mortar","all masonry","≈0.55 m³ mortar per 1000 bricks, 0.012 m³/m² block; 1.6 t/m³","assumed");
     add(ph,"Masonry","NHL 5 lime / cement (mortar binder)","25 kg bags",Math.ceil(mort*1.6/4*1000/25),"bags","1:4 binder:sand","all masonry","by volume ≈ 1:4","assumed");
-    const conc=tq(/^Pads|^Strip 750/,ph); add(ph,"Concrete","Ready-mix GEN1 mass concrete","per m³ (order in 0.5 m³)",up(conc*1.05,0.5),"m³",r1(conc)+" m³","pads + B strip","+5%, rounded up to 0.5 m³");
+    if(tq(/^Strip A/,ph)>0){ const sa=tq(/^Strip A/,ph);
+      const tfill=T.some(t=>/^Strip A trench fill/.test(t.item)); add(ph,"Concrete",tfill?"Ready-mix GEN1 – Phase A trench fill":"Ready-mix C25/30 – Phase A strips","per m³ (order in 0.5 m³)",up(sa*1.05,0.5),"m³",r1(sa)+" m³",tfill?"A trench fill + north post wings (one pour)":"A strips + north post wings","+5%, rounded up to 0.5 m³","assumed");
+      add(ph,"Concrete","A142 mesh (A strips)","4.8x2.4 m sheet",Math.ceil(tq(/^A142 mesh/,ph)*1.15/(4.8*2.4)),"sheets",r1(tq(/^A142 mesh/,ph))+" m²","bottom of A strips, cut to width","+15% laps","assumed");
+      const tb=tq(/^Trench blockwork/,ph); if(tb>0) add(ph,"Masonry","Aircrete trench block 440x215x300, 7N","each",Math.ceil(tb*10.5*1.05),"blocks",r1(tb)+" m²","A strip walls, strip to ground","10.5 blocks/m², +5%","assumed");
+      const db=tq(/^Dense blockwork 2×140/,ph); add(ph,"Masonry","Dense concrete block 440x215x140, 7.3N","each",Math.ceil(db*2*9.88*1.05),"blocks",r1(db)+" m² (2 leaves)","A strip walls, ground to DPC","2 x 9.88 blocks/m², +5%","assumed");
+      const fb=tq(/^Dense blockwork 140 under the stone/,ph); if(fb>0) add(ph,"Masonry","Dense concrete block 440x215x140, 7.3N – leaf under north stone","each",Math.ceil(fb*9.88*1.05),"blocks",r1(fb)+" m²","north wall, strip to 150 below ground","9.88 blocks/m², +5%","assumed");
+      const tie=tq(/^Stainless wall ties \(stone facing/,ph); if(tie>0) add(ph,"Masonry","Stainless wall ties – north stone facing","each",Math.ceil(tie*1.1),"No.",tie+" No.","tie the stone to the block wall","+10%","assumed");
+      const pv=tq(/^Post piers bonded/,ph); if(pv>0) add(ph,"Masonry","Dense concrete block 440x215x215 solid, 7.3N","each",Math.ceil(pv/(0.45*0.225*0.215)*1.05),"blocks",r1(pv)+" m³","north post piers, toothed into the wall","incl. 10 joints, +5%","assumed");
+      add(ph,"Membranes","DPC 300 mm (A strip walls)","30 m roll",Math.ceil(tq(/^DPC 300/,ph)/30),"rolls",r1(tq(/^DPC 300/,ph))+" m","under A wall plates","+10% in qty","assumed");
+      add(ph,"Sawn timber","C24 47x300 wall plate, treated","4.8 m lengths",Math.ceil(tq(/^Wall plates \(A/,ph)*1.1/4.8),"lengths",r1(tq(/^Wall plates \(A/,ph))+" m","A strip walls","+10%","assumed");
+      add(ph,"Engineered timber","300x47 I-joist rim board","per m",Math.ceil(tq(/^Rim boards/,ph)*1.1),"m",r1(tq(/^Rim boards/,ph))+" m","A floor edges, south and north","+10%","assumed");
+      add(ph,"Masonry","Airbricks / periscope vents 215x140","each",tq(/^Airbricks/,ph),"No.",tq(/^Airbricks/,ph)+" No.","A strip walls, void cross-ventilation","AD C","assumed"); }
+    const conc=tq(/^Pads|^Strip 750/,ph); add(ph,"Concrete","Ready-mix GEN1 mass concrete","per m³ (order in 0.5 m³)",up(conc*1.05,0.5),"m³",r1(conc)+" m³",tq(/^Pads/,ph)>0?"pads + B strip":"B strip (+ core pad, post pads)","+5%, rounded up to 0.5 m³");
     const gv=tq(/Ground cover/,ph); add(ph,"Aggregates","Gravel / 20 mm clean stone (ground cover)","loose, per tonne",up(gv*1.7*1.1,0.5),"t",r1(gv)+" m³","under A floor void","1.7 t/m³ +10%","assumed");
   } else {
     const rc=tq(/RC slab/,ph); add(ph,"Concrete","Ready-mix RC20/25","per m³ (order in 0.5 m³)",up(rc*1.05,0.5),"m³",r1(rc)+" m³","B ground slab","+5%");
@@ -182,6 +194,7 @@ require('fs').writeFileSync('buy.json',JSON.stringify({rows,site:site.map(t=>({i
 for(const ph of ["A","B"]) { console.log("==",ph,rows[ph].length); rows[ph].forEach(r=>console.log(r.cat,"|",r.item,"|",r.size,"|",r.qty,r.unit)); }
 // ---- sources per buying line
 const MAPS=[
+ [/C25\/30|trench fill|A142|Aircrete trench|440x215x140|440x215x215|north stone facing|DPC 300|47x300 wall plate|rim board|Airbricks/,/^Strip A|^Post piers bonded|^Dense blockwork 140 under|^Stainless wall ties \(stone|^A142|^Trench blockwork|^Dense blockwork 2×140|^DPC 300|^Wall plates \(A|^Rim boards|^Airbricks|^Excavation – Phase A strips/],
  [/89x38.*external walls/,/studs, plates, cripples/],[/internal partitions/,/internal partitions/],[/150x45|100x45/,/lintels/],[/300x47/,/ledgers/],
  [/25x50/,/roof battens|roof counter battens/],[/125x50/,/Canopy rafters/],[/150x50/,/Deck joists/],[/200x100/,/Deck beams|eaves beams|purlins/],[/150x150/,/^Posts/],[/175x100/,/External feature truss/],[/125x100/,/cantilever braces/],
  [/cladding battens/,/Cladding battens|black cladding/],[/service battens/,/service battens|Service battens|Airtight board|airtight board/],

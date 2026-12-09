@@ -10,40 +10,42 @@ const LAYERS = [
   { id: "stuff", name: "Stuff (furniture & fittings)", life: "daily" }
 ];
 const COL = { elcu: 0x50565c, eltails: 0x222222, elsock: 0xf4f2ec, ellight: 0xffe58a, elspur: 0xdedbd2, elalarm: 0xffffff, elscab: 0xd4a017, ellcab: 0x8e6cc4, elccab: 0xa0522d, elrcab: 0x3aa65a, plbhot: 0xd23c2c, plbcold: 0x2a5fbf, plbcyl: 0x6f9fc0, plbprim: 0x7a1d1d, plbcap: 0x333333, ufhpipe: 0xe0607e, ufhtail: 0xb8445f, ufhman: 0x8d949b, ufhprim: 0x7a1d1d, mvhrceil: 0xf3efe6, mvhrman: 0x9aa3ab, mvhrtrunk: 0x5d646b, mvhrterm: 0x1e1e1e, mvhrsup: 0x3d8fd6, mvhrext: 0xe0782f, mvhrvsup: 0xdbe9f7, mvhrvext: 0xf7e2d2, pstrip: 0xb3aea5, pblock: 0x8d8f93, pstone: 0xb8916c, pbase: 0x8a7563, pvent: 0xa9aeb3, hatch: 0x2e3236, pad1200: 0x9c978e, pad600: 0x9c978e, strip: 0xb3aea5, pier: 0xb4532a, postpier: 0xb4532a, dpc: 0x222222,
-  gbeam: 0xd49a4c, joist: 0xe8c993, noggin: 0xc9a46a, deckjoist: 0x9e7246, deckbeam: 0x87603a, post: 0x7b5232,
-  insul: 0xd8cfbd, underside: 0x8f8a7a, deckboard: 0xc4ad7e, deckboards: 0xa9875c, finish: 0xd8b98a,
-  bskin: 0xa8492a, bblock: 0x8d8f93, bscreed: 0xd9d2c3, bslab: 0xa7a39b, bdpm: 0x222222, bpir: 0xe2cf5a, bsand: 0xd8c79a, btype1: 0x8b8378, ffjoist: 0xd9b77f, window: 0x3b3b3b, door: 0x2b2b2b, glass: 0x8fc3dd, reveal: 0xd9c08f, wstud: 0xe6c891, wplate: 0xc9a46a, wlintel: 0xb07a3e, gusset: 0x9c7a4c, wply: 0xc8a86e, wclad: 0xa9744a, wins: 0xe0d8c4, wpro: 0xd8b4a6, bcelcon: 0xb9bcc0, bcore: 0xe8e3a0, bstone: 0x8e8c88, beps: 0xe9e6dc, bhardcore: 0x8b8378, fbatten: 0xcdb48a, rafterA: 0xe2b871, ridgeA: 0xc98a3a, truss: 0x9a5f2c, canopyRafter: 0xa8754a, eavesBeam: 0x87603a, purlin: 0x87603a, brace: 0x7b5232, rafterB: 0xe2b871, ridgeB: 0xc98a3a, plateB: 0xb08850, ledger: 0xb07a3e, wstone: 0x8a8378, wcladBk: 0x1e1e1e, pv: 0x1d2a3a, battube: 0x3a3632, partition: 0xf1ece2, kitchen: 0x5f6b55, worktop: 0xe9e4da, appliance: 0x222222, table: 0x9c7650, chair: 0x6e5a46, sofa: 0x8b8578, bed: 0xe8e1d4, bedHead: 0x7a6a58, sanitary: 0xf7f7f5, wardrobe: 0xcdb89a, ceilingB: 0xefebe4, partStruct: 0xe6dccb, partScreen: 0xbcd3dc, stair: 0xc9a27a, ffdeck: 0xd9c49a, revealExtB: 0x1a1a1a, revealExtA: 0x9c7a52, sillOut: 0x1a1a1a, roofSheet: 0x1c1c1c, roofBatten: 0xc9a36b, roofCounter: 0xb48e5c, roofOSB: 0xd6b673, roofIns: 0xe3dbc4, roofPro: 0xd8b4a6, ridgeCap: 0x111111, gutter: 0x2a2a2a, downpipe: 0x2a2a2a };
+  gbeam: 0xd49a4c, astrip: 0xb3aea5, ablock: 0xc9c6bf, ablockD: 0x8d8f93, apier: 0x8d8f93, aplate: 0xc9a46a, arim: 0xd9b77f, joist: 0xe8c993, noggin: 0xc9a46a, deckjoist: 0x9e7246, deckbeam: 0x87603a, post: 0x7b5232,
+  insul: 0xd8cfbd, curtain: SPEC.interior.curtain ? SPEC.interior.curtain.colour : 0x9c8f78, curtainTrack: 0x3b3b3b, boardPanel: 0xd9b77f, underside: 0x8f8a7a, deckboard: 0xc4ad7e, deckboards: 0xa9875c, finish: 0xd8b98a,
+  bskin: 0xa8492a, bblock: 0x8d8f93, bscreed: 0xd9d2c3, bslab: 0xa7a39b, bdpm: 0x222222, bpir: 0xe2cf5a, bsand: 0xd8c79a, btype1: 0x8b8378, ffjoist: 0xd9b77f, window: 0x3b3b3b, door: 0x2b2b2b, glass: 0x8fc3dd, reveal: 0xd9c08f, wstud: 0xe6c891, wplate: 0xc9a46a, wlintel: 0xb07a3e, gusset: 0x9c7a4c, wply: 0xc8a86e, wclad: SPEC.exteriorFinish ? SPEC.exteriorFinish.cladColour : 0xa9744a, wins: 0xe0d8c4, wpro: 0xd8b4a6, bcelcon: 0xb9bcc0, bcore: 0xe8e3a0, bstone: 0x8e8c88, beps: 0xe9e6dc, bhardcore: 0x8b8378, fbatten: 0xcdb48a, rafterA: 0xe2b871, ridgeA: 0xc98a3a, truss: 0x9a5f2c, canopyRafter: 0xa8754a, eavesBeam: 0x87603a, purlin: 0x87603a, brace: 0x7b5232, rafterB: 0xe2b871, ridgeB: 0xc98a3a, plateB: 0xb08850, ledger: 0xb07a3e, wstone: 0x8a8378, wcladBk: 0x1e1e1e, pv: 0x1d2a3a, battube: 0x3a3632, partition: 0xf1ece2, kitchen: 0x5f6b55, worktop: 0xe9e4da, appliance: 0x222222, table: 0x9c7650, chair: 0x6e5a46, sofa: 0x8b8578, bed: 0xe8e1d4, bedHead: 0x7a6a58, sanitary: 0xf7f7f5, wardrobe: 0xcdb89a, ceilingB: 0xefebe4, partStruct: 0xe6dccb, partScreen: 0xbcd3dc, stair: 0xc9a27a, ffdeck: 0xd9c49a, revealExtB: 0x1a1a1a, revealExtA: 0x9c7a52, sillOut: 0x1a1a1a, roofSheet: 0x1c1c1c, roofBatten: 0xc9a36b, roofCounter: 0xb48e5c, roofOSB: 0xd6b673, roofIns: 0xe3dbc4, roofPro: 0xd8b4a6, ridgeCap: 0x111111, gutter: 0x2a2a2a, downpipe: 0x2a2a2a };
 const OPA = { insul: 0.55, deckboard: 0.85, finish: 0.9, underside: 0.8, bscreed: 0.4, wply: 0.55, wclad: 0.45, wins: 0.35, wpro: 0.5, glass: 0.45, partScreen: 0.45, roofOSB: 0.7, roofIns: 0.35, roofPro: 0.5 };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (v, d = 0) => Number(v).toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
 
 // KPIs
 const pads = O.members.filter(m => m.group === "pad1200"), piers = O.members.filter(m => m.group === "pier");
-const conc = O.takeoff.filter(t => /Pads|Strip 750/.test(t.item)).reduce((s, t) => s + t.qty, 0);
+const conc = O.takeoff.filter(t => /^Pads|^Strip 750|^Strip A/.test(t.item)).reduce((s, t) => s + t.qty, 0);
 document.getElementById("kpis").innerHTML = [
   ["Frame footprint", `${fmt(SPEC.frame.lengthX / 1000, 2)} × ${fmt((SPEC.frame.widthY - (SPEC.frame.y0 || 0)) / 1000, 2)} m`],
-  ["Concrete (A pads + B strip)", `${fmt(conc, 1)} m³`],
-  ["Pier heights", `${fmt(Math.min(...piers.map(p => p.h)) / 1000, 2)}–${fmt(Math.max(...piers.map(p => p.h)) / 1000, 2)} m`],
+  [SPEC.substructure.A && SPEC.substructure.A.type === "strips" ? "Concrete (A strips + B strip)" : "Concrete (A pads + B strip)", `${fmt(conc, 1)} m³`],
+  ["Pier heights", piers.length ? `${fmt(Math.min(...piers.map(p => p.h)) / 1000, 2)}–${fmt(Math.max(...piers.map(p => p.h)) / 1000, 2)} m` : "none"],
   ["Phase B strip steps", fmt(O.stripSteps)],
   ["Members modelled", fmt(O.members.length)],
   ["Assumed lines in takeoff", `${O.takeoff.filter(t => t.status === "assumed").length} of ${O.takeoff.length}`]
 ].map(([k, v]) => `<div>${esc(k)}<b>${esc(v)}</b></div>`).join("");
 document.getElementById("warn").innerHTML = `Lines marked <span class="tag assumed">assumed</span> are not on any drawing yet: they are placeholders so the quantities add up, each tied to a gap in the register. <span class="tag drawn">drawn</span> lines come straight from Jengo's drawings or calcs. Waste allowances are mine and adjustable.`;
 document.getElementById("takeoff").innerHTML = `<thead><tr><th>Phase</th><th>Layer</th><th>Item</th><th>Spec</th><th>Qty</th><th>Unit</th><th>Waste</th><th>Order</th><th>Status</th><th>Source / note</th></tr></thead><tbody>` +
-  O.takeoff.map(t => `<tr><td>${esc(t.phase)}</td><td>${esc(t.layer)}</td><td>${esc(t.item)}</td><td>${esc(t.spec)}</td><td class="n">${fmt(t.qty, 2)}</td><td>${esc(t.unit)}</td><td class="n">${t.waste}%</td><td class="n">${fmt(t.order, 2)}</td><td><span class="tag ${/assumed|gap/.test(t.status) ? "assumed" : t.status === "later" ? "later" : "drawn"}">${esc(t.status)}</span></td><td>${esc(t.src)}${t.note ? " · " + esc(t.note) : ""}</td></tr>`).join("") + `</tbody>`;
+  O.takeoff.map((t, i) => `<tr id="to${i}" data-g="${(t.groups || []).join(" ")}"><td>${esc(t.phase)}</td><td>${esc(t.layer)}</td><td>${esc(t.item)}</td><td>${esc(t.spec)}</td><td class="n">${fmt(t.qty, 2)}</td><td>${esc(t.unit)}</td><td class="n">${t.waste}%</td><td class="n">${fmt(t.order, 2)}</td><td><span class="tag ${/assumed|gap/.test(t.status) ? "assumed" : t.status === "later" ? "later" : "drawn"}">${esc(t.status)}</span></td><td>${esc(t.src)}${t.note ? " · " + esc(t.note) : ""}</td></tr>`).join("") + `</tbody>`;
 document.getElementById("levels").innerHTML = `<thead><tr><th>Pad</th><th>Position X, Y (mm)</th><th>Existing GL (m AOD)</th><th>Formation (m AOD)</th><th>Top of pad (m AOD)</th><th>Pier</th><th>Pier height</th></tr></thead><tbody>` +
   pads.map((p, i) => { const pr = piers[i], cx = (p.box[0] + p.box[3]) / 2, cy = (p.box[1] + p.box[4]) / 2; return `<tr><td>${esc(p.label.split(" ")[1])}</td><td class="n">${fmt(cx)}, ${fmt(cy)}</td><td class="n">${fmt(FFL + p.gl / 1000, 3)}</td><td class="n">${fmt(FFL + p.form / 1000, 3)}</td><td class="n">${fmt(FFL + p.box[5] / 1000, 3)}</td><td>${esc(pr.label.replace(/^Brick pier P\d+ /, ""))}</td><td class="n">${fmt(pr.h)} mm</td></tr>`; }).join("") + `</tbody>`;
 
 // Phase B strip runs
 { const runs = {}; O.members.filter(m => m.group === "strip").forEach(m => { const k = m.label.match(/run (\d+)/)[1]; (runs[k] = runs[k] || []).push(m); });
-  const names = { 1: "South side", 2: "East side (shared with A)", 3: "North side", 4: "West side", 5: "North extension (under A's west wall)" };
+  const names = { 1: "B south side", 2: "B east side (shared with A)", 3: "B north side", 4: "B west side", 5: "B north extension (under A's west wall)", AS: "A south", AM: "A spine", AN: "A north", AE: "A east" };
   document.getElementById("strips").innerHTML = `<thead><tr><th>Strip</th><th>Length</th><th>Existing GL (m AOD)</th><th>Formation (m AOD)</th><th>Steps</th></tr></thead><tbody>` +
-    Object.entries(runs).map(([k, ms]) => { const L = ms.reduce((s, m) => s + m.len, 0), gl = ms.map(m => FFL + m.gl / 1000), fo = ms.map(m => FFL + m.form / 1000); let st = 0; for (let i = 1; i < ms.length; i++) if (ms[i].form !== ms[i - 1].form) st++;
+    [...Object.entries(runs), ...(SPEC.substructure.A && SPEC.substructure.A.type === "strips" ? SPEC.substructure.A.runs.map(R => ["A" + R.id, O.members.filter(m => m.group === "astrip" && m.run === R.id)]) : [])].map(([k, ms]) => { const L = ms.reduce((s, m) => s + m.len, 0), gl = ms.map(m => FFL + m.gl / 1000), fo = ms.map(m => FFL + m.form / 1000); let st = 0; for (let i = 1; i < ms.length; i++) if (ms[i].form !== ms[i - 1].form) st++;
       return `<tr><td>${esc(names[k])}</td><td class="n">${fmt(L / 1000, 1)} m</td><td class="n">${fmt(Math.min(...gl), 2)}–${fmt(Math.max(...gl), 2)}</td><td class="n">${fmt(Math.min(...fo), 3)}–${fmt(Math.max(...fo), 3)}</td><td class="n">${st}</td></tr>`; }).join("") + `</tbody>`; }
 // Layer toggles
 const on = Object.fromEntries(LAYERS.map(l => [l.id, !l.none]));
 const phaseOn = { A: true, Bf: true, B: true };
 document.getElementById("layers").innerHTML = LAYERS.map(l => `<label class="t"><input type="checkbox" data-l="${l.id}" ${l.none ? "disabled" : "checked"}><span>${esc(l.name)}</span><small class="r">${l.none ? "not yet" : esc(l.life)}</small></label>`).join("");
+const fOff = new Set(); // foundation parts switched off in the panel
+if (SPEC.foundationKey) document.getElementById("layers").insertAdjacentHTML("beforeend", `<div class="fkey"><b>Foundations</b>${SPEC.foundationKey.parts.map((p, i) => `<label class="t"><input type="checkbox" data-fpart="${i}" checked><i style="background:${p.colour}"></i><span>${esc(p.name)}</span></label>`).join("")}</div>`);
 
 // ---- three.js ----
 const fig = document.getElementById("fig");
@@ -59,7 +61,7 @@ scene.background = new THREE.Color(dark ? 0x211e1b : 0xf6f4f0);
 const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 1500);
 const ctl = new THREE.OrbitControls(cam, renderer.domElement);
 ctl.enableDamping = true;
-const home = () => { cam.position.set(-12, 15, 24); ctl.target.set(3.5, -0.3, -2.5); ctl.update(); };
+const home = () => { const H = SPEC.view.home; cam.position.set(...H.pos); ctl.target.set(...H.target); ctl.update(); };
 home();
 const hemi = new THREE.HemisphereLight(0xffffff, 0x8a7f70, 0.75); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(-10, 25, 12); scene.add(sun);
@@ -100,17 +102,27 @@ const floorTex = makeTex(k => { const bw = 140 * 1.024; let y = 0; while (y < 10
       k.fillStyle = "rgba(70,45,20,0.55)"; k.fillRect(x, y, 2, bw); x += L; }
     k.fillStyle = "rgba(70,45,20,0.6)"; k.fillRect(0, y, 1024, 2); y += bw; } });
 const screedTex = makeTex(k => { k.fillStyle = "#b9b4aa"; k.fillRect(0, 0, 1024, 1024); for (let i = 0; i < 4000; i++) { const g = 150 + rnd() * 60; k.fillStyle = `rgba(${g},${g - 3},${g - 8},${0.08 + rnd() * 0.12})`; const r = 4 + rnd() * 40; k.beginPath(); k.arc(rnd() * 1024, rnd() * 1024, r, 0, 7); k.fill(); } });
-const liningTex = (vert) => makeTex(k => { const bw = 120 * 1.024; for (let p = 0; p < 1024; p += bw) { const t = rnd(); k.fillStyle = `rgb(${222 + t * 18},${196 + t * 18},${158 + t * 16})`; vert ? k.fillRect(p, 0, bw, 1024) : k.fillRect(0, p, 1024, bw);
+const liningTex = (vert) => makeTex(k => { const bw = 120 * 1.024; for (let p = 0; p < 1024; p += bw) { const t = rnd(); k.fillStyle = `rgb(${196 + t * 30},${160 + t * 28},${112 + t * 22})`; /* same timber colour as the ash floor */ vert ? k.fillRect(p, 0, bw, 1024) : k.fillRect(0, p, 1024, bw);
     for (let i = 0; i < 14; i++) { k.fillStyle = `rgba(150,110,60,${0.04 + rnd() * 0.06})`; const o = p + rnd() * bw; vert ? k.fillRect(o, 0, 1 + rnd() * 2, 1024) : k.fillRect(0, o, 1024, 1 + rnd() * 2); }
     k.fillStyle = "rgba(90,60,30,0.45)"; vert ? k.fillRect(p, 0, 2, 1024) : k.fillRect(0, p, 1024, 2); } });
 const plasterTex = (base, spot) => makeTex(k => { k.fillStyle = base; k.fillRect(0, 0, 1024, 1024); for (let i = 0; i < 1400; i++) { const r = 6 + rnd() * 40; k.fillStyle = spot(rnd()); k.beginPath(); k.arc(rnd() * 1024, rnd() * 1024, r, 0, 7); k.fill(); } });
+const concTex = makeTex(k => { const CF = SPEC.interior.concreteFloors; k.fillStyle = CF ? CF.colour : "#b8b6b1"; k.fillRect(0, 0, 1024, 1024); // fair-faced concrete: pale, smooth, soft clouding
+  for (let i = 0; i < 900; i++) { const g = 165 + rnd() * 40, r = 20 + rnd() * 90; k.fillStyle = `rgba(${g},${g - 1},${g - 4},${0.03 + rnd() * 0.05})`; k.beginPath(); k.arc(rnd() * 1024, rnd() * 1024, r, 0, 7); k.fill(); }
+  for (let i = 0; i < 2500; i++) { k.fillStyle = `rgba(90,88,84,${0.08 + rnd() * 0.12})`; k.fillRect(rnd() * 1024, rnd() * 1024, 1.5, 1.5); } });
+// foundations: concrete smooth with a fine speckle; blockwork with stretcher-bond joints at true size (1024 px = 1 m)
+const FK = SPEC.foundationKey;
+const fConcTex = makeTex(k => { k.fillStyle = FK.concrete.colour; k.fillRect(0, 0, 1024, 1024); for (let i = 0; i < 9000; i++) { const c = rnd() < 0.5 ? 90 : 245; k.fillStyle = `rgba(${c},${c},${c - 10},${0.05 + rnd() * 0.08})`; k.fillRect(rnd() * 1024, rnd() * 1024, 1 + rnd() * 2, 1 + rnd() * 2); } });
+const blockTex = col => makeTex(k => { const B = FK.block, L = (B.l + B.joint) * 1.024, H = (B.h + B.joint) * 1.024, J = B.joint * 1.024; k.fillStyle = "#5b5e62"; k.fillRect(0, 0, 1024, 1024);
+  for (let r = 0; r * H < 1024; r++) { const off = r % 2 ? L / 2 : 0; for (let x = -off; x < 1024; x += L) { const t = (rnd() - 0.5) * 16, c = new THREE.Color(col); k.fillStyle = `rgb(${Math.round(c.r * 255 + t)},${Math.round(c.g * 255 + t)},${Math.round(c.b * 255 + t)})`; k.fillRect(x + J / 2, r * H + J / 2, L - J, H - J); } } });
+const airTex = blockTex(FK.aircrete.colour), denseTex = blockTex(FK.dense.colour);
 const linV = liningTex(true), limeTex = plasterTex("#f1ece3", t => `rgba(${205 + t * 40},${195 + t * 40},${178 + t * 40},0.035)`), clayTex = plasterTex("#d2bba3", t => `rgba(${170 + t * 50},${135 + t * 45},${105 + t * 40},0.05)`);
 // one shared texture per finish; UVs are set in world metres so nothing is cloned
 const texFor = (m) => { const g = m.group;
+  if (FK) { if (FK.concrete.groups.includes(g)) return fConcTex; if (FK.aircrete.groups.includes(g)) return airTex; if (FK.dense.groups.includes(g)) return denseTex; }
   if (/^(wpro|partition|partStruct|ceilingB|roofPro)$/.test(g)) return limeTex;
-  if (g === "clay") return clayTex; if (g === "boardInfill") return linV;
+  if (g === "clay") return clayTex; if (g === "boardInfill" || g === "boardPanel") return linV;
   if (/^(finish|ffdeck|truss|ridgeA)$/.test(g)) return floorTex;
-  if (g === "bscreed") return screedTex; if (g === "wstone" || g === "pbase") return stoneTex; if (g === "pstone") return SPEC.floor.plinth && SPEC.floor.plinth.material === "earth blocks" ? earthTex : stoneTex; if (g === "wcladBk") return boardTex; return null; };
+  if (g === "floorConc") return concTex; if (g === "bscreed") return screedTex; if (g === "wstone" || g === "pbase") return stoneTex; if (g === "pstone") return SPEC.floor.plinth && SPEC.floor.plinth.material === "earth blocks" ? earthTex : stoneTex; if (g === "wcladBk") return boardTex; return null; };
 const worldUV = (geo, off) => { const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i) + off.x, y = p.getY(i) + off.y, z = p.getZ(i) + off.z, ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i));
     if (ay > 0.5) uv.setXY(i, x, z); else if (ax > 0.5) uv.setXY(i, z, y); else uv.setXY(i, x, y); }
@@ -128,17 +140,25 @@ O.members.forEach(m => {
   }
   const size = segSize || [Math.max(x1 - x0, 1) / 1000, Math.max(z1 - z0, 1) / 1000, Math.max(y1 - y0, 1) / 1000];
   const op = m.later ? 0.32 : (OPA[m.group] || 1);
-  const map = texFor(m), tint = { boardInfill: 0xf4ece0, finish: 0xcfc3b0, ffdeck: 0xcfc3b0, truss: 0xcfc3b0, ridgeA: 0xcfc3b0, bscreed: 0x9c978e, wstone: 0xeeeeee, pstone: SPEC.floor.plinth && SPEC.floor.plinth.material === "earth blocks" ? 0xffffff : 0xeeeeee, pbase: 0xeeeeee };
-  const mat = new THREE.MeshLambertMaterial({ color: map ? (tint[m.group] || 0xffffff) : (COL[m.group] || 0x999999), map, transparent: op < 1, opacity: op, depthWrite: op > 0.5 });
+  const XF = SPEC.exteriorFinish, asClad = XF && (XF.sameAsCladding.groups.includes(m.group) || XF.sameAsCladding.labels.some(re => new RegExp(re).test(m.label)));
+  const map = asClad ? null : texFor(m), tint = { boardInfill: 0xcfc3b0, boardPanel: 0xcfc3b0, floorConc: 0xffffff, finish: 0xcfc3b0, ffdeck: 0xcfc3b0, truss: 0xcfc3b0, ridgeA: 0xcfc3b0, bscreed: 0x9c978e, wstone: 0xeeeeee, pstone: SPEC.floor.plinth && SPEC.floor.plinth.material === "earth blocks" ? 0xffffff : 0xeeeeee, pbase: 0xeeeeee };
+  const mat = new THREE.MeshLambertMaterial({ color: asClad ? XF.cladColour : map ? (tint[m.group] || 0xffffff) : (COL[m.group] || 0x999999), map, transparent: op < 1, opacity: op, depthWrite: op > 0.5 });
+  if (asClad) { const c = new THREE.Color(XF.cladColour); mat.color.copy(c).multiplyScalar(XF.lit); mat.emissive.copy(c).multiplyScalar(XF.glow); m.em = mat.emissive.getHex(); }
   if (/^(roofPro|ceilingB)$/.test(m.group)) { mat.emissive.setHex(0x3a3630); m.em = 0x3a3630; }
+  if (!asClad && /^(finish|ffdeck|truss|ridgeA|boardInfill|boardPanel)$/.test(m.group)) { // all interior timber (floor, beams, wall boarding): one look, the same colour whichever way a face points
+    const tx = /^board/.test(m.group) ? linV : floorTex; mat.map = tx; mat.color.setScalar(0.04); mat.emissive.setHex(0xffffff); mat.emissiveMap = tx; m.em = 0xffffff; }
   if (m.phase === "B") mat.clippingPlanes = [cutB];
   // GPU memory: untextured members share one unit box (scaled per mesh); only textured ones need their own geometry for world-space UVs
-  g = map ? new THREE.BoxGeometry(...size) : UNIT_BOX;
-  const mesh = new THREE.Mesh(g, mat); if (!map) mesh.scale.set(...size);
+  g = m.round ? new THREE.CylinderGeometry(size[0] / 2, size[0] / 2, size[1], 32) : (map || m.slope) ? new THREE.BoxGeometry(...size) : UNIT_BOX;
+  if (m.slope) { // sloped top (members under the vault): lift each top corner to its own height so the edge runs smooth, not stepped
+    const [ax, za, zb] = m.slope, zc = (z0 + z1) / 2, P = g.attributes.position;
+    for (let i = 0; i < P.count; i++) { if (P.getY(i) <= 0) continue; const t = ax === "x" ? P.getX(i) / size[0] + 0.5 : 0.5 - P.getZ(i) / size[2]; P.setY(i, (za + (zb - za) * t - zc) / 1000); }
+    P.needsUpdate = true; g.computeVertexNormals(); }
+  const mesh = new THREE.Mesh(g, mat); if (!map && !m.slope && !m.round) mesh.scale.set(...size);
   if (m.seg) { mesh.position.copy(segPos); mesh.quaternion.copy(segQ); } else mesh.position.copy(toW((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2));
   if (map) worldUV(g, m.seg ? new THREE.Vector3() : mesh.position);
   mesh.userData = m; mesh.userData.baseColor = mat.color.getHex();
-  if (!/insul|deckboard|finish|underside|bscreed|bdpm|wply|wclad|wins|wpro|gusset|glass|reveal|wstone|pstone|pbase|roofSheet|sillOut|partition|partStruct|partScreen|ffdeck|clay|boardInfill/.test(m.group) && !m.later) mesh.add(new THREE.LineSegments(map ? new THREE.EdgesGeometry(g) : UNIT_EDGES, m.phase === "B" ? edgeMatB : edgeMat));
+  if (!/insul|deckboard|finish|underside|bscreed|bdpm|wply|wclad|wins|wpro|gusset|glass|reveal|wstone|pstone|pbase|roofSheet|sillOut|partition|partStruct|partScreen|ffdeck|clay|boardInfill|boardPanel|curtain|floorConc/.test(m.group) && !m.later && !m.round) mesh.add(new THREE.LineSegments(map ? new THREE.EdgesGeometry(g) : UNIT_EDGES, m.phase === "B" ? edgeMatB : edgeMat));
   groups[/^(mvhr|plb|ufh|el)/.test(m.group) && m.group !== "plbcyl" ? "mep" : m.layer].add(mesh); meshes.push(mesh);
 });
 // dig zone markers
@@ -149,10 +169,11 @@ mark(O.digCells, 'A'); mark(O.bCells, 'Bf');
 
 // ground surfaces: existing and proposed (levelled round Phase B)
 const gx0 = -15000, gx1 = 19000, gy0 = -9000, gy1 = 13000, nx = 68, ny = 44;
+const GOP = SPEC.ground.viewOpacity ?? 0.7;
 const gmesh = (fn, col) => { const gg = new THREE.PlaneGeometry((gx1 - gx0) / 1000, (gy1 - gy0) / 1000, nx, ny), pos = gg.attributes.position;
   for (let i = 0; i < pos.count; i++) { const X = gx0 + (pos.getX(i) + (gx1 - gx0) / 2000) * 1000, Y = gy0 + (pos.getY(i) + (gy1 - gy0) / 2000) * 1000; pos.setXYZ(i, X / 1000, fn(X, Y) / 1000, -Y / 1000); }
   gg.computeVertexNormals();
-  const m = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ color: col, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }));
+  const m = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ color: col, transparent: GOP < 1, opacity: GOP, side: THREE.DoubleSide, depthWrite: GOP >= 1 }));
   m.add(new THREE.LineSegments(new THREE.WireframeGeometry(gg), new THREE.LineBasicMaterial({ color: 0x3f5530, transparent: true, opacity: 0.1 }))); scene.add(m); return m; };
 const groundEx = gmesh(O.GL, 0x5f7a43), groundPr = gmesh(O.PGL, 0x5f7a43);
 // ---- surroundings: fields and sky (illustrative) ----
@@ -202,8 +223,25 @@ label("Phase B walls (massing only)", -7000, -6000, 3000, ctxB); label("N ↑", 
 
 // room names (Folia GA100/GA101)
 const roomsGrp = new THREE.Group(); scene.add(roomsGrp);
-O.rooms.forEach(r => { const s = label(`${r.lv === "BF" ? "FF · " : ""}${r.name}${r.area ? "  " + r.area : ""}`, r.x - 1200, r.y, r.z + 1300, roomsGrp); s.userData.phase = r.phase; s.userData.lv = r.lv; s.scale.multiplyScalar(0.55); });
-let intOn = true, roomsOn = true;
+O.rooms.forEach(r => { const s = label(`${r.lv === "BF" ? "FF · " : ""}${r.name}${r.area ? "  " + r.area : ""}`, r.x - 1200, r.y, r.z + 1300, roomsGrp); s.userData.phase = r.phase; s.userData.lv = r.lv; s.scale.multiplyScalar(0.55); s.material.depthTest = true; /* hidden behind walls and roofs: names show only where you can see into the room */ });
+// room dimensions (MAR 6 Dec): length and width lines on each room's floor, toggled under Look inside
+const dimsGrp = new THREE.Group(); dimsGrp.visible = false; scene.add(dimsGrp);
+{ const D = SPEC.interior.roomDims, floorZ = {}; O.rooms.forEach(r => { floorZ[r.lv] = r.z; });
+  const mat = new THREE.MeshBasicMaterial({ color: D.colour });
+  const bar = (x0, y0, x1, y1, z, ph, lv) => { const m = new THREE.Mesh(UNIT_BOX, mat); m.scale.set(Math.max(x1 - x0, D.line) / 1000, D.line / 1000, Math.max(y1 - y0, D.line) / 1000);
+    m.position.copy(toW((x0 + x1) / 2, (y0 + y1) / 2, z)); m.userData = { phase: ph, lv }; dimsGrp.add(m); };
+  const tag = (txt, x, y, z, ph, lv) => { const c = document.createElement("canvas"); c.width = 256; c.height = 80; const k = c.getContext("2d");
+    k.fillStyle = "rgba(255,255,255,0.92)"; k.fillRect(0, 0, 256, 80); k.strokeStyle = "#b3261e"; k.lineWidth = 4; k.strokeRect(2, 2, 252, 76);
+    k.font = "700 46px Schibsted Grotesk, sans-serif"; k.fillStyle = "#b3261e"; k.textAlign = "center"; k.textBaseline = "middle"; k.fillText(txt, 128, 42);
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c) })); const h = D.textH / 1000; s.scale.set(h * 3.2, h, 1);
+    s.position.copy(toW(x, y, z + D.textH / 2 + 10)); s.userData = { phase: ph, lv }; dimsGrp.add(s); };
+  const fmt = mm => (mm / 1000).toFixed(2) + " m";
+  SPEC.interior.electrics.rooms.forEach(r => { const [x0, y0, x1, y1] = r.rect, lv = r.lv, ph = lv === "A" ? "A" : "B", z = (floorZ[lv] ?? 0) + D.lift, yL = y0 + D.inset, xW = x0 + D.inset, t = D.tick / 2;
+    bar(x0, yL, x1, yL, z, ph, lv); bar(x0, yL - t, x0, yL + t, z, ph, lv); bar(x1, yL - t, x1, yL + t, z, ph, lv); tag(fmt(x1 - x0), (x0 + x1) / 2, yL, z, ph, lv);
+    bar(xW, y0, xW, y1, z, ph, lv); bar(xW - t, y0, xW + t, y0, z, ph, lv); bar(xW - t, y1, xW + t, y1, z, ph, lv); tag(fmt(y1 - y0), xW, (y0 + y1) / 2, z, ph, lv); }); }
+let dimsOn = false;
+document.getElementById("dims").addEventListener("change", e => { dimsOn = e.target.checked; layout(); });
+let intOn = true, roomsOn = false; // room names off until ticked
 document.getElementById("intw").addEventListener("change", e => { intOn = e.target.checked; layout(); });
 document.getElementById("rooms").addEventListener("change", e => { roomsOn = e.target.checked; layout(); });
 
@@ -220,24 +258,26 @@ const pickAt = e => { if (window.__walking) return;
   ray.setFromCamera(mouse, cam);
   const hit = ray.intersectObjects(meshes.filter(m => m.parent.visible && m.visible), false)[0];
   if (picked) picked.material.emissive?.setHex(picked.userData.em || 0);
-  const info = document.getElementById("info");
-  if (!hit) { info.textContent = "Click any member to see its size, length, level and where the number came from."; picked = null; return; }
+  const info = document.getElementById("info"); document.getElementById("infoCard").hidden = !hit;
+  if (!hit) { picked = null; window.toLinks(null); return; }
   picked = hit.object; picked.material.emissive.setHex(0x661100);
   const m = picked.userData, [x0, y0, z0, x1, y1, z1] = m.box;
   const rows = [m.seg ? ["Section", `${fmt(m.b)} × ${fmt(m.d)} mm, sloping`] : ["Size (X × Y × Z)", `${fmt(x1 - x0)} × ${fmt(y1 - y0)} × ${fmt(z1 - z0)} mm`], ["Top / bottom", `${fmt(FFL + z1 / 1000, 3)} / ${fmt(FFL + z0 / 1000, 3)} m AOD`], ["Centre X, Y", `${fmt((x0 + x1) / 2)}, ${fmt((y0 + y1) / 2)} mm`]];
   if (m.len) rows.push(["Length", `${fmt(m.len)} mm`]);
   if (m.gl !== undefined) rows.push(["Existing GL", `${fmt(FFL + m.gl / 1000, 3)} m AOD`]);
-  info.innerHTML = `<b>${esc(m.label)}</b><span class="tag ${m.status === "assumed" ? "assumed" : "drawn"}">${esc(m.status)}</span><br>` + rows.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join("<br>") + `<br><span style="color:var(--mute)">Source: ${esc(m.src)}</span>`;
+  info.innerHTML = `<b>${esc(m.label)}</b><span class="tag ${m.status === "assumed" ? "assumed" : "drawn"}">${esc(m.status)}</span><br>` + rows.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join("<br>") + `<br><span style="color:var(--mute)">Source: ${esc(m.src)}</span>` + window.toLinks(m);
 };
 let skirtOn = true, mvhrOn = true, pvOn = true, plbOn = true, ufhOn = true, elOn = true, roofOff = false, ffOff = false;
+let curtainOn = false; // curtain under truss 2: drawn (closed) or parked (open)
 // room names sit on floors (Structure) and are Space plan items
 const roomsShown = () => on.space && on.structure;
 // controls that show nothing until something else is on: [control id, () => [missing things]]
-const LNAME = { site: "Site", structure: "Structure", skin: "Skin", services: "Services", space: "Space plan" };
+const LNAME = { site: "Site", structure: "Structure", skin: "Skin", services: "Services", space: "Space plan", stuff: "Stuff" };
 const needLayers = (...ids) => () => ids.filter(i => !on[i]).map(i => LNAME[i]);
 const DEPS = [
   ["rooms", needLayers("space", "structure")],
   ["intw", needLayers("space")],
+  ["curtain", needLayers("stuff")],
   ["skirt", needLayers("site")],
   ["pvrain", needLayers("services")], ["mvhr", needLayers("services")], ["el", needLayers("services")], ["plb", needLayers("services")],
   ["ufh", () => [...needLayers("services")(), ...(phaseOn.B ? [] : ["Phase B slab, walls, floor & roof"])]],
@@ -255,15 +295,16 @@ const layout = () => {
   const ex = +document.getElementById("explode").value / 1000;
   const order = { site: 0, structure: 1, skin: 2, services: 3, mep: 3, space: 4, stuff: 5 };
   for (const [id, g] of Object.entries(groups)) { g.position.y = order[id] * ex; g.visible = id === "mep" ? on.services : on[id]; }
-  meshes.forEach(m => m.visible = !!phaseOn[m.userData.phase] && (!m.userData.interior || intOn) && (skirtOn || !/^(pstrip|pstone|pbase|pvent|hatch)$/.test(m.userData.group)) && (mvhrOn || !/^mvhr/.test(m.userData.group)) && (pvOn || !/^(pv|gutter|downpipe)$/.test(m.userData.group)) && (plbOn || !/^plb(?!cyl)/.test(m.userData.group)) && (elOn || !/^el/.test(m.userData.group)) && (!roofOff || !/^(rafterA|rafterB|ridgeA|ridgeB|canopyRafter|purlin|brace|roofSheet|roofBatten|roofCounter|roofOSB|roofIns|roofPro|pv|ridgeCap|gutter|boardInfill|mvhrceil)$/.test(m.userData.group)) && !(window.__walking && /^(elscab|ellcab|elccab|elrcab|eltails|plbhot|plbcold|plbprim|ufhprim)$/.test(m.userData.group)) && (ufhOn || !/^ufh/.test(m.userData.group))); roomsGrp.visible = roomsOn && roomsShown() && !window.__walking; roomsGrp.children.forEach(s => s.visible = !!phaseOn[s.userData.phase] && !(s.userData.lv === "BF" && ffOff)); marks.forEach(m => m.visible = !!phaseOn[m.userData.phase]);
+  meshes.forEach(m => m.visible = !fOff.has(m.userData.group) && !!phaseOn[m.userData.phase] && !(window.__walking && m.userData.inVault) && (!m.userData.curtain || m.userData.curtain === (curtainOn ? "closed" : "open")) && (!m.userData.interior || intOn) && (skirtOn || !/^(pstrip|pstone|pbase|pvent|hatch)$/.test(m.userData.group)) && (mvhrOn || !/^mvhr/.test(m.userData.group)) && (pvOn || !/^(pv|gutter|downpipe)$/.test(m.userData.group)) && (plbOn || !/^plb(?!cyl)/.test(m.userData.group)) && (elOn || !/^el/.test(m.userData.group)) && (!roofOff || !/^(rafterA|rafterB|ridgeA|ridgeB|canopyRafter|purlin|brace|roofSheet|roofBatten|roofCounter|roofOSB|roofIns|roofPro|pv|ridgeCap|gutter|boardInfill|mvhrceil)$/.test(m.userData.group)) && !(window.__walking && /^(elscab|ellcab|elccab|elrcab|eltails|plbhot|plbcold|plbprim|ufhprim)$/.test(m.userData.group)) && (ufhOn || !/^ufh/.test(m.userData.group))); roomsGrp.visible = roomsOn && roomsShown() && !window.__walking; dimsGrp.visible = dimsOn; dimsGrp.children.forEach(d => d.visible = !!phaseOn[d.userData.phase] && !(d.userData.lv === "BF" && ffOff)); roomsGrp.children.forEach(s => s.visible = !!phaseOn[s.userData.phase] && !(s.userData.lv === "BF" && ffOff)); marks.forEach(m => m.visible = !!phaseOn[m.userData.phase]);
   cutB.constant = ffOff && !+document.getElementById("explode").value ? CUT_B_Z / 1000 : 1e6; 
   ctx.visible = ctxOn && phaseOn.A; ctxB.visible = ctxOn && (phaseOn.B || phaseOn.Bf);
   showDeps();
 };
-document.getElementById("layers").addEventListener("change", e => { on[e.target.dataset.l] = e.target.checked; layout(); });
+document.getElementById("layers").addEventListener("change", e => { const fp = e.target.dataset.fpart; if (fp !== undefined) { SPEC.foundationKey.parts[+fp].groups.forEach(g => e.target.checked ? fOff.delete(g) : fOff.add(g)); return layout(); } on[e.target.dataset.l] = e.target.checked; layout(); });
 document.getElementById("explode").addEventListener("input", layout);
 document.getElementById("gnd").addEventListener("change", e => setGround(e.target.value));
 let ctxOn = false;
+document.getElementById("curtain").addEventListener("change", e => { curtainOn = e.target.checked; layout(); });
 document.getElementById("ctx").addEventListener("change", e => { ctxOn = e.target.checked; layout(); });
 document.querySelectorAll("[data-ph]").forEach(c => c.addEventListener("change", e => { phaseOn[e.target.dataset.ph] = e.target.checked; layout(); }));
 const setStage = v => { if (v === "custom") return; const st = { A: true, Bf: true, B: v === "all" };
@@ -350,10 +391,57 @@ const walkStep = () => { const t = performance.now(), dt = Math.min(0.05, (t - t
   const dir = new THREE.Vector3(Math.sin(walk.yaw) * Math.cos(walk.pitch), Math.sin(walk.pitch), -Math.cos(walk.yaw) * Math.cos(walk.pitch));
   cam.lookAt(cam.position.clone().add(dir)); };
 
+// person for scale (MAR 6 Dec): stands at the far side of the room you face when walking, else where the view is centred
+const person = (() => { const P = SPEC.interior.scalePerson, H = P.height / 1000, k = H / 1.83, g = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ color: P.colour }), skin = new THREE.MeshLambertMaterial({ color: 0xd8b89a });
+  const box = (w, h, d, x, y, z, m = mat) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w * k, h * k, d * k), m); b.position.set(x * k, y * k, z * k); g.add(b); };
+  const sh = P.shoulder / 1000 / k;
+  box(0.15, 0.86, 0.17, -0.09, 0.43, 0); box(0.15, 0.86, 0.17, 0.09, 0.43, 0);              // legs
+  box(sh - 0.04, 0.62, 0.24, 0, 1.17, 0);                                                     // torso
+  box(0.09, 0.66, 0.10, -sh / 2 - 0.03, 1.14, 0); box(0.09, 0.66, 0.10, sh / 2 + 0.03, 1.14, 0); // arms
+  box(0.11, 0.08, 0.11, 0, 1.52, 0, skin);                                                    // neck
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.115 * k, 16, 12), skin); head.position.set(0, 1.68 * k, 0); g.add(head);
+  g.visible = false; scene.add(g); return g; })();
+const placePerson = () => { let X, Y, z;
+  if (walk.on) { near(); const fx = Math.sin(walk.yaw), fy = Math.cos(walk.yaw); let d = 0; // walk to the far side of the room you're facing, stop 0.6 m short of what's there
+    const all = collidable(), wallAt = (x, y) => all.some(m => { const b = m.userData.box; return b[5] > walk.z + 1300 && b[2] < walk.z + 1800 && x > b[0] && x < b[3] && y > b[1] && y < b[4]; }); // chest-height things only: walls, tall units; not furniture or beams overhead
+    while (d < 12000 && !wallAt(walk.x + fx * (d + 200), walk.y + fy * (d + 200))) d += 200;
+    d = Math.max(2000, d - 600); X = walk.x + fx * d; Y = walk.y + fy * d; z = floorAt(X, Y, walk.z + 50); person.rotation.y = -walk.yaw + Math.PI; }
+  else { X = ctl.target.x * 1000; Y = -ctl.target.z * 1000; z = floorAt(X, Y, 1e5); person.rotation.y = 0; }
+  person.position.set(X / 1000, z / 1000, -Y / 1000); };
+document.getElementById("person").addEventListener("change", e => { person.visible = e.target.checked; if (person.visible) placePerson(); });
+window.__person = person;
 window.__walk = walk; window.__near = near; window.__blk = (x, y, z) => { near(); return colCache.filter(m => { const b = m.userData.box; if (b[5] <= z + STEP || b[2] >= z + EYE + 150) return false; const cx = Math.max(b[0], Math.min(x, b[3])), cy = Math.max(b[1], Math.min(y, b[4])); return (cx - x) ** 2 + (cy - y) ** 2 < RAD * RAD; }).map(m => m.userData.label + " " + m.userData.box.map(Math.round)); };
 const loop = () => { if (walk.on) walkStep(); else ctl.update(); renderer.render(scene, cam); requestAnimationFrame(loop); };
 loop();
 window.__cam = cam; window.__ctl = ctl;
+
+// RESET ALL (9 Dec): every panel control back to how the page opened (captured here, after start-up), then out of Walk and the camera home
+{ const ctls = [...document.querySelectorAll("#side input, #side select")];
+  const start = new Map(ctls.map(el => [el, el.type === "checkbox" ? el.checked : el.value]));
+  document.getElementById("resetAll").addEventListener("click", () => {
+    if (walk.on) setWalk(false);
+    // selects first (the build-stage select re-ticks the phase boxes), then ticks and sliders
+    [...ctls].sort((a, b) => (b.tagName === "SELECT") - (a.tagName === "SELECT")).forEach(el => {
+      const v = start.get(el), now = el.type === "checkbox" ? el.checked : el.value; if (v === now) return;
+      if (el.type === "checkbox") el.checked = v; else el.value = v;
+      el.dispatchEvent(new Event(el.type === "range" ? "input" : "change", { bubbles: true }));
+      if (el.type === "range") el.dispatchEvent(new Event("change", { bubbles: true })); });
+    document.getElementById("infoCard").hidden = true; if (window.toLinks) window.toLinks(null);
+    home(); }); }
+
+// TAKEOFF LINK (9 Dec): the picked member's takeoff lines are highlighted in the table and linked from the info card
+window.toLinks = m => { document.querySelectorAll("#takeoff tr.hl").forEach(r => r.classList.remove("hl")); if (!m) return "";
+  const hits = [...document.querySelectorAll("#takeoff tr[data-g]")].filter(r => r.dataset.g.split(" ").includes(m.group));
+  hits.forEach(r => r.classList.add("hl"));
+  const a = r => { const x = document.createElement("a"); x.href = "#" + r.id; x.textContent = r.cells[2].textContent; return x.outerHTML; };
+  return hits.length ? `<div class="inTO">In the takeoff: ${hits.map(a).join(", ")}</div>` : ""; };
+// LAYOUT (9 Dec): "Layers & key" opens/closes the controls overlay; open by default on wide screens; member info card closes
+{ const work = document.getElementById("work"), btn = document.getElementById("ctlBtn"), wide = matchMedia("(min-width: 1200px)");
+  const set = open => { work.classList.toggle("panel-off", !open); btn.setAttribute("aria-expanded", String(open)); };
+  set(wide.matches); wide.addEventListener("change", e => set(e.matches));
+  btn.addEventListener("click", () => set(work.classList.contains("panel-off")));
+  document.getElementById("sideDone").addEventListener("click", () => set(false));
+  document.getElementById("infoX").addEventListener("click", () => { document.getElementById("infoCard").hidden = true; }); }
 }
 
 // touch devices: touch wording for the hint

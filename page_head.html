@@ -64,33 +64,58 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brick);outline-
 .side{position:sticky;top:12px;align-self:start}
 @media(max-width:900px){.figcol{display:contents}.figcol>div[style]{order:2}.side{order:1;position:static;max-height:none}.wrap{grid-template-columns:minmax(0,1fr)}.fig{aspect-ratio:auto;max-height:none;height:68vh;min-height:320px}.walkhelp{bottom:auto;top:64px;left:12px;right:12px;transform:none;text-align:center}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+.fkey{margin:8px 0 2px;padding-top:6px;border-top:1px solid #0001}.fkey b{display:block;font-size:12px;margin-bottom:2px}.fkey i{display:inline-block;flex:none;width:12px;height:12px;border:1px solid #0003;margin:0 6px 0 2px;vertical-align:-2px}
+.ver{display:flex;gap:4px;flex-wrap:wrap}.ver a{padding:3px 10px;border:1px solid #0002;border-radius:14px;font-size:13px;color:inherit;text-decoration:none;white-space:nowrap}.ver a.on{background:#1b1b1b;color:#fff;border-color:#1b1b1b}
+
+/* LAYOUT (9 Dec): app shell. The view fills the screen under a slim header; "Layers & key" opens the controls as an overlay
+   (a floating card on the right on wide screens, a bottom sheet under 900 px) that scrolls on its own; member info is a closable card; tables sit below. */
+.shell{display:grid;grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh}
+.top{gap:6px 14px;padding:8px max(1.5vw,10px);border-bottom:1px solid var(--line);position:relative;z-index:25}
+.tools{margin-left:auto;display:flex;gap:6px}
+.tb{font:inherit;font-size:14px;min-height:34px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
+.work{position:relative;min-height:0}
+.work .fig{aspect-ratio:auto;max-height:none;min-height:0;height:100%;border:0}
+.layersbtn{position:absolute;right:12px;bottom:12px;z-index:6;font:inherit;font-weight:600;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.layersbtn[aria-expanded=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.work .side{align-self:normal;position:absolute;z-index:5;top:62px;right:12px;bottom:64px;width:clamp(270px,26vw,340px);max-height:none;height:auto;overflow-y:auto;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:0 14px}
+.work.panel-off .side{display:none}
+.sheethead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:2;background:var(--panel);padding:10px 0;border-bottom:1px solid var(--line)}
+.sheethead button{min-height:32px;border-radius:999px;padding:0 12px}
+.infocard{position:absolute;left:12px;bottom:12px;z-index:4;width:min(380px,calc(100% - 24px));max-height:45%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 36px 10px 14px;font-size:14px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.infocard[hidden]{display:none}
+.infocard #info{border:0;padding:0;min-height:0;background:none}
+.infocard .x{position:absolute;right:4px;top:4px;min-height:30px;width:30px;padding:0;border:0;background:none;font-size:20px;line-height:1;color:var(--mute)}
+.fig:has(.infocard:not([hidden])) .hint{display:none}
+.tables{padding:28px max(2vw,12px) 48px}
+#takeoff tr{scroll-margin-top:80px}#takeoff tr.hl td{background:light-dark(#fbe0d4,#4a2418)}
+.inTO{margin-top:6px;font-size:13px}.inTO a{color:var(--brick)}
+@media(min-width:901px){.work:not(.panel-off) .infocard{max-width:calc(100% - clamp(270px,26vw,340px) - 36px)}}
+@media(max-width:900px){
+  .work .side{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;max-height:72vh;max-height:72dvh;z-index:30;border:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.25);padding:0 16px env(safe-area-inset-bottom);transition:transform .25s ease}
+  .work.panel-off .side{display:block;transform:translateY(105%);visibility:hidden;transition:transform .25s ease,visibility 0s .25s}
+  h1{font-size:16px}
+  .hint{display:none}
+  .infocard{bottom:auto;top:58px;max-height:42%}
+  .walkhelp{top:auto;bottom:64px}
+}
+@media(max-width:560px){.top h1{flex-basis:100%}.ver a{font-size:12px;padding:2px 8px}.about summary{padding:3px 9px}}
+@media(max-height:520px) and (max-width:900px){.work .side{max-height:88dvh}}
+@media(prefers-reduced-motion:reduce){.work .side{transition:none!important}}
+
+.side .foot{display:flex;gap:8px}.side .foot button{width:auto;flex:1}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
+<div class="shell">
 <header class="top">
   <h1>House for Buskwood Farm</h1>
-  <details class="about"><summary>About this model</summary><div class="aboutbody"><p class="sub">v2 of the parametric model: Phase A floor and foundations, plus Phase B foundations, substructure, deferred slab and first-floor joists. Geometry comes from Jengo's 1:50 vector drawings and is checked against the calcs. Ground is the existing profile from Folia GA801. Roof structure for both phases is from Andy's sheets 1003, 1005 and 1006. Walls are massing only until the wall decision.</p><div class="kpis" id="kpis"></div></div></details>
+  <nav class="ver" aria-label="Model version"><a href="../1/">1 · Current (as drawn)</a><a href="../2/" class="on" aria-current="page">2 · Modified</a></nav>
+  <details class="about"><summary>About this model</summary><div class="aboutbody"><p class="sub"><b>Modified (version 2):</b> 2-bed Phase A layout, two internal trusses, drawable curtain, timber wall panels, concrete kitchen and bathroom floors, and Phase A on strip foundations (no piers or glulam ring beams). Version 1 is the design as drawn. </p><p class="sub">v2 of the parametric model: Phase A floor and foundations, plus Phase B foundations, substructure, deferred slab and first-floor joists. Geometry comes from Jengo's 1:50 vector drawings and is checked against the calcs. Ground is the existing profile from Folia GA801. Roof structure for both phases is from Andy's sheets 1003, 1005 and 1006. Walls are massing only until the wall decision.</p><div class="kpis" id="kpis"></div></div></details>
+  <div class="tools"><a class="tb" href="#tables">Tables</a></div>
 </header>
-<section class="main">
-  <div class="wrap">
-    <div class="figcol">
-    <div class="fig" id="fig"><div class="hint">Drag to orbit · scroll to zoom · right-drag to pan · click a member</div></div>
-      <div id="info">Click any member to see its size, length, level and where the number came from.</div>
-      <div style="margin-top:24px">
-        <h2>Quantity takeoff — Phase A floor, foundations and deck</h2>
-        <div class="warn" id="warn"></div>
-        <div class="scroll"><table class="stack" id="takeoff"></table></div>
-      </div>
-      <div style="margin-top:24px">
-        <h2>Phase A pad and pier levels</h2>
-        <p class="sub">Existing ground is interpolated from the two GA801 sections, before any cut and fill, so it needs checking against a levels survey at each pad before digging. Formation is 1.0 m below ground (GI report minimum). Beam soffit is −392 mm (FFL − 42 build-up − 350 beam).</p>
-        <div class="scroll" style="margin-top:12px"><table class="stack" id="levels"></table></div>
-        <h2 style="margin-top:28px">Phase B strip, stepped to follow the ground</h2>
-        <p class="sub">Formation is rounded down to 225 mm steps. Ground rises steeply west of Phase B, so the west strip sits deepest below today's ground and the area outside the west wall needs cutting back (gap G-25).</p>
-        <div class="scroll" style="margin-top:12px"><table class="stack" id="strips"></table></div>
-        <details style="margin-top:24px"><summary>Source codes</summary><p class="sub">JV/JC = Jengo drawings/calcs (Andy) · FA = Folia (Matt) · IC = Idealcombi · BA = Broadaxe quote (proposal, not design) · MAR = you · ASM = assumed by Claude, needs confirming · H+H = drainage strategy.</p></details>
-      </div>
-    </div>
-    <aside class="side">
+<section class="work" id="work">
+  <div class="fig" id="fig"><div class="hint">Drag to orbit · scroll to zoom · right-drag to pan · click a member</div><div class="infocard" id="infoCard" hidden><button class="x" id="infoX" type="button" aria-label="Close">×</button><div id="info"></div></div></div>
+  <button class="layersbtn" id="ctlBtn" type="button" aria-expanded="false" aria-controls="side">Layers &amp; key</button>
+  <aside class="side" id="side" aria-label="Layers and key"><div class="sheethead"><b>Layers &amp; key</b><button id="sideDone" type="button">Close</button></div>
       <details open><summary>Shearing layers</summary><div>
         <div id="layers"></div>
         <label class="t" style="margin-top:4px">Explode layers</label>
@@ -109,7 +134,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brick);outline-
         <label class="t"><input type="checkbox" id="ffoff">Take Phase B first floor off <small>cuts Phase B just under the ground-floor ceiling, to look down into the ground floor</small></label>
         <label class="t"><input type="checkbox" id="roofoff">Take the roof off <small>rafters, ridge, roof build-up and vault ceilings hidden, to look in from above</small></label>
         <label class="t"><input type="checkbox" id="intw" checked>Internal walls, stair &amp; FF deck <small>GA100/101</small></label>
-        <label class="t"><input type="checkbox" id="rooms" checked>Room names</label>
+        <label class="t"><input type="checkbox" id="rooms">Room names</label>
+        <label class="t"><input type="checkbox" id="dims">Room dimensions <small>inside sizes, wall to wall, on each floor</small></label>
+        <label class="t"><input type="checkbox" id="person">Person for scale <small>6 ft; stands across the room you face (walk) or where the view is centred. Untick and tick to move</small></label>
+        <label class="t"><input type="checkbox" id="curtain">Curtain drawn <small>closes the living room off from kitchen &amp; dining</small></label>
         <label class="t"><input type="checkbox" id="ctx">Walls &amp; roof massing</label>
         <label class="t"><input type="checkbox" id="asm">Highlight assumed items</label>
       </div></details>
@@ -120,7 +148,23 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brick);outline-
         <label class="t"><input type="checkbox" id="ufh" checked>Underfloor heating, Phase B <small>provisional, heat source TBC</small></label>
         <label class="t"><input type="checkbox" id="pvrain" checked>PV panels, gutters &amp; downpipes</label>
       </div></details>
-      <div class="foot"><button id="reset">Reset view</button></div>
+      <div class="foot"><button id="reset" type="button">Reset view</button><button id="resetAll" type="button">Reset all</button></div>
     </aside>
-  </div>
 </section>
+</div>
+<section class="tables" id="tables">
+      <div style="margin-top:24px">
+        <h2>Quantity takeoff — Phase A floor, foundations and deck</h2>
+        <div class="warn" id="warn"></div>
+        <div class="scroll"><table class="stack" id="takeoff"></table></div>
+      </div>
+      <div style="margin-top:24px">
+        <h2>Phase A pad and pier levels</h2>
+        <p class="sub">Existing ground is interpolated from the two GA801 sections, before any cut and fill, so it needs checking against a levels survey at each pad before digging. Formation is 1.0 m below ground (GI report minimum). Beam soffit is −392 mm (FFL − 42 build-up − 350 beam).</p>
+        <div class="scroll" style="margin-top:12px"><table class="stack" id="levels"></table></div>
+        <h2 style="margin-top:28px">Phase B strip, stepped to follow the ground</h2>
+        <p class="sub">Formation is rounded down to 225 mm steps. Ground rises steeply west of Phase B, so the west strip sits deepest below today's ground and the area outside the west wall needs cutting back (gap G-25).</p>
+        <div class="scroll" style="margin-top:12px"><table class="stack" id="strips"></table></div>
+        <details style="margin-top:24px"><summary>Source codes</summary><p class="sub">JV/JC = Jengo drawings/calcs (Andy) · FA = Folia (Matt) · IC = Idealcombi · BA = Broadaxe quote (proposal, not design) · MAR = you · ASM = assumed by Claude, needs confirming · H+H = drainage strategy.</p></details>
+      </div>
+    </section>
