@@ -14,17 +14,53 @@ function generate(S) {
   const add = (o) => { if (!o.phase) o.phase = 'A'; M.push(o); return o; };
   const box = (cx, cy, sx, sy, z0, z1) => [cx - sx / 2, cy - sy / 2, z0, cx + sx / 2, cy + sy / 2, z1];
 
-  const F = S.floor, SB = S.substructure, PB = S.phaseB; let O_rooms = [];
+  const F = S.floor, SB = S.substructure, PB = S.phaseB; let O_rooms = [], O_drain = null;
   // proposed ground: level platform round Phase B (west of Phase A's wall line), 1:n batters back to existing ground
   const PF = PB.platform, PR = { x0: PB.outer[0][0] - PF.apron, x1: 0, y0: PB.outer[0][1] - PF.apron, y1: PB.outer[1][1] + PF.apron };
   const PGL = (x, y) => { const g = GL(x, y); if (x >= 0) return g;
     const dx = Math.max(PR.x0 - x, 0, x - PR.x1), dy = Math.max(PR.y0 - y, 0, y - PR.y1), d = Math.hypot(dx, dy);
     if (d === 0) return PF.z; return g > PF.z ? Math.min(g, PF.z + d / PF.batter) : Math.max(g, PF.z - d / PF.batter); };
   // survey ground (IDW over AIA topo spot levels), Z mm vs FFL A; used for the landscape beyond the site mesh
-  const surveyGL = (x, y) => { const SV = G.survey; if (!SV) return GL(x, y); let ws = 0, vs = 0;
+  // survey ground as a triangulated surface through the spot levels (honours every spot); IDW only outside the survey's hull
+  const tin = (() => { const SV = G.survey; if (!SV || SV.method !== "tin") return null; const big = 1e7;
+    // ring of IDW points round the survey so the triangulated surface covers everything without a step at the survey's edge
+    const idw = (x, y) => { let ws = 0, vs = 0; for (const [sx, sy, aod] of SV.spots.concat(SV.spotsPL051 || [])) { const w = 1 / Math.pow((x - sx) ** 2 + (y - sy) ** 2 + SV.smooth ** 2, SV.power / 2); ws += w; vs += w * aod; } return vs / ws; };
+    const cx = SV.spots.reduce((a, p) => a + p[0], 0) / SV.spots.length, cy = SV.spots.reduce((a, p) => a + p[1], 0) / SV.spots.length, ring = [];
+    for (const R of [120000, 250000, 600000]) for (let k = 0; k < 24; k++) { const x = cx + R * Math.cos(k * Math.PI / 12), y = cy + R * Math.sin(k * Math.PI / 12); ring.push([x, y, idw(x, y)]); }
+    const P = SV.spots.concat(SV.spotsPL051 || [], ring);
+    const pts = P.map(p => [p[0], p[1]]).concat([[-big, -big], [big, -big], [0, big]]), n = P.length;
+    const circ = (a, b, c) => { const [ax, ay] = pts[a], [bx, by2] = pts[b], [cx, cy] = pts[c], d = 2 * (ax * (by2 - cy) + bx * (cy - ay) + cx * (ay - by2));
+      const ux = ((ax * ax + ay * ay) * (by2 - cy) + (bx * bx + by2 * by2) * (cy - ay) + (cx * cx + cy * cy) * (ay - by2)) / d, uy = ((ax * ax + ay * ay) * (cx - bx) + (bx * bx + by2 * by2) * (ax - cx) + (cx * cx + cy * cy) * (bx - ax)) / d;
+      return [ux, uy, (ax - ux) ** 2 + (ay - uy) ** 2]; };
+    let tris = [[n, n + 1, n + 2, circ(n, n + 1, n + 2)]];
+    for (let i = 0; i < n; i++) { const [x, y] = pts[i], bad = tris.filter(t => (x - t[3][0]) ** 2 + (y - t[3][1]) ** 2 < t[3][2]), edges = [];
+      bad.forEach(t => [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]].forEach(e => { const k = edges.findIndex(f => (f[0] === e[1] && f[1] === e[0]) || (f[0] === e[0] && f[1] === e[1])); k >= 0 ? edges.splice(k, 1) : edges.push(e); }));
+      tris = tris.filter(t => !bad.includes(t)); edges.forEach(([a, b]) => tris.push([a, b, i, circ(a, b, i)])); }
+    tris = tris.filter(t => t[0] < n && t[1] < n && t[2] < n);
+    return (x, y) => { for (const [a, b, c] of tris) { const [ax, ay] = pts[a], [bx, by2] = pts[b], [cx, cy] = pts[c], d = (by2 - cy) * (ax - cx) + (cx - bx) * (ay - cy);
+      const l1 = ((by2 - cy) * (x - cx) + (cx - bx) * (y - cy)) / d, l2 = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / d, l3 = 1 - l1 - l2;
+      if (l1 >= -1e-9 && l2 >= -1e-9 && l3 >= -1e-9) return l1 * P[a][2] + l2 * P[b][2] + l3 * P[c][2]; } return null; }; })();
+  const surveyGL = (x, y) => { const SV = G.survey; if (!SV) return GL(x, y); if (tin) { const z = tin(x, y); if (z !== null) return (z - S.datum.FFL_A) * 1000; } let ws = 0, vs = 0;
     for (const [sx, sy, aod] of SV.spots) { const d2 = (x - sx) ** 2 + (y - sy) ** 2 + SV.smooth ** 2;
       const w = 1 / Math.pow(d2, SV.power / 2); ws += w; vs += w * aod; }
     return (vs / ws - S.datum.FFL_A) * 1000; };
+  // the ground as drawn: PGL on and round the site mesh, blending to the survey surface further out
+  // the pond, dug in: bed `depth` below top water inside the outline, 1:bank slopes out to meet the ground
+  const pondZ = (() => { const PD = S.siteDrain && S.siteDrain.pond; if (!PD || PD.future) return () => Infinity; const ol = PD.outline, w = (PD.water - S.datum.FFL_A) * 1000;
+    const inside = (x, y) => { let c = false; for (let i = 0, j = ol.length - 1; i < ol.length; j = i++) { const [xi, yi] = ol[i], [xj, yj] = ol[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+    const dist = (x, y) => { let m = Infinity; for (let i = 0; i < ol.length; i++) { const [ax, ay] = ol[i], [bx, by2] = ol[(i + 1) % ol.length], vx = bx - ax, vy = by2 - ay, t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy))); m = Math.min(m, Math.hypot(x - ax - t * vx, y - ay - t * vy)); } return m; };
+    return (x, y) => inside(x, y) ? w - PD.depth : w + dist(x, y) / PD.bank; })();
+  const landGL = (x, y) => { const SV = G.survey, GM = G.mesh; if (!SV || !GM) return Math.min(PGL(x, y), pondZ(x, y));
+    const d = Math.hypot(Math.max(GM.x0 - x, 0, x - GM.x1), Math.max(GM.y0 - y, 0, y - GM.y1)), t = Math.min(Math.max((d - SV.fadeFrom) / SV.fadeOver, 0), 1), k = t * t * (3 - 2 * t);
+    return Math.min(k ? PGL(x, y) * (1 - k) + surveyGL(x, y) * k : PGL(x, y), pondZ(x, y)); };
+  // finished ground (PLAN Design SD 100): the ground as drawn, bent to each proposed level within `reach`; retained levels hold the existing ground
+  const FN = G.finished, finSpots = FN ? FN.spots.map(([x, y, aod, kind]) => ({ x, y, aod, kind, ex: (landGL(x, y) / 1000 + S.datum.FFL_A) })) : [];
+  const finCorr = (() => { if (!FN) return () => 0; const R2 = FN.reach ** 2, pts = finSpots.filter(p => p.kind === "gl").map(p => [p.x, p.y, (p.aod - p.ex) * 1000]).concat(FN.retained.map(([x, y]) => [x, y, 0]));
+    return (x, y) => { let ws = 0, vs = 0; for (const [px, py, d] of pts) { const r2 = (x - px) ** 2 + (y - py) ** 2; if (r2 >= R2) continue; const w = (1 - r2 / R2) ** 2 / (r2 + 250000); ws += w; vs += w * d; } return ws ? vs / (ws + 2e-8) : 0; }; })(); // IDW that honours each level, fading to nothing at `reach`
+  const FGL = (x, y) => landGL(x, y) + finCorr(x, y);
+  const landEx = (x, y) => { const SV = G.survey, GM = G.mesh; if (!SV || !GM) return GL(x, y); // existing ground: sections near the house, survey further out
+    const d = Math.hypot(Math.max(GM.x0 - x, 0, x - GM.x1), Math.max(GM.y0 - y, 0, y - GM.y1)), t = Math.min(Math.max((d - SV.fadeFrom) / SV.fadeOver, 0), 1), k = t * t * (3 - 2 * t);
+    return k ? GL(x, y) * (1 - k) + surveyGL(x, y) * k : GL(x, y); };
   const digGL = (x, y) => Math.min(GL(x, y), PGL(x, y)); // ground you dig from after levelling (fill is never a bearing stratum)
   const finishT = F.build.reduce((a, b) => a + b.t, 0);
   const joistTop = -finishT, joistBot = joistTop - F.joistDepth;
@@ -145,7 +181,8 @@ function generate(S) {
       piece(iX0 - a, iY1 + a, eastX, iY1 + b, grp, lbl + " – north", top);
     });
     // shared east side under Phase A's bearing: Jengo 370 outer skin + 100 thermal block (junction not detailed, G-01/G-10)
-    piece(ox1 - sk, oy0, ox1, S.frame.y0, "bskin", "Phase B east outer skin 365 (Jengo), south of Phase A – to ground, stone above", PB.platform.z);
+    { let gMin = Infinity; for (let y = oy0; y <= S.frame.y0; y += 250) gMin = Math.min(gMin, PGL(ox1, y)); // the stone runs down to 150 below ground here, so the skin stops under it
+      piece(ox1 - sk, oy0, ox1, S.frame.y0, "bskin", "Phase B east outer skin 365 (Jengo), south of Phase A – stone faced down to ground", Math.min(PB.platform.z, gMin - 150)); }
     piece(ox1 - sk, S.frame.y0, ox1, oy1, "bskin", "Phase B east outer skin 365 (Jengo; carries Phase A beams)", PB.FFLrel - PB.dpcBelowFFL);
     piece(ox1 - sk - bk, oy0 + sk, ox1 - sk, oy1 - sk, "bblock", "Phase B east 100 thermal block (Jengo)", PB.FFLrel);
   }
@@ -440,6 +477,7 @@ function generate(S) {
 
   // ---- WALLS: Phase B twin-stud, balloon frame over two storeys ----
   { const WB = W.B, BM = W.Bmeta, cB0 = Math.cos(RB.pitch * Math.PI / 180), rafDB = RB.rafters.d / Math.cos(RB.pitch * Math.PI / 180), z0 = PB.FFLrel, plateZ1 = z0 + 38 * W.plates.bottom;
+    // stone runs down to 150 below ground where the ground falls below the platform (MAR 10 Dec: no bare block showing)
     const stoneZ0 = PB.platform.z, stoneZ1 = PB.FFLrel + BM.stoneTopRel, FJ = PB.ffJoists;
     const aRoofTop = y => (y > S.roofFinish.A.y0 && y < S.roofFinish.A.y1) ? topA(y) + 140 : null; // Phase A roof finish against B's east wall
     Object.entries(WB).forEach(([side, w]) => {
@@ -511,7 +549,7 @@ function generate(S) {
         if (pTop > base) minus(base, pTop, hs).forEach(([za, zb]) => add({ phase: "B", layer: "skin", group: "wply", label: `${nm} wall 12 plywood sheathing`, box: bx(a, b, outerFace, outerFace - w.dir * 12, za, zb), area: A(a, b, za, zb), src: W.layersOut[0].src, status: "stated" }));
         const ar = (isX ? null : aRoofTop(m)), cl0 = Math.max(upper ? lo : (m > w.stone[0] && m < w.stone[1] ? stoneZ1 : z0), side === "E" && ar ? ar : -1e9);
         if (cTop > cl0) minus(cl0, cTop, hs).forEach(([za, zb]) => add({ phase: "B", layer: "skin", group: "wcladBk", label: `${nm} wall black cladding (on 38+38 battens)`, box: bx(a, b, outerFace - w.dir * 89, outerFace - w.dir * 111, za, zb), area: A(a, b, za, zb), src: BM.cladSrc, status: "stated" })); }));
-      strip(w.stone[0], w.stone[1], (a, b, m) => minus(stoneZ0, stoneZ1, holes(m)).forEach(([za, zb]) => add({ phase: "B", layer: "skin", group: "wstone", label: `${nm} wall 200 Herefordshire stone leaf`, box: bx(a, b, outerFace - w.dir * 62, outerFace - w.dir * 262, za, zb), area: A(a, b, za, zb), src: BM.stoneSrc, status: "assumed" })));
+      strip(w.stone[0], w.stone[1], (a, b, m) => minus(Math.min(stoneZ0, (([gx, gy]) => Math.min(PGL(gx, gy), PGL(...P(a, outerFace - w.dir * 162, 0)), PGL(...P(b, outerFace - w.dir * 162, 0))))(P((a + b) / 2, outerFace - w.dir * 162, 0)) - 150), stoneZ1, holes(m)).forEach(([za, zb]) => add({ phase: "B", layer: "skin", group: "wstone", label: `${nm} wall 200 Herefordshire stone leaf`, box: bx(a, b, outerFace - w.dir * 62, outerFace - w.dir * 262, za, zb), area: A(a, b, za, zb), src: BM.stoneSrc, status: "assumed" })));
       strip(w.from, w.to, (a, b, m) => { const cm = (outerFace + innerFace) / 2, ta = topAt(a, cm), tb = topAt(b, cm), top = Math.max(ta, tb);
         minus(z0, top, holes(m)).forEach(([za, zb]) => { const rake = zb === top && Math.abs(ta - tb) > 1, sl = rake ? { slope: [isX ? "x" : "y", ta, tb] } : {}, ar = rake ? (b - a) * ((ta + tb) / 2 - za) / 1e6 : A(a, b, za, zb); // sloped tops: no steps under the roof
           add({ phase: "B", layer: "skin", group: "wins", label: `${nm} wall Warmcel ${WD}`, ...sl, box: bx(a, b, outerFace, innerFace, za, zb), area: ar, src: "FA DD101 / MAR wall depth", status: "drawn" });
@@ -819,6 +857,64 @@ function generate(S) {
   // ---- Takeoff ----
   const vol = m => (m.box[3] - m.box[0]) * (m.box[4] - m.box[1]) * (m.box[5] - m.box[2]) / 1e9;
   const area = m => (m.box[3] - m.box[0]) * (m.box[4] - m.box[1]) / 1e6;
+  // ---- site drainage: cut-off drain uphill of the house, carrier, junction chamber, pipe to the pond, pond ----
+  const SDR = S.siteDrain; let drainInfo = null;
+  if (SDR) { const FFLmm = v => (v - S.datum.FFL_A) * 1000, step = 1000, Q = o => o.q ? { q: o.q } : {};
+    const walk = (route, f) => { for (let i = 0; i < route.length - 1; i++) { const [ax, ay] = route[i], [bx, by2] = route[i + 1], L = Math.hypot(bx - ax, by2 - ay), n = Math.max(1, Math.ceil(L / step));
+      for (let k = 0; k < n; k++) f(ax + (bx - ax) * k / n, ay + (by2 - ay) * k / n, ax + (bx - ax) * (k + 1) / n, ay + (by2 - ay) * (k + 1) / n, L / n); } };
+    const BS = SDR.basin, bGL = BS ? landGL(...BS.c) : 0, bFloor = bGL - BS.depth; // basin floor (grassed, after the topsoil goes back)
+    const prof = [], ends = {}; // ends[id] = invert at the end of each run
+    // gravity: start invert, then fall ≥ minFall and keep ≥ cover (+pipe) below ground; never below `floor`. pumped: follow the ground at cover.
+    const lay = (R, i0) => { let inv = i0; walk(R.route, (x0, y0, x1, y1, L) => { const g0 = landGL(x0, y0), g1 = landGL(x1, y1), dep = (R.depth || (R.cover + R.pipe));
+      const fl = R.floor === "basin" ? bFloor : R.floor === "field" ? landGL(...SDR.field.chamber) - SDR.field.pipeBelowGL : -Infinity, a = inv, bI = R.pumped ? g1 - dep : Math.max(fl, Math.min(a - L * (R.minFall || 0), g1 - dep));
+      prof.push({ kind: R.id, x0, y0, x1, y1, L, g0, g1, i0: R.pumped ? g0 - dep : a, i1: bI }); inv = bI; }); ends[R.id] = inv; return inv; };
+    const C = SDR.cutoff; lay({ ...C, id: "cutoff" }, landGL(...C.route[0]) - C.depth);
+    // the plant: inlet invert = the foul drain's arrival (a riser if deeper than standard); outlet 75 lower
+    const PL = SDR.plant, plantRun = SDR.runs.find(r => r.id === "foul");
+    SDR.runs.forEach(R => { let i0;
+      if (R.from) { if (R.from[0] === "plant") { const pg = landGL(...PL.at); i0 = Math.min(ends.foul, pg - PL.inlet) - (PL.outlet - PL.inlet); ends.plantInlet = Math.min(ends.foul, pg - PL.inlet); }
+        else i0 = Math.min(...R.from.map(k => ends[k])) - (R.drop === "phosLite" ? SDR.phosLite.drop : (R.drop || 0)); }
+      else if (R.start && R.start.basin !== undefined) i0 = bFloor - R.start.basin;
+      else i0 = landGL(...R.route[0]) - R.start.below;
+      lay(R, i0); });
+    const grp = R => R.kind === "foul" ? (R.pumped ? "risingMain" : "foulPipe") : "swPipe";
+    prof.forEach(p => { const R = p.kind === "cutoff" ? { ...C, name: `Cut-off drain: ${C.pipe} perforated pipe`, q: C.q } : SDR.runs.find(r => r.id === p.kind), pipe = R.pipe;
+      seg({ layer: "drain", group: p.kind === "cutoff" ? "drainPipe" : grp(R), label: R.name, p0: [p.x0, p.y0, p.i0 + pipe], p1: [p.x1, p.y1, p.i1 + pipe], b: Math.max(pipe, 60), d: Math.max(pipe, 60), run: p.kind, src: R.src, status: "assumed", ...Q(R) });
+      if (p.kind === "cutoff") seg({ layer: "drain", group: "drainStone", label: C.name, p0: [p.x0, p.y0, p.g0 - C.cap], p1: [p.x1, p.y1, p.g1 - C.cap], b: C.trench, d: Math.max(p.g0, p.g1) - C.cap - Math.min(p.i0, p.i1) + C.bed, dig: ((p.g0 + p.g1) / 2 - (p.i0 + p.i1) / 2 + C.bed), src: C.src, status: "assumed", ...Q(C) }); });
+    if (C.crossing) { const X = C.crossing, [x, y] = X.at, g = landGL(x, y); add({ layer: "drain", group: "crossing", label: X.name, box: box(x, y, X.len, C.trench + 600, g - C.cap, g - C.cap + 150), src: X.src, status: "assumed", crossing: true, q: C.q }); }
+    C.route.forEach(([x, y], i) => add({ layer: "drain", group: "rodEye", label: `Rodding eye ${i + 1} (cut-off drain)`, box: box(x, y, 150, 150, landGL(x, y) - C.depth, landGL(x, y)), src: C.src, status: "assumed" }));
+    const invAt = (x, y) => Math.min(...prof.filter(p => Math.hypot(p.x1 - x, p.y1 - y) < 700 || Math.hypot(p.x0 - x, p.y0 - y) < 700).map(p => Math.min(p.i0, p.i1)));
+    const chamber = (o, size, grp2) => { const [x, y] = o.at, g = landGL(x, y), dpt = g - invAt(x, y);
+      add({ layer: "drain", group: grp2 || "chamber", label: `${o.name}, ${Math.round(dpt)} deep`, box: box(x, y, size, size, g - dpt - 100, g + 30), h: dpt, src: o.src || "ASM", status: "assumed", ...Q(o) }); };
+    chamber(SDR.chamber, 450); if (SDR.orificeCh) chamber(SDR.orificeCh, 600); if (SDR.junctionCh) chamber(SDR.junctionCh, 450);
+    // inspection chambers at the changes of direction of the roof and foul drains (H+H: ICs at ≤30 m and changes of direction)
+    SDR.runs.filter(R => !R.pumped && (R.id === "roof" || R.id === "foul" || R.id === "outfall")).forEach(R => R.route.slice(1, -1).forEach(([x, y], i) => chamber({ at: [x, y], name: `450 inspection chamber (${R.id === "foul" ? "foul" : R.id === "roof" ? "roof water" : "outfall"} ${i + 1})`, src: "H+H: ICs at changes of direction" }, 450, R.kind === "foul" ? "foulCh" : "chamber")));
+    (SDR.headwalls || []).forEach(h => { const [x, y] = h.at, g = landGL(x, y); add({ layer: "drain", group: "headwall", label: h.name, box: box(x, y, 900, 900, g - 700, g + 100), src: h.src, status: "assumed", ...Q(h) }); });
+    // treatment plant (a riser if the drain arrives deeper than the standard inlet), Phos-Lite, pump chamber
+    let plantInfo = null; if (PL) { const [x, y] = PL.at, g = landGL(x, y), inl = ends.plantInlet, riser = Math.max(0, (g - PL.inlet) - inl), base = inl - (PL.H - PL.inlet);
+      // tanks sit in the ground: body below, only the access covers at ground level
+      seg({ layer: "drain", group: "plant", label: `${PL.name}; inlet invert ${(inl / 1000 + S.datum.FFL_A).toFixed(2)}${riser > 20 ? `, ${Math.round(riser)} riser` : ""} (below ground; covers at ground level)`, p0: [x - PL.L / 2, y, g - 150], p1: [x + PL.L / 2, y, g - 150], b: PL.W, d: g - 150 - base, src: PL.src, status: "stated", ...Q(PL) });
+      [-1, 0, 1].forEach(k => add({ layer: "drain", group: "plantLid", label: "Treatment plant access cover (600)", box: box(x + k * PL.L / 3, y, 600, 600, g - 150, g + 30), src: PL.src, status: "stated" }));
+      plantInfo = { inlet: inl, riser, base };
+      const PH = SDR.phosLite, [px, py] = PH.at, pg = landGL(px, py), pin = ends.plantInlet - (PL.outlet - PL.inlet) - 100;
+      add({ layer: "drain", group: "plant", label: `${PH.name}; ${PH.drop} drop ASM (below ground)`, box: box(px, py, PH.d, PH.d, pin - PH.H + 400, pg - 150), src: PH.src, status: "assumed", ...Q(PH) });
+      add({ layer: "drain", group: "plantLid", label: "Phos-Lite access cover", box: box(px, py, 600, 600, pg - 150, pg + 30), src: PH.src, status: "assumed" });
+      if (SDR.pumpCh) { const PC = SDR.pumpCh, [cx, cy] = PC.at, cg = landGL(cx, cy); add({ layer: "drain", group: "plant", label: PC.name, box: box(cx, cy, PC.d, PC.d, ends.treated - PC.sump, cg + 50), src: PC.src, status: "assumed", ...Q(PC) }); } }
+    // drainage field: stone trenches with the distribution pipe 100 below ground, under a 500 spoil mound
+    const FD = SDR.field; if (FD) { const [cx, cy] = FD.chamber; chamber({ at: [cx, cy], name: "Distribution chamber (drainage field)", src: FD.src, q: FD.q }, 450, "foulCh");
+      const pieces = (p, q, f) => { const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 1000)); for (let k = 0; k < n; k++) { const u = [p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n], v = [p[0] + (q[0] - p[0]) * (k + 1) / n, p[1] + (q[1] - p[1]) * (k + 1) / n]; f(u, v, landGL(...u), landGL(...v), k); } };
+      FD.trenches.forEach(([a, b2], i) => {
+        pieces(a, b2, (u, v, gu, gv, k) => { seg({ layer: "drain", group: "fieldStone", label: `Drainage field trench ${i + 1}: ${FD.width} wide, stone ${FD.stoneBelowGL} below to ${FD.stoneAboveGL} above ground, perforated pipe 100 below ground`, p0: [...u, gu + FD.stoneAboveGL], p1: [...v, gv + FD.stoneAboveGL], b: FD.width, d: FD.stoneBelowGL + FD.stoneAboveGL, src: FD.src, status: "assumed", piece: k, ...Q(FD) });
+          seg({ layer: "drain", group: "foulPipe", label: `Drainage field: 110 perforated distribution pipe, trench ${i + 1}`, p0: [...u, gu - FD.pipeBelowGL + 110], p1: [...v, gv - FD.pipeBelowGL + 110], b: 110, d: 110, src: FD.src, status: "assumed" }); });
+        seg({ layer: "drain", group: "foulPipe", label: "Drainage field: 110 solid feed from the distribution chamber", p0: [cx, cy, landGL(cx, cy) - FD.pipeBelowGL + 110], p1: [...a, landGL(...a) - FD.pipeBelowGL + 110], b: 110, d: 110, src: FD.src, status: "assumed" }); });
+      const [a1, b1] = FD.trenches[0], [a2, b2] = FD.trenches[1], mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], w = Math.hypot(a1[0] - a2[0], a1[1] - a2[1]) + FD.width + 2 * FD.moundSide;
+      pieces(mid(a1, a2), mid(b1, b2), (u, v, gu, gv) => seg({ layer: "drain", group: "fieldMound", label: `Spoil mound over the drainage field, ${FD.mound} cover over the pipes`, p0: [...u, gu + FD.mound - FD.pipeBelowGL + 110], p1: [...v, gv + FD.mound - FD.pipeBelowGL + 110], b: w, d: FD.mound - FD.pipeBelowGL + 110, src: FD.src, status: "assumed" })); }
+    // attenuation basin: a grassed strip along the contour (drawn as the stored water volume, top of bank to floor)
+    if (BS) { const [ux, uy] = BS.dir, p0 = [BS.c[0] - ux * BS.l / 2, BS.c[1] - uy * BS.l / 2], p1 = [BS.c[0] + ux * BS.l / 2, BS.c[1] + uy * BS.l / 2];
+      seg({ layer: "drain", group: "basin", label: `${BS.name}; floor ${(bFloor / 1000 + S.datum.FFL_A).toFixed(2)}`, p0: [...p0, bGL], p1: [...p1, bGL], b: BS.w, d: BS.depth, src: BS.src, status: "stated", ...Q(BS) }); }
+    if (SDR.tanker) { const T = SDR.tanker, [x, y] = T.at, g = landGL(x, y); add({ layer: "drain", group: "tanker", label: `${T.name}; plant ${PL ? (Math.hypot(PL.at[0] - x, PL.at[1] - y) / 1000).toFixed(1) : "?"} m away`, box: box(x, y, 3000, 8000, g, g + 60), src: T.src, status: "assumed", ...Q(T) }); }
+    const last = prof.filter(p => p.kind === "outfall").pop() || prof[prof.length - 1];
+    drainInfo = { prof, ends, plant: plantInfo, bFloor, startInv: prof[0].i0, endInv: last.i1, outlet: last.i1 }; O_drain = drainInfo; }
   let touched = new Set(); const by = g => { touched.add(g); return M.filter(m => m.group === g); };
   const sum = (a, f) => a.reduce((s, m) => s + f(m), 0);
   const r = (v, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
@@ -870,6 +966,31 @@ function generate(S) {
       const w = Object.values(parts).reduce((a, b) => a + b, 0), q = w / (bW / 1000);
       row("A", "Check", `Bearing pressure, ${R.name.toLowerCase()} strip`, `${r(w, 1)} kN/m on ${bW} wide`, q, "kPa", 0, L.src, "assumed", `of ${L.allow} allowable (${Math.round(q / L.allow * 100)}%): ` + Object.entries(parts).filter(([, v]) => v > 0.05).map(([k, v]) => `${k} ${r(v, 1)}`).join(", ")); });
   }
+  if (SDR && drainInfo) { const C = SDR.cutoff, pr = drainInfo.prof, len = k => pr.filter(p => p.kind === k).reduce((t, p) => t + p.L, 0) / 1000;
+    const st = by("drainStone"), digV = sum(st, m => m.len / 1000 * C.trench / 1000 * m.dig / 1000), stoneV = sum(st, m => m.len / 1000 * C.trench / 1000 * (m.dig - C.cap) / 1000), fallTxt = `invert ${(S.datum.FFL_A + drainInfo.startInv / 1000).toFixed(2)} → ${(S.datum.FFL_A + drainInfo.ends.cutoff / 1000).toFixed(2)} m AOD, then the carrier`;
+    row("A", "Drainage", "Excavation – cut-off drain trench", `${C.trench} wide, ${C.depth} min deep, ≥ 1:${Math.round(1 / C.minFall)} fall`, digV, "m³ (solid)", 25, C.src, "assumed", `${r(len("cutoff"), 1)} m; ${fallTxt}`);
+    row("A", "Drainage", "Perforated drain pipe 110 (cut-off drain)", "110 twinwall perforated, on 50 stone bed", len("cutoff"), "m", 5, C.src, "assumed", "");
+    row("A", "Drainage", "Clean stone 20-40 (cut-off drain)", "single-size washed, to 150 below ground", stoneV, "m³", 10, C.src, "assumed", `≈ ${r(stoneV * 1.6, 1)} t`);
+    row("A", "Drainage", "Geotextile wrap (cut-off drain)", "non-woven filter fabric, lapped 300 at the top", len("cutoff") * (2 * (C.depth + C.bed) / 1000 + C.trench / 1000 + 0.3), "m²", 15, C.src, "assumed", "");
+    const runLen = id => len(id), R = id => SDR.runs.find(q => q.id === id), trenchV = ids => sum(pr.filter(p => ids.includes(p.kind)), p => p.L / 1000 * 0.45 * Math.max(0, (p.g0 + p.g1 - p.i0 - p.i1) / 2 + 100) / 1000);
+    if (SDR.cutoff.crossing) row("A", "Drainage", "Trafficked crossing slab over the cut-off drain", SDR.cutoff.crossing.name, SDR.cutoff.crossing.len / 1000 * (C.trench + 600) / 1000 * 0.15, "m³", 5, SDR.cutoff.crossing.src, "assumed", "C25/30 + A142, under the drive (D7)");
+    row("A", "Drainage", "Rodding eyes (cut-off drain)", "110 rodding eye with cover", by("rodEye").length, "No.", 0, C.src, "assumed", "ends and corner");
+    row("A", "Drainage", "Solid drain pipe 110 (cut-off drain to the outfall)", R("carrier").name, runLen("carrier"), "m", 5, R("carrier").src, "assumed", "joins below the flow control (D6)");
+    row("A", "Drainage", "uPVC 110 roof-water collector", R("roof").name, runLen("roof"), "m", 5, R("roof").src, "assumed", "plus gullies and branches from each downpipe (not drawn)");
+    row("A", "Drainage", "Solid pipe 150 (flow control to outfall headwall)", R("outfall").name, runLen("orifice") + runLen("outfall"), "m", 5, R("outfall").src, "assumed", `outfall invert ${r(drainInfo.endInv / 1000 + S.datum.FFL_A)} m AOD (D5)`);
+    row("A", "Drainage", "Excavation – surface-water pipe trenches", "450 wide, backfilled", trenchV(["carrier", "roof", "orifice", "outfall"]), "m³ (solid)", 25, "ASM", "assumed", "");
+    { const BS = SDR.basin; row("A", "Drainage", "Attenuation basin: excavation", `${BS.l / 1000} x ${BS.w / 1000} m x ${BS.dig} deep, topsoil kept and ${BS.topsoil} put back, seeded`, BS.l * BS.w * BS.dig / 1e9, "m³ (solid)", 25, BS.src, "stated", `${r(BS.l * BS.w * BS.depth / 1e9, 1)} m³ working volume (H+H counts the full 0.5 m; ≥23.95)`); }
+    row("A", "Drainage", "Protected orifice flow-control chamber 2 l/s", SDR.orificeCh.name, 1, "No.", 0, SDR.orificeCh.src, "stated", "manufacturer-designed");
+    row("A", "Drainage", "Mitred concrete headwalls", "basin inlet and ditch outfall", (SDR.headwalls || []).length, "No.", 0, "H+H", "stated", "");
+    row("A", "Drainage", "Inspection chambers 450 (surface water)", "preformed uPVC BS EN 7158", by("chamber").length, "No.", 0, "H+H", "assumed", "incl. the junction chambers");
+    row("A+B", "Drainage", "Package treatment plant + Phos-Lite P1", `${SDR.plant.name}; ${SDR.phosLite.name}`, 1, "set", 0, SDR.plant.src, "stated", (drainInfo.plant && drainInfo.plant.riser > 20 ? `${Math.round(drainInfo.plant.riser)} riser; ` : "") + "gravity outlet (D1); 230 V + water (D10)");
+    row("A+B", "Drainage", "uPVC 110 foul drain (house to plant to field)", R("foul").name, runLen("foul") + runLen("treated") + runLen("effluent"), "m", 5, R("foul").src, "assumed", "internal runs to the exits not included");
+    row("A+B", "Drainage", "Excavation – foul pipe trenches", "450 wide, backfilled", trenchV(["foul", "treated", "effluent"]), "m³ (solid)", 25, "ASM", "assumed", "");
+    { const FD = SDR.field, tl = sum(FD.trenches, ([a, b2]) => Math.hypot(b2[0] - a[0], b2[1] - a[1])) / 1000;
+      row("A+B", "Drainage", "Drainage field trenches", FD.name, tl, "m", 0, FD.src, "stated", `${r(tl * FD.width / 1000, 1)} m² (≥37 m²) (D3)`);
+      row("A+B", "Drainage", "Drainage field stone 20-40 + perforated 110 + geotextile", `${FD.width} wide, ${FD.stoneBelowGL + FD.stoneAboveGL} deep (ASM)`, tl * FD.width / 1000 * (FD.stoneBelowGL + FD.stoneAboveGL) / 1000, "m³", 10, FD.src, "assumed", `${r(tl, 1)} m perforated pipe`);
+      row("A+B", "Drainage", "Spoil mound over the drainage field", `${FD.mound} cover`, sum(by("fieldMound"), m => m.len / 1000 * (m.b / 1000) * FD.mound / 1000) * 0.75, "m³", 0, FD.src, "assumed", "from site spoil (foundations, basin)");
+      row("A+B", "Drainage", "Inspection / distribution chambers (foul)", "preformed uPVC", by("foulCh").length, "No.", 0, "H+H", "assumed", ""); } }
   S.groundBeams.filter(b => !STRIPS || FA.keepBeams.includes(b.id)).forEach(b => row("A", "Structure", `Ground beam ${b.id}`, b.name, (b.to - b.from) / 1000 * (b.b === 180 ? 2 : 1), "m (per ply)", 0, b.src, "drawn", `${b.b === 180 ? "2 plies × " : ""}${r((b.to - b.from) / 1000)} m – splices not given`));
   row("A", "Structure", "Floor joists S bay @400", `${F.joistDepth}×${F.joistB} engineered I-joist`, sum(by("joist").filter(m => m.bay === "south"), m => m.len) / 1000, "m", 0, F.southBay.src, "drawn", `33 × ${r(mS - sIn)} mm`);
   row("A", "Structure", "Floor joists N bay @600", `${F.joistDepth}×${F.joistB} engineered I-joist`, sum(by("joist").filter(m => m.bay === "north"), m => m.len) / 1000, "m", 0, F.northBay.src, "drawn", `${by("joist").filter(m => m.bay === "north").length} × ${r(nIn - mN)} mm`);
@@ -949,11 +1070,7 @@ function generate(S) {
   roofRow("B later", "ridgeB", m => /ridge beam/.test(m.label), "Phase B ridge beam", RB.ridge.name, RB.ridge.src);
   roofRow("B later", "ridgeB", m => /lintel/.test(m.label), "Phase B ridge-support lintels", RB.ridgeLintels.name, RB.ridgeLintels.src, "level assumed");
   // ---- Drainage (H+H strategy — no layout yet) ----
-  const DR = S.drainage;
-  row("A+B", "Services", "Package treatment plant", DR.ptp, 1, "No.", 0, DR.src, "drawn", "≥7 m from house, ≤30 m from tanker access");
-  row("A+B", "Services", "Drainage field trenches", `${DR.field.trenches} × ${DR.field.len / 1000} m × ${DR.field.width} wide, invert 100 below GL`, DR.field.trenches * DR.field.len / 1000, "m", 0, DR.src, "drawn", `≥${DR.field.area} m²; 500 spoil mound over; ≥15 m from house`);
-  row("A+B", "Services", "Attenuation basin dig", `${DR.basin.w / 1000} × ${DR.basin.l / 1000} m × ${DR.basin.dig} deep`, DR.basin.w * DR.basin.l * DR.basin.dig / 1e9, "m³", 0, DR.src, "drawn", "≥23.95 m³; 2 l/s orifice chamber + 2 headwalls");
-  row("A+B", "Services", "Foul & SW pipe runs, ICs, gullies", DR.pipe, 0, "m", 0, DR.src, "gap", "no layout/inverts yet (G-21)");
+  // H+H items now come from the drainage layer (Drainage rows above)
 
   // ---- Phase B walls & windows ----
   { const BB = g => by(g).filter(m => m.phase === "B"), arB = gr => sum(BB(gr), m => m.area || 0), Wl = S.walls;
@@ -1035,6 +1152,6 @@ function generate(S) {
       row(lab, "Services", `${ph} cable 2.5 mm² T&E (power)`, "rings, radials, drops", L("ring") + L("radial"), "m", 10, E.src, "assumed");
       row(lab, "Services", `${ph} cable 1.5 mm² T&E lighting`, "incl. switch drops (+60%)", L("light") * 1.6, "m", 10, E.src, "assumed");
       if (L("cooker")) row(lab, "Services", `${ph} cable 6 mm² T&E (hob)`, "", L("cooker"), "m", 10, E.src, "assumed"); }); }
-  return { rooms: O_rooms, PGL, surveyGL, pCut, pFill, cut, stripSteps, bCut, bFill, wCut, bCells, members: M, takeoff: T, levels: { finishT, joistTop, joistBot, beamSoffit, pierTop, voidZ }, GL, digCells, digArea, digVol, pierList };
+  return { rooms: O_rooms, drain: O_drain, PGL, surveyGL, landGL, landEx, FGL, finCorr, finSpots, pCut, pFill, cut, stripSteps, bCut, bFill, wCut, bCells, members: M, takeoff: T, levels: { finishT, joistTop, joistBot, beamSoffit, pierTop, voidZ }, GL, digCells, digArea, digVol, pierList };
 }
 if (typeof module !== "undefined") module.exports = generate;

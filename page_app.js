@@ -3,6 +3,7 @@ const O = generate(SPEC);
 const FFL = SPEC.datum.FFL_A;
 const LAYERS = [
   { id: "site", name: "Site (ground, foundations)", life: "permanent" },
+  { id: "drain", name: "Drainage (cut-off drain, roof water, foul, basin)", life: "permanent", off: true }, // MAR 10 Dec: off at start
   { id: "structure", name: "Structure (beams, joists, deck, posts)", life: "30–300 yrs" },
   { id: "skin", name: "Skin (insulation, boards)", life: "~20 yrs" },
   { id: "services", name: "Services (PV, rainwater, MVHR, pipes, wiring)", life: "7–15 yrs" },
@@ -10,10 +11,10 @@ const LAYERS = [
   { id: "stuff", name: "Stuff (furniture & fittings)", life: "daily" }
 ];
 const COL = { elcu: 0x50565c, eltails: 0x222222, elsock: 0xf4f2ec, ellight: 0xffe58a, elspur: 0xdedbd2, elalarm: 0xffffff, elscab: 0xd4a017, ellcab: 0x8e6cc4, elccab: 0xa0522d, elrcab: 0x3aa65a, plbhot: 0xd23c2c, plbcold: 0x2a5fbf, plbcyl: 0x6f9fc0, plbprim: 0x7a1d1d, plbcap: 0x333333, ufhpipe: 0xe0607e, ufhtail: 0xb8445f, ufhman: 0x8d949b, ufhprim: 0x7a1d1d, mvhrceil: 0xf3efe6, mvhrman: 0x9aa3ab, mvhrtrunk: 0x5d646b, mvhrterm: 0x1e1e1e, mvhrsup: 0x3d8fd6, mvhrext: 0xe0782f, mvhrvsup: 0xdbe9f7, mvhrvext: 0xf7e2d2, pstrip: 0xb3aea5, pblock: 0x8d8f93, pstone: 0xb8916c, pbase: 0x8a7563, pvent: 0xa9aeb3, hatch: 0x2e3236, pad1200: 0x9c978e, pad600: 0x9c978e, strip: 0xb3aea5, pier: 0xb4532a, postpier: 0xb4532a, dpc: 0x222222,
-  gbeam: 0xd49a4c, astrip: 0xb3aea5, ablock: 0xc9c6bf, ablockD: 0x8d8f93, apier: 0x8d8f93, aplate: 0xc9a46a, arim: 0xd9b77f, joist: 0xe8c993, noggin: 0xc9a46a, deckjoist: 0x9e7246, deckbeam: 0x87603a, post: 0x7b5232,
+  gbeam: 0xd49a4c, drainStone: 0xb9b2a5, drainPipe: 0x2b2b2b, pondPipe: 0xb5651d, swPipe: 0x2a6f9e, crossing: 0xc4b391, foulPipe: 0x7a4a24, risingMain: 0xb86b2b, plant: 0x3f4a3c, plantLid: 0x2f5a2f, fieldStone: 0xb9b2a5, fieldMound: 0x6f8048, foulCh: 0x5a4a3a, basin: 0x6fa8d6, headwall: 0x9a9a92, tanker: 0xaa3333, rodEye: 0x555555, chamber: 0x6b6b6b, trough: 0x7a4a2a, pondWater: 0x3b6e8f, astrip: 0xb3aea5, ablock: 0xc9c6bf, ablockD: 0x8d8f93, apier: 0x8d8f93, aplate: 0xc9a46a, arim: 0xd9b77f, joist: 0xe8c993, noggin: 0xc9a46a, deckjoist: 0x9e7246, deckbeam: 0x87603a, post: 0x7b5232,
   insul: 0xd8cfbd, curtain: SPEC.interior.curtain ? SPEC.interior.curtain.colour : 0x9c8f78, curtainTrack: 0x3b3b3b, boardPanel: 0xd9b77f, underside: 0x8f8a7a, deckboard: 0xc4ad7e, deckboards: 0xa9875c, finish: 0xd8b98a,
   bskin: 0xa8492a, bblock: 0x8d8f93, bscreed: 0xd9d2c3, bslab: 0xa7a39b, bdpm: 0x222222, bpir: 0xe2cf5a, bsand: 0xd8c79a, btype1: 0x8b8378, ffjoist: 0xd9b77f, window: 0x3b3b3b, door: 0x2b2b2b, glass: 0x8fc3dd, reveal: 0xd9c08f, wstud: 0xe6c891, wplate: 0xc9a46a, wlintel: 0xb07a3e, gusset: 0x9c7a4c, wply: 0xc8a86e, wclad: SPEC.exteriorFinish ? SPEC.exteriorFinish.cladColour : 0xa9744a, wins: 0xe0d8c4, wpro: 0xd8b4a6, bcelcon: 0xb9bcc0, bcore: 0xe8e3a0, bstone: 0x8e8c88, beps: 0xe9e6dc, bhardcore: 0x8b8378, fbatten: 0xcdb48a, rafterA: 0xe2b871, ridgeA: 0xc98a3a, truss: 0x9a5f2c, canopyRafter: 0xa8754a, eavesBeam: 0x87603a, purlin: 0x87603a, brace: 0x7b5232, rafterB: 0xe2b871, ridgeB: 0xc98a3a, plateB: 0xb08850, ledger: 0xb07a3e, wstone: 0x8a8378, wcladBk: 0x1e1e1e, pv: 0x1d2a3a, battube: 0x3a3632, partition: 0xf1ece2, kitchen: 0x5f6b55, worktop: 0xe9e4da, appliance: 0x222222, table: 0x9c7650, chair: 0x6e5a46, sofa: 0x8b8578, bed: 0xe8e1d4, bedHead: 0x7a6a58, sanitary: 0xf7f7f5, wardrobe: 0xcdb89a, ceilingB: 0xefebe4, partStruct: 0xe6dccb, partScreen: 0xbcd3dc, stair: 0xc9a27a, ffdeck: 0xd9c49a, revealExtB: 0x1a1a1a, revealExtA: 0x9c7a52, sillOut: 0x1a1a1a, roofSheet: 0x1c1c1c, roofBatten: 0xc9a36b, roofCounter: 0xb48e5c, roofOSB: 0xd6b673, roofIns: 0xe3dbc4, roofPro: 0xd8b4a6, ridgeCap: 0x111111, gutter: 0x2a2a2a, downpipe: 0x2a2a2a };
-const OPA = { insul: 0.55, deckboard: 0.85, finish: 0.9, underside: 0.8, bscreed: 0.4, wply: 0.55, wclad: 0.45, wins: 0.35, wpro: 0.5, glass: 0.45, partScreen: 0.45, roofOSB: 0.7, roofIns: 0.35, roofPro: 0.5 };
+const OPA = { pondWater: 0.75, drainStone: 0.8, plant: 0.3, chamber: 0.45, foulCh: 0.45, basin: 0.5, fieldMound: 0.35, fieldStone: 0.8, tanker: 0.35, insul: 0.55, deckboard: 0.85, finish: 0.9, underside: 0.8, bscreed: 0.4, wply: 0.55, wclad: 0.45, wins: 0.35, wpro: 0.5, glass: 0.45, partScreen: 0.45, roofOSB: 0.7, roofIns: 0.35, roofPro: 0.5 };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (v, d = 0) => Number(v).toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
 
@@ -41,11 +42,16 @@ document.getElementById("levels").innerHTML = `<thead><tr><th>Pad</th><th>Positi
     [...Object.entries(runs), ...(SPEC.substructure.A && SPEC.substructure.A.type === "strips" ? SPEC.substructure.A.runs.map(R => ["A" + R.id, O.members.filter(m => m.group === "astrip" && m.run === R.id)]) : [])].map(([k, ms]) => { const L = ms.reduce((s, m) => s + m.len, 0), gl = ms.map(m => FFL + m.gl / 1000), fo = ms.map(m => FFL + m.form / 1000); let st = 0; for (let i = 1; i < ms.length; i++) if (ms[i].form !== ms[i - 1].form) st++;
       return `<tr><td>${esc(names[k])}</td><td class="n">${fmt(L / 1000, 1)} m</td><td class="n">${fmt(Math.min(...gl), 2)}–${fmt(Math.max(...gl), 2)}</td><td class="n">${fmt(Math.min(...fo), 3)}–${fmt(Math.max(...fo), 3)}</td><td class="n">${st}</td></tr>`; }).join("") + `</tbody>`; }
 // Layer toggles
-const on = Object.fromEntries(LAYERS.map(l => [l.id, !l.none]));
+const on = Object.fromEntries(LAYERS.map(l => [l.id, !l.none && !l.off]));
 const phaseOn = { A: true, Bf: true, B: true };
-document.getElementById("layers").innerHTML = LAYERS.map(l => `<label class="t"><input type="checkbox" data-l="${l.id}" ${l.none ? "disabled" : "checked"}><span>${esc(l.name)}</span><small class="r">${l.none ? "not yet" : esc(l.life)}</small></label>`).join("");
+document.getElementById("layers").innerHTML = LAYERS.map(l => `<label class="t"><input type="checkbox" data-l="${l.id}" ${l.none ? "disabled" : l.off ? "" : "checked"}><span>${esc(l.name)}</span><small class="r">${l.none ? "not yet" : esc(l.life)}</small></label>`).join("");
 const fOff = new Set(); // foundation parts switched off in the panel
-if (SPEC.foundationKey) document.getElementById("layers").insertAdjacentHTML("beforeend", `<div class="fkey"><b>Foundations</b>${SPEC.foundationKey.parts.map((p, i) => `<label class="t"><input type="checkbox" data-fpart="${i}" checked><i style="background:${p.colour}"></i><span>${esc(p.name)}</span></label>`).join("")}</div>`);
+// drainage layer key: toggles per part (some start off) + the open questions, highlighted in the model
+const DK = SPEC.drainKey, DQ = (SPEC.siteDrain && SPEC.siteDrain.questions) || [];
+if (DK) { DK.parts.forEach(p => { if (p.off) p.groups.forEach(g => fOff.add(g)); });
+  document.querySelector('#layers input[data-l="drain"]').closest("label").insertAdjacentHTML("afterend", `<div class="fkey" style="margin-left:22px">${DK.parts.map((p, i) => `<label class="t"><input type="checkbox" data-dpart="${i}"${p.off ? "" : " checked"}><i style="background:${p.colour}"></i><span>${esc(p.name)}</span></label>`).join("")}`
+    + (DQ.length ? `<label class="t"><input type="checkbox" id="qHi" checked><i style="background:#c026d3"></i><span>Highlight open questions (${DQ.length})</span></label><details style="margin:2px 0 0 0"><summary style="font-size:13px;cursor:pointer">Open questions: click one to zoom to it</summary><div><ol id="qList" style="margin:4px 0 0 18px;padding:0;font-size:12px;line-height:1.35">${DQ.map(q => `<li data-q="${q.id}" style="cursor:pointer;margin-bottom:4px"><b>${esc(q.id)}</b> <span style="opacity:.7">(${esc(q.who)})</span> ${esc(q.text)}</li>`).join("")}</ol></div></details>` : "") + `</div>`); }
+if (SPEC.foundationKey) document.getElementById("layers").insertAdjacentHTML("beforeend", `<div class="fkey"><label class="t"><input type="checkbox" id="fndOn"><span><b>Foundations (below ground)</b></span></label>${SPEC.foundationKey.parts.map((p, i) => `<label class="t"><input type="checkbox" data-fpart="${i}" checked><i style="background:${p.colour}"></i><span>${esc(p.name)}</span></label>`).join("")}</div>`);
 
 // ---- three.js ----
 const fig = document.getElementById("fig");
@@ -161,6 +167,12 @@ O.members.forEach(m => {
   if (!/insul|deckboard|finish|underside|bscreed|bdpm|wply|wclad|wins|wpro|gusset|glass|reveal|wstone|pstone|pbase|roofSheet|sillOut|partition|partStruct|partScreen|ffdeck|clay|boardInfill|boardPanel|curtain|floorConc/.test(m.group) && !m.later && !m.round) mesh.add(new THREE.LineSegments(map ? new THREE.EdgesGeometry(g) : UNIT_EDGES, m.phase === "B" ? edgeMatB : edgeMat));
   groups[/^(mvhr|plb|ufh|el)/.test(m.group) && m.group !== "plbcyl" ? "mep" : m.layer].add(mesh); meshes.push(mesh);
 });
+// the pond's water: one smooth surface at top water level through the outline in siteDrain.pond (basin dug into O.landGL)
+if (SPEC.siteDrain && SPEC.siteDrain.pond) { const PD = SPEC.siteDrain.pond, z = (PD.water - SPEC.datum.FFL_A), pts = new THREE.CatmullRomCurve3(PD.outline.map(([x, y]) => new THREE.Vector3(x / 1000, y / 1000, 0)), true, "centripetal").getPoints(64);
+  const shp = new THREE.Shape(pts.map(p => new THREE.Vector2(p.x, p.y))), gw = new THREE.ShapeGeometry(shp); gw.rotateX(-Math.PI / 2); gw.translate(0, z, 0);
+  const mw = new THREE.Mesh(gw, new THREE.MeshLambertMaterial({ color: COL.pondWater, transparent: true, opacity: OPA.pondWater, side: THREE.DoubleSide }));
+  mw.userData = { group: "pondWater", layer: "drain", phase: "A", label: `${PD.name}, top water ${PD.water.toFixed(3)} m AOD`, src: PD.src, status: "stated", box: [0, 0, 0, 0, 0, 0] }; mw.userData.baseColor = COL.pondWater;
+  groups.drain.add(mw); meshes.push(mw); }
 // dig zone markers
 const digMat = new THREE.MeshBasicMaterial({ color: 0xc8371e, transparent: true, opacity: 0.35, side: THREE.DoubleSide });
 const marks = [];
@@ -168,26 +180,31 @@ const mark = (cells, ph) => cells.forEach(([x, y]) => { const p = new THREE.Mesh
 mark(O.digCells, 'A'); mark(O.bCells, 'Bf');
 
 // ground surfaces: existing and proposed (levelled round Phase B)
-const gx0 = -15000, gx1 = 19000, gy0 = -9000, gy1 = 13000, nx = 68, ny = 44;
+const { x0: gx0, x1: gx1, y0: gy0, y1: gy1, nx, ny } = SPEC.ground.viewMesh || SPEC.ground.mesh;
 const GOP = SPEC.ground.viewOpacity ?? 0.7;
 const gmesh = (fn, col) => { const gg = new THREE.PlaneGeometry((gx1 - gx0) / 1000, (gy1 - gy0) / 1000, nx, ny), pos = gg.attributes.position;
   for (let i = 0; i < pos.count; i++) { const X = gx0 + (pos.getX(i) + (gx1 - gx0) / 2000) * 1000, Y = gy0 + (pos.getY(i) + (gy1 - gy0) / 2000) * 1000; pos.setXYZ(i, X / 1000, fn(X, Y) / 1000, -Y / 1000); }
   gg.computeVertexNormals();
-  const m = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ color: col, transparent: GOP < 1, opacity: GOP, side: THREE.DoubleSide, depthWrite: GOP >= 1 }));
-  m.add(new THREE.LineSegments(new THREE.WireframeGeometry(gg), new THREE.LineBasicMaterial({ color: 0x3f5530, transparent: true, opacity: 0.1 }))); scene.add(m); return m; };
-const groundEx = gmesh(O.GL, 0x5f7a43), groundPr = gmesh(O.PGL, 0x5f7a43);
+  const m = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ color: col, transparent: GOP < 1, opacity: GOP, side: THREE.DoubleSide, depthWrite: GOP >= 1 })); window.__gm = (window.__gm || []).concat([[m.material, GOP]]);
+  m.add(new THREE.LineSegments(new THREE.WireframeGeometry(gg), new THREE.LineBasicMaterial({ color: 0x3f5530, transparent: true, opacity: 0.05 }))); scene.add(m); return m; };
+const groundEx = gmesh(O.landEx || O.GL, 0x5f7a43), groundPr = gmesh(O.landGL, 0x5f7a43);
 // ---- surroundings: fields and sky (illustrative) ----
 const land = new THREE.Group(); scene.add(land);
 { // section-based ground (PGL) on and round the site mesh, fading to the survey surface further out
-  const SV = SPEC.ground.survey, boxD = (X, Y) => Math.hypot(Math.max(gx0 - X, 0, X - gx1), Math.max(gy0 - Y, 0, Y - gy1));
-  const landGL = (X, Y) => { const t = SV ? Math.min(Math.max((boxD(X, Y) - SV.fadeFrom) / SV.fadeOver, 0), 1) : 0, s = t * t * (3 - 2 * t);
-    return s ? O.PGL(X, Y) * (1 - s) + O.surveyGL(X, Y) * s : O.PGL(X, Y); };
+  const landGL = O.landGL; // shared with the generator (drain levels follow the same ground)
+  // finer ground patch round the pond (1 m grid) so the dug basin reads; the 4 m land mesh leaves a hole for it
+  const PO = SPEC.siteDrain && SPEC.siteDrain.pond, pb = PO && !PO.future ? (() => { const xs = PO.outline.map(p => p[0]), ys = PO.outline.map(p => p[1]), m = 12000, q = 4000;
+    return { x0: Math.floor((Math.min(...xs) - m) / q) * q, x1: Math.ceil((Math.max(...xs) + m) / q) * q, y0: Math.floor((Math.min(...ys) - m) / q) * q, y1: Math.ceil((Math.max(...ys) + m) / q) * q }; })() : null;
+  if (pb) { const st2 = 1000, nx2 = (pb.x1 - pb.x0) / st2, ny2 = (pb.y1 - pb.y0) / st2, gp = new THREE.PlaneGeometry((pb.x1 - pb.x0) / 1000, (pb.y1 - pb.y0) / 1000, nx2, ny2), ps = gp.attributes.position;
+    for (let i = 0; i < ps.count; i++) { const X = pb.x0 + (ps.getX(i) + (pb.x1 - pb.x0) / 2000) * 1000, Y = pb.y0 + (ps.getY(i) + (pb.y1 - pb.y0) / 2000) * 1000; ps.setXYZ(i, X / 1000, (landGL(X, Y) - 15) / 1000, -Y / 1000); }
+    gp.computeVertexNormals(); land.add(new THREE.Mesh(gp, new THREE.MeshLambertMaterial({ color: 0x5f7a43, side: THREE.DoubleSide }))); }
   const R = 420000, st = 4000, n = R * 2 / st + 1, pos = [], col = [], idx = [], c = new THREE.Color();
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const X = -R + i * st, Y = -R + j * st;
     pos.push(X / 1000, (landGL(X, Y) - 15) / 1000, -Y / 1000); c.setHSL(0.24 + rnd() * 0.03, 0.26 + rnd() * 0.06, 0.30 + rnd() * 0.04); col.push(c.r, c.g, c.b); }
   for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const x0 = -R + i * st, y0 = -R + j * st;
     if (x0 >= gx0 && x0 + st <= gx1 && y0 >= gy0 && y0 + st <= gy1) continue; // the site mesh covers this
+    if (pb && x0 >= pb.x0 && x0 + st <= pb.x1 && y0 >= pb.y0 && y0 + st <= pb.y1) continue; // the pond patch covers this
     const a = j * n + i; idx.push(a, a + 1, a + n, a + 1, a + n + 1, a + n); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
   land.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
@@ -199,7 +216,24 @@ const land = new THREE.Group(); scene.add(land);
   const sky = new THREE.Mesh(skyG, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -1; scene.add(sky);
   scene.background = hor; scene.fog = new THREE.Fog(0xdfe8ee, 150, 420);
 }
-const setGround = v => { groundEx.visible = v === "ex"; groundPr.visible = v === "pr"; }; // fields and sky always stay (the site patch has a hole for the footings)
+// finished ground (PLAN Design SD 100 R01): spot levels bent into the ground, with each level labelled; source in SPEC.ground.finished.src
+const FINS = SPEC.ground.finished, groundFin = new THREE.Group(); scene.add(groundFin);
+if (FINS) { const { x0, x1, y0, y1, step } = FINS.mesh, nx2 = Math.round((x1 - x0) / step), ny2 = Math.round((y1 - y0) / step), pos = [], idx = [], dif = [];
+  for (let j = 0; j <= ny2; j++) for (let i = 0; i <= nx2; i++) { const X = x0 + i * step, Y = y0 + j * step; pos.push(X / 1000, O.FGL(X, Y) / 1000, -Y / 1000); dif.push(Math.abs(O.finCorr(X, Y)) > 10); }
+  const inSite = (X, Y) => X >= gx0 && X <= gx1 && Y >= gy0 && Y <= gy1;
+  for (let j = 0; j < ny2; j++) for (let i = 0; i < nx2; i++) { const a = j * (nx2 + 1) + i, q = [a, a + 1, a + nx2 + 1, a + nx2 + 2];
+    if (!inSite(x0 + i * step, y0 + j * step) && !q.some(k => dif[k])) continue; // beyond the site mesh, only where PLAN Design change the ground
+    idx.push(a, a + 1, a + nx2 + 1, a + 1, a + nx2 + 2, a + nx2 + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  { const fm = new THREE.MeshLambertMaterial({ color: 0x7a8f3c, transparent: GOP < 1, opacity: Math.min(1, GOP + 0.15), side: THREE.DoubleSide, depthWrite: GOP >= 1 }); window.__gm = (window.__gm || []).concat([[fm, Math.min(1, GOP + 0.15)]]); groundFin.add(new THREE.Mesh(g, fm)); }
+  const tag = (txt, col) => { const c = document.createElement("canvas"), x = c.getContext("2d"), F = "bold 30px system-ui,sans-serif"; x.font = F; const w = Math.ceil(x.measureText(txt).width) + 20;
+    c.width = w; c.height = 44; x.font = F; x.fillStyle = "rgba(255,255,255,0.9)"; x.fillRect(0, 0, w, 44); x.fillStyle = col; x.fillText(txt, 10, 32);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c) })); sp.scale.set(w / 110, 0.4, 1); sp.center.set(0, 0); return sp; };
+  O.finSpots.forEach(p => { const z = (p.aod - SPEC.datum.FFL_A) * 1000, pin = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.6, 6), new THREE.MeshBasicMaterial({ color: p.kind === "ffl" ? 0x555555 : 0x1f5fa8 }));
+    pin.position.copy(toW(p.x, p.y, z + 300)); groundFin.add(pin);
+    const t = tag((p.kind === "ffl" ? "FFL " : "+") + p.aod.toFixed(3) + (p.kind === "gl" ? `  (was ${p.ex.toFixed(2)})` : ""), p.kind === "ffl" ? "#555" : "#1f5fa8"); t.position.copy(toW(p.x, p.y, z + 650)); groundFin.add(t); }); }
+const setGround = v => { groundEx.visible = v === "ex"; groundPr.visible = v === "pr"; groundFin.visible = v === "fin"; const fs = document.getElementById("finSrc"); if (fs) fs.hidden = v !== "fin"; };
+if (FINS) document.getElementById("finSrc").textContent = `Blue pins: proposed levels (with existing ground before). Source: ${FINS.src}. ${FINS.how}.`; // fields and sky always stay (the site patch has a hole for the footings)
 setGround("pr");
 
 // context: walls ghost, roof outline, Phase B footprint
@@ -265,8 +299,12 @@ const pickAt = e => { if (window.__walking) return;
   const rows = [m.seg ? ["Section", `${fmt(m.b)} × ${fmt(m.d)} mm, sloping`] : ["Size (X × Y × Z)", `${fmt(x1 - x0)} × ${fmt(y1 - y0)} × ${fmt(z1 - z0)} mm`], ["Top / bottom", `${fmt(FFL + z1 / 1000, 3)} / ${fmt(FFL + z0 / 1000, 3)} m AOD`], ["Centre X, Y", `${fmt((x0 + x1) / 2)}, ${fmt((y0 + y1) / 2)} mm`]];
   if (m.len) rows.push(["Length", `${fmt(m.len)} mm`]);
   if (m.gl !== undefined) rows.push(["Existing GL", `${fmt(FFL + m.gl / 1000, 3)} m AOD`]);
-  info.innerHTML = `<b>${esc(m.label)}</b><span class="tag ${m.status === "assumed" ? "assumed" : "drawn"}">${esc(m.status)}</span><br>` + rows.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join("<br>") + `<br><span style="color:var(--mute)">Source: ${esc(m.src)}</span>` + window.toLinks(m);
+  info.innerHTML = `<b>${esc(m.label)}</b><span class="tag ${m.status === "assumed" ? "assumed" : "drawn"}">${esc(m.status)}</span><br>` + rows.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join("<br>") + `<br><span style="color:var(--mute)">Source: ${esc(m.src)}</span>` + (m.q ? m.q.map(id => { const q = DQ.find(z => z.id === id); return q ? `<br><span style="color:#a21caf"><b>${esc(id)} (${esc(q.who)}):</b> ${esc(q.text)}</span>` : ""; }).join("") : "") + window.toLinks(m);
 };
+let fndOn = false; const FBG = new Set(SPEC.foundationKey.belowGround || []); // below-ground foundations start hidden, ground solid
+const gMats = window.__gm || []; // ground materials: see-through only while foundations or drainage are shown
+const seeThrough = () => { const st = fndOn || on.drain; gMats.forEach(([m, op]) => { m.transparent = st && op < 1; m.opacity = st ? op : 1; m.depthWrite = !m.transparent; m.needsUpdate = true; }); };
+document.getElementById("fndOn").addEventListener("change", e => { fndOn = e.target.checked; layout(); });
 let skirtOn = true, mvhrOn = true, pvOn = true, plbOn = true, ufhOn = true, elOn = true, roofOff = false, ffOff = false;
 let curtainOn = false; // curtain under truss 2: drawn (closed) or parked (open)
 // room names sit on floors (Structure) and are Space plan items
@@ -293,14 +331,15 @@ const showDeps = () => DEPS.forEach(([id, miss]) => {
 });
 const layout = () => {
   const ex = +document.getElementById("explode").value / 1000;
-  const order = { site: 0, structure: 1, skin: 2, services: 3, mep: 3, space: 4, stuff: 5 };
+  const order = { site: 0, drain: 0, structure: 1, skin: 2, services: 3, mep: 3, space: 4, stuff: 5 };
   for (const [id, g] of Object.entries(groups)) { g.position.y = order[id] * ex; g.visible = id === "mep" ? on.services : on[id]; }
-  meshes.forEach(m => m.visible = !fOff.has(m.userData.group) && !!phaseOn[m.userData.phase] && !(window.__walking && m.userData.inVault) && (!m.userData.curtain || m.userData.curtain === (curtainOn ? "closed" : "open")) && (!m.userData.interior || intOn) && (skirtOn || !/^(pstrip|pstone|pbase|pvent|hatch)$/.test(m.userData.group)) && (mvhrOn || !/^mvhr/.test(m.userData.group)) && (pvOn || !/^(pv|gutter|downpipe)$/.test(m.userData.group)) && (plbOn || !/^plb(?!cyl)/.test(m.userData.group)) && (elOn || !/^el/.test(m.userData.group)) && (!roofOff || !/^(rafterA|rafterB|ridgeA|ridgeB|canopyRafter|purlin|brace|roofSheet|roofBatten|roofCounter|roofOSB|roofIns|roofPro|pv|ridgeCap|gutter|boardInfill|mvhrceil)$/.test(m.userData.group)) && !(window.__walking && /^(elscab|ellcab|elccab|elrcab|eltails|plbhot|plbcold|plbprim|ufhprim)$/.test(m.userData.group)) && (ufhOn || !/^ufh/.test(m.userData.group))); roomsGrp.visible = roomsOn && roomsShown() && !window.__walking; dimsGrp.visible = dimsOn; dimsGrp.children.forEach(d => d.visible = !!phaseOn[d.userData.phase] && !(d.userData.lv === "BF" && ffOff)); roomsGrp.children.forEach(s => s.visible = !!phaseOn[s.userData.phase] && !(s.userData.lv === "BF" && ffOff)); marks.forEach(m => m.visible = !!phaseOn[m.userData.phase]);
+  seeThrough();
+  meshes.forEach(m => m.visible = !fOff.has(m.userData.group) && (fndOn || !FBG.has(m.userData.group)) && !!phaseOn[m.userData.phase] && !(window.__walking && m.userData.inVault) && (!m.userData.curtain || m.userData.curtain === (curtainOn ? "closed" : "open")) && (!m.userData.interior || intOn) && (skirtOn || !/^(pstrip|pstone|pbase|pvent|hatch)$/.test(m.userData.group)) && (mvhrOn || !/^mvhr/.test(m.userData.group)) && (pvOn || !/^(pv|gutter|downpipe)$/.test(m.userData.group)) && (plbOn || !/^plb(?!cyl)/.test(m.userData.group)) && (elOn || !/^el/.test(m.userData.group)) && (!roofOff || !/^(rafterA|rafterB|ridgeA|ridgeB|canopyRafter|purlin|brace|roofSheet|roofBatten|roofCounter|roofOSB|roofIns|roofPro|pv|ridgeCap|gutter|boardInfill|mvhrceil)$/.test(m.userData.group)) && !(window.__walking && /^(elscab|ellcab|elccab|elrcab|eltails|plbhot|plbcold|plbprim|ufhprim)$/.test(m.userData.group)) && (ufhOn || !/^ufh/.test(m.userData.group))); roomsGrp.visible = roomsOn && roomsShown() && !window.__walking; dimsGrp.visible = dimsOn; dimsGrp.children.forEach(d => d.visible = !!phaseOn[d.userData.phase] && !(d.userData.lv === "BF" && ffOff)); roomsGrp.children.forEach(s => s.visible = !!phaseOn[s.userData.phase] && !(s.userData.lv === "BF" && ffOff)); marks.forEach(m => m.visible = !!phaseOn[m.userData.phase]);
   cutB.constant = ffOff && !+document.getElementById("explode").value ? CUT_B_Z / 1000 : 1e6; 
   ctx.visible = ctxOn && phaseOn.A; ctxB.visible = ctxOn && (phaseOn.B || phaseOn.Bf);
   showDeps();
 };
-document.getElementById("layers").addEventListener("change", e => { const fp = e.target.dataset.fpart; if (fp !== undefined) { SPEC.foundationKey.parts[+fp].groups.forEach(g => e.target.checked ? fOff.delete(g) : fOff.add(g)); return layout(); } on[e.target.dataset.l] = e.target.checked; layout(); });
+document.getElementById("layers").addEventListener("change", e => { const dp = e.target.dataset.dpart; if (dp !== undefined) { DK.parts[+dp].groups.forEach(g => e.target.checked ? fOff.delete(g) : fOff.add(g)); return layout(); } if (e.target.id === "qHi") return qPaint(); const fp = e.target.dataset.fpart; if (fp !== undefined) { SPEC.foundationKey.parts[+fp].groups.forEach(g => e.target.checked ? fOff.delete(g) : fOff.add(g)); return layout(); } on[e.target.dataset.l] = e.target.checked; layout(); });
 document.getElementById("explode").addEventListener("input", layout);
 document.getElementById("gnd").addEventListener("change", e => setGround(e.target.value));
 let ctxOn = false;
@@ -311,6 +350,14 @@ const setStage = v => { if (v === "custom") return; const st = { A: true, Bf: tr
   Object.keys(st).forEach(k => { phaseOn[k] = st[k]; const c = document.querySelector(`[data-ph="${k}"]`); c.checked = st[k]; c.disabled = false; });
   document.getElementById("phB").checked = true; layout(); };
 document.getElementById("ffoff").addEventListener("change", e => { ffOff = e.target.checked; layout(); });
+let qOnly = null; // a question picked in the list: only its items glow
+function qPaint() { const on = document.getElementById("qHi") && document.getElementById("qHi").checked;
+  meshes.forEach(m => { const q = m.userData.q; if (!q) return; const lit = on && (!qOnly || q.includes(qOnly)); m.userData.em = lit ? 0x8a1f8f : 0; if (m !== picked) m.material.emissive.setHex(m.userData.em); }); }
+qPaint();
+document.getElementById("layers").addEventListener("click", e => { const li = e.target.closest && e.target.closest("li[data-q]"); if (!li) return; const id = li.dataset.q; qOnly = qOnly === id ? null : id;
+  document.querySelectorAll("#qList li").forEach(l => l.style.fontWeight = l.dataset.q === qOnly ? "600" : ""); const hb = document.getElementById("qHi"); if (hb) hb.checked = true; qPaint();
+  const its = meshes.filter(m => m.userData.q && m.userData.q.includes(id)); if (qOnly && its.length) { const b = new THREE.Box3(); its.forEach(m => b.expandByObject(m)); const c = b.getCenter(new THREE.Vector3()), d = Math.max(8, b.getSize(new THREE.Vector3()).length());
+    ctl.target.copy(c); cam.position.copy(c).add(new THREE.Vector3(-0.5, 0.8, 0.9).normalize().multiplyScalar(d * 1.2)); ctl.update(); } });
 document.getElementById("roofoff").addEventListener("change", e => { roofOff = e.target.checked; layout(); });
 document.getElementById("el").addEventListener("change", e => { elOn = e.target.checked; layout(); });
 document.getElementById("plb").addEventListener("change", e => { plbOn = e.target.checked; layout(); });
@@ -333,7 +380,7 @@ const EYE = 1600, RAD = 230, STEP = 330, SPEED = 1400;
 const solidGroups = /^(roof|rafter|ridge|truss|canopy|eavesBeam|purlin|pv|gutter|downpipe|battube)/;
 const collidable = () => meshes.filter(m => m.visible && m.parent.visible && !m.userData.seg && !solidGroups.test(m.userData.group) && !(m.userData.group === "glass" && m.userData.unit && /door|slide/.test(m.userData.unit.kind)));
 let colCache = [], colAt = 0;
-const groundZ = (x, y) => { const v = document.getElementById("gnd").value; return v === "ex" ? O.GL(x, y) : v === "pr" ? O.PGL(x, y) : -1e9; };
+const groundZ = (x, y) => { const v = document.getElementById("gnd").value; return v === "ex" ? (O.landEx || O.GL)(x, y) : v === "pr" ? O.landGL(x, y) : v === "fin" ? O.FGL(x, y) : -1e9; };
 const climb = /deck|finish|ffdeck|stair|bscreed|bslab|joist|beam|plinth|fascia|batten|bcelcon|bcore|bstone|bskin|bblock|pro|board/i, stepOf = m => climb.test(m.userData.group) ? 620 : STEP;
 const floorAt = (x, y, feet) => { let z = groundZ(x, y);
   for (const m of colCache) { const b = m.userData.box; if (x > b[0] - 60 && x < b[3] + 60 && y > b[1] - 60 && y < b[4] + 60 && b[5] <= feet + stepOf(m) && b[5] > z) z = b[5]; }

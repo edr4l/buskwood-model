@@ -95,6 +95,22 @@ for(const ph of ["A","B"]){
       add(ph,"Sawn timber","C24 47x300 wall plate, treated","4.8 m lengths",Math.ceil(tq(/^Wall plates \(A/,ph)*1.1/4.8),"lengths",r1(tq(/^Wall plates \(A/,ph))+" m","A strip walls","+10%","assumed");
       add(ph,"Engineered timber","300x47 I-joist rim board","per m",Math.ceil(tq(/^Rim boards/,ph)*1.1),"m",r1(tq(/^Rim boards/,ph))+" m","A floor edges, south and north","+10%","assumed");
       add(ph,"Masonry","Airbricks / periscope vents 215x140","each",tq(/^Airbricks/,ph),"No.",tq(/^Airbricks/,ph)+" No.","A strip walls, void cross-ventilation","AD C","assumed"); }
+    if(tq(/^Perforated drain pipe 110/,ph)>0){ // the drainage layer: cut-off drain, roof water to basin and ditch, foul to plant and field
+      const pp=tq(/^Perforated drain pipe 110/,ph), sp=tq(/^Solid drain pipe 110/,ph), pu=tq(/^uPVC 110/,ph), p150=tq(/^Solid pipe 150/,ph), rm=tq(/^MDPE 50 rising main/,ph), fl=tq(/^Drainage field trenches/,ph);
+      const st=tq(/^Clean stone 20-40/,ph)+tq(/^Drainage field stone/,ph), gx=tq(/^Geotextile wrap/,ph)+fl*0.9*1.5;
+      add(ph,"Drainage","110 perforated twinwall land drain","6 m lengths + couplers",Math.ceil(pp*1.05/6),"lengths",r1(pp)+" m","cut-off drain","+5%","assumed");
+      if(fl>0) add(ph,"Drainage","110 perforated uPVC distribution pipe (drainage field)","6 m lengths",Math.ceil(fl*1.05/6),"lengths",r1(fl)+" m","drainage field, holes down","+5%","assumed");
+      if(sp>0) add(ph,"Drainage","110 solid twinwall drain pipe","6 m lengths",Math.ceil(sp*1.05/6),"lengths",r1(sp)+" m","cut-off drain to the outfall","+5%","assumed");
+      if(pu>0) add(ph,"Drainage","110 uPVC drain pipe BS EN 1401 + bends","6 m lengths",Math.ceil(pu*1.1/6),"lengths",r1(pu)+" m","roof-water collector + foul drain","+10% (bends, offcuts)","assumed");
+      if(p150>0) add(ph,"Drainage","150 solid drain pipe","6 m lengths",Math.ceil(p150*1.05/6),"lengths",r1(p150)+" m","flow control to the ditch outfall","+5%","assumed");
+      if(rm>0) add(ph,"Drainage","50 MDPE rising main + fittings","50 m coil",Math.ceil(rm*1.1/50),"coils",r1(rm)+" m","pump chamber to drainage field","+10%","assumed");
+      add(ph,"Drainage","Clean stone 20-40 (single size, washed)","per tonne (bulk bag ≈ 0.85 t)",Math.ceil(st*1.6*1.1),"t",r1(st)+" m³","cut-off drain + drainage field","1.6 t/m³, +10%","assumed");
+      add(ph,"Drainage","Non-woven geotextile","4.5 x 100 m roll",Math.max(1,Math.ceil(gx*1.15/450)),"rolls",r1(gx)+" m²","cut-off wrap + field top","+15% laps","assumed");
+      add(ph,"Drainage","110 rodding eye with cover","each",tq(/^Rodding eyes/,ph),"No.",tq(/^Rodding eyes/,ph)+" No.","cut-off drain ends and corner","","assumed");
+      const ic=tq(/^Inspection chambers 450/,ph)+tq(/^Inspection \/ distribution chambers/,ph);
+      add(ph,"Drainage","450 inspection chamber + cover","each",ic,"No.",ic+" No.","changes of direction, junctions, field distribution","","assumed");
+      if(tq(/^Protected orifice/,ph)>0) add(ph,"Drainage","Protected orifice flow-control chamber 2 l/s","manufacturer-designed",1,"No.","1 No.","basin outlet","H+H","stated");
+      if(tq(/^Mitred concrete headwalls/,ph)>0) add(ph,"Drainage","Mitred concrete headwall 110/150","each",tq(/^Mitred concrete headwalls/,ph),"No.",tq(/^Mitred concrete headwalls/,ph)+" No.","basin inlet + ditch outfall","H+H","stated"); }
     const conc=tq(/^Pads|^Strip 750/,ph); add(ph,"Concrete","Ready-mix GEN1 mass concrete","per m³ (order in 0.5 m³)",up(conc*1.05,0.5),"m³",r1(conc)+" m³",tq(/^Pads/,ph)>0?"pads + B strip":"B strip (+ core pad, post pads)","+5%, rounded up to 0.5 m³");
     const gv=tq(/Ground cover/,ph); add(ph,"Aggregates","Gravel / 20 mm clean stone (ground cover)","loose, per tonne",up(gv*1.7*1.1,0.5),"t",r1(gv)+" m³","under A floor void","1.7 t/m³ +10%","assumed");
   } else {
@@ -184,8 +200,8 @@ for(const ph of ["A","B"]){
       add(ph,"Services","UFH edge insulation strip + clip rail/staples","allowance",1,"set","","B ground floor","allowance only","assumed"); } }
   if(ph==="A"){ add(ph,"Services","MVHR: 21° design, supply & commissioning – Zehnder ComfoAir Q450 + ducts, valves, silencers","quote 21° MVHR-307-26 (21 May 2026), £8,700 ex VAT",1,"quote","whole house, 252 m² GIFA","both phases (B ducts to be stubbed in)","£525 design + £7,350 supply + £825 commissioning; installation, duct supports, duct insulation in cold voids, condensate drain and electrics by others","stated"); rows[ph][rows[ph].length-1].price=8700; }
   if(ph==="A"){ const pv=tq(/PV array/,ph); add(ph,"Services","PV panels, in-roof kit","≈1.95 m² panels",Math.floor(pv/1.95),"panels",r1(pv)+" m²","A south slope","extent scaled from GA600","assumed");
-    add(ph,"Drainage","Marsh EN6 package treatment plant + Phos-Lite P1","unit",1,"No.",1,"foul drainage","H+H strategy");
-    add(ph,"Drainage","110 uPVC pipe, ICs, gullies, drainage-field pipe","TBC",0,"m","layout needed (G-21)","foul + surface water","no layout yet","gap"); }
+    add(ph,"Drainage","Marsh Ensign EN6 treatment plant (gravity outlet) + Phos-Lite P1","set",1,"No.",1,"foul drainage; riser to suit","H+H strategy (D1, D2)","assumed");
+    add(ph,"Drainage","Roof-water gullies (roddable) + downpipe connectors","each",0,"No.","per downpipe","roof water","count from downpipes","gap"); }
   if(ph==="B") add(ph,"Ecology","Schwegler 1FR bat tubes","each",3,"No.",3,"south gable","GA600 key L");
 }
 // excavation (site work, not a purchase)
@@ -194,6 +210,7 @@ require('fs').writeFileSync('buy.json',JSON.stringify({rows,site:site.map(t=>({i
 for(const ph of ["A","B"]) { console.log("==",ph,rows[ph].length); rows[ph].forEach(r=>console.log(r.cat,"|",r.item,"|",r.size,"|",r.qty,r.unit)); }
 // ---- sources per buying line
 const MAPS=[
+ [/land drain|drain pipe|distribution pipe|rising main|Clean stone 20-40|Non-woven geotextile|rodding eye|450 inspection chamber|orifice|headwall|treatment plant/,/^Perforated drain pipe|^Solid drain pipe|^Solid pipe 150|^uPVC 110|^MDPE 50|^Clean stone 20-40|^Geotextile wrap|^Rodding eyes|^Inspection chamber|^Protected orifice|^Mitred concrete|^Package treatment|^Drainage field|^Excavation – cut-off|^Excavation – surface|^Excavation – foul|^Attenuation basin/],
  [/C25\/30|trench fill|A142|Aircrete trench|440x215x140|440x215x215|north stone facing|DPC 300|47x300 wall plate|rim board|Airbricks/,/^Strip A|^Post piers bonded|^Dense blockwork 140 under|^Stainless wall ties \(stone|^A142|^Trench blockwork|^Dense blockwork 2×140|^DPC 300|^Wall plates \(A|^Rim boards|^Airbricks|^Excavation – Phase A strips/],
  [/89x38.*external walls/,/studs, plates, cripples/],[/internal partitions/,/internal partitions/],[/150x45|100x45/,/lintels/],[/300x47/,/ledgers/],
  [/25x50/,/roof battens|roof counter battens/],[/125x50/,/Canopy rafters/],[/150x50/,/Deck joists/],[/200x100/,/Deck beams|eaves beams|purlins/],[/150x150/,/^Posts/],[/175x100/,/External feature truss/],[/125x100/,/cantilever braces/],
