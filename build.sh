@@ -4,16 +4,16 @@
 set -e
 cd "$(dirname "$0")"
 mkdir -p 2
+node buy.js >/dev/null
 { cat page_head.html
   echo '<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>'
   echo '<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>'
   echo '<script>'
   sed 's/^if (typeof module.*$//' spec.js
   sed 's/^if (typeof module.*$//' gen.js
-  cat page_app.js
+  awk '/^\/\*MATERIALS\*\/$/{printf "const BUY = "; system("cat buy.json"); print ";"; system("cat page_materials.js"); next} 1' page_app.js
   echo '</script></body></html>'
 } > 2/index.html
-node buy.js
 node -e '
 const d=require("./buy.json");const q=v=>{v=v==null?"":String(v);return /[",\n]/.test(v)?"\""+v.replace(/"/g,"\"\"")+"\"":v};
 const h=["phase","cat","item","size","qty","unit","need","used","src","basis","status"];

@@ -118,6 +118,30 @@ header.top{position:fixed;top:0;left:0;right:0;background:var(--bg);z-index:40} 
 .side details.sub details > summary{font-size:15px;padding:6px 0}
 .org{display:inline-block;padding:1px 8px;border-radius:10px;font-size:13px;white-space:nowrap;border:1px solid #0002}
 .org-orig{background:#e3ecf5;color:#1d3f63}.org-upd{background:#fde3cf;color:#7a3410;font-weight:600}.org-prop{background:#f3e1f6;color:#6b1d78;font-weight:600}.org-asm{background:#eee;color:#555;border-style:dashed}
+
+/* Materials & quote lists (18 Dec) */
+.matsec{margin-top:24px}#matOnly{padding:0 10px}.matbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--panel)}
+.seg button{font:inherit;font-size:14px;border:0;background:none;color:var(--ink);padding:7px 13px;cursor:pointer;min-height:34px}
+.seg button+button{border-left:1px solid var(--line)}.seg button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+.mb{font:inherit;font-size:14px;min-height:34px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);cursor:pointer}
+.mfam{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:6px 0}
+.mfam>summary{cursor:pointer;padding:9px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px}
+.mfam>summary small{color:var(--mute)}.mft{font-weight:600}.mfam[open]>summary{border-bottom:1px solid var(--line)}
+.mscroll{overflow-x:auto}table.mat{font-size:13px}table.mat td,table.mat th{padding:6px 9px}table.mat .n{text-align:right;white-space:nowrap}
+.mx{font:inherit;border:0;background:none;color:var(--mute);cursor:pointer;padding:0 4px}
+.mshow{font:inherit;font-size:12px;border:1px solid var(--ok);color:var(--ok);background:none;border-radius:999px;padding:2px 9px;cursor:pointer;white-space:nowrap}
+.mshow small{opacity:.8}.mnot{font-size:12px;color:var(--mute);white-space:nowrap}
+.mdet td{background:light-dark(#f7f5f1,#1c1a17)}.mline{margin:4px 0 8px;font-size:12.5px}.mline ul{margin:3px 0 0 18px;padding:0}
+.matbanner{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:5;background:var(--panel);border:1px solid var(--ok);border-radius:999px;padding:5px 6px 5px 14px;display:flex;gap:10px;align-items:center;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.15);max-width:calc(100% - 24px)}
+.matbanner button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:3px 11px;cursor:pointer}
+#matPrintBox{display:none}.mlink{font:inherit;border:0;background:none;color:var(--ok);text-decoration:underline;cursor:pointer;padding:0;text-align:left}.mbought{font-size:12px;color:var(--mute);margin-top:3px}.mnone{font-size:12px;color:var(--mute);margin:3px 0 0 18px}.wkhead{margin-top:36px;border-top:1px solid var(--line);padding-top:16px}.matbanner[hidden],.matTo[hidden]{display:none!important}
+table.mat tr.msel td{background:light-dark(#e6f0e3,#22301f)}.matTo{margin:8px 0;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media print{body.mprinting>*:not(#matPrintBox){display:none!important}body.mprinting #matPrintBox{display:block}
+ #matPrintBox{font:11pt/1.35 system-ui,sans-serif;color:#000}#matPrintBox .pp{break-after:page}#matPrintBox h1{font-size:16pt;margin:0 0 4px}
+ #matPrintBox .pm{margin:2px 0 8px}#matPrintBox table{width:100%;border-collapse:collapse;background:none;font-size:10pt}
+ #matPrintBox th,#matPrintBox td{display:table-cell;border:1px solid #999;padding:4px 6px;background:none;text-align:left;vertical-align:top}
+ #matPrintBox .n{text-align:right}#matPrintBox .pr{width:16%}#matPrintBox .pf{font-size:9pt;margin-top:8px}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
 <div class="shell">
@@ -170,7 +194,7 @@ header.top{position:fixed;top:0;left:0;right:0;background:var(--bg);z-index:40} 
 </div>
 <section class="tables" id="tables">
       <div style="margin-top:24px">
-        <h2>Quantity takeoff — Phase A floor, foundations and deck</h2>
+        <h2>Quantity takeoff</h2>
         <div class="warn" id="warn"></div>
         <p class="sub">Origin: <span class="org org-orig">Jengo (Andy)</span> and the other consultants are the original specification; <span class="org org-upd">Updated by Omar</span> marks lines Omar has changed; <span class="org org-prop">Proposed by Omar (to confirm)</span> are open drainage proposals; <span class="org org-asm">Assumed</span> lines need confirming.</p>
         <div class="scroll"><table class="stack" id="takeoff"></table></div>

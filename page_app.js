@@ -508,6 +508,7 @@ window.toLinks = m => { document.querySelectorAll("#takeoff tr.hl").forEach(r =>
   btn.addEventListener("click", () => set(work.classList.contains("panel-off")));
   document.getElementById("sideDone").addEventListener("click", () => set(false));
   document.getElementById("infoX").addEventListener("click", () => { document.getElementById("infoCard").hidden = true; }); }
+/*MATERIALS*/
 }
 
 // touch devices: touch wording for the hint

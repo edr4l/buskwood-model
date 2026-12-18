@@ -209,23 +209,7 @@ const site=T.filter(t=>/^Excavation|Reduce level|Level platform|Attenuation basi
 require('fs').writeFileSync('buy.json',JSON.stringify({rows,site:site.map(t=>({item:t.item,qty:t.qty,unit:t.unit,phase:t.phase}))}));
 for(const ph of ["A","B"]) { console.log("==",ph,rows[ph].length); rows[ph].forEach(r=>console.log(r.cat,"|",r.item,"|",r.size,"|",r.qty,r.unit)); }
 // ---- sources per buying line
-const MAPS=[
- [/land drain|drain pipe|distribution pipe|rising main|Clean stone 20-40|Non-woven geotextile|rodding eye|450 inspection chamber|orifice|headwall|treatment plant/,/^Perforated drain pipe|^Solid drain pipe|^Solid pipe 150|^uPVC 110|^MDPE 50|^Clean stone 20-40|^Geotextile wrap|^Rodding eyes|^Inspection chamber|^Protected orifice|^Mitred concrete|^Package treatment|^Drainage field|^Excavation – cut-off|^Excavation – surface|^Excavation – foul|^Attenuation basin/],
- [/C25\/30|trench fill|A142|Aircrete trench|440x215x140|440x215x215|north stone facing|DPC 300|47x300 wall plate|rim board|Airbricks/,/^Strip A|^Post piers bonded|^Dense blockwork 140 under|^Stainless wall ties \(stone|^A142|^Trench blockwork|^Dense blockwork 2×140|^DPC 300|^Wall plates \(A|^Rim boards|^Airbricks|^Excavation – Phase A strips/],
- [/89x38.*external walls/,/studs, plates, cripples/],[/internal partitions/,/internal partitions/],[/150x45|100x45/,/lintels/],[/300x47/,/ledgers/],
- [/25x50/,/roof battens|roof counter battens/],[/125x50/,/Canopy rafters/],[/150x50/,/Deck joists/],[/200x100/,/Deck beams|eaves beams|purlins/],[/150x150/,/^Posts/],[/175x100/,/External feature truss/],[/125x100/,/cantilever braces/],
- [/cladding battens/,/Cladding battens|black cladding/],[/service battens/,/service battens|Service battens|Airtight board|airtight board/],
- [/Joist hangers/,/Joist hangers/],[/I-joist/,/Floor joists/],[/Metal-web/,/First-floor joists/],[/Engineered rafter/,/rafters$/],[/ground beams/,/Ground beam/],[/ridge beam/,/ridge beam/],[/internal feature truss|truss plates/,/Internal feature truss/],[/Joist hangers/,/Joist hangers/],
- [/plywood 12 mm, BS/,/Plywood sheathing|plywood sheathing/],[/gussets/,/gussets/],[/Propassiv/,/Airtight|airtight/],[/OSB3/,/roof sheathing/],[/reveal linings/,/eveal linings/],[/Cement-bonded/,/Board under joists/],[/plinth|Plinth|access door|louvre vent|skirt|Skirt|rammed|Earth block|Block mix|Block press|for blocks|blend with site clay/,/Plinth/],[/skirt wall footing/,/Skirt wall footing/],[/22 mm T&G/,/First-floor deck/],
- [/Warmcel/,/insulation/i],[/EPS 120/,/EPS core/],[/EPS70/,/EPS70/],[/Fronta/,/reather membrane/],[/Solitex Plus/,/roof membrane|Board under joists/],[/Tescon/,/Airtight|airtight/],[/DPM/,/DPM/],[/DPC/,/DPC/],
- [/brick \(F2\)/,/Brick piers/],[/Celcon/,/Celcon/],[/Dense concrete block/,/Dense blockwork/],[/B east wall/,/East wall masonry/],[/Building sand|NHL 5/,/Brick piers|Celcon|Dense blockwork/],
- [/GEN1/,/^Pads|^Strip 750/],[/Gravel/,/Ground cover/],[/RC20/,/RC slab/],[/A193/,/RC slab/],[/screed \(/i,/^Concrete screed/],[/hardcore/i,/Hardcore/],[/blinding/,/Sand blinding/],
- [/Herefordshire stone|wall ties|mortar for stone/,/Herefordshire stone/],[/Larch/,/Larch cladding/],[/Decking/,/External decking/],[/Tricoya/,/Plinth fascia/],[/Black-finished/,/black cladding/],
- [/Tata Sinus|screws with EPDM/,/roof sheets/],[/Ridge cap/,/ridge cap/],[/Eaves profile/,/eaves foam/],[/Verge/,/verge trims/],[/Abutment/,/abutment/],
- [/gutter/,/gutters/],[/downpipe|Outlets/,/downpipes/],[/^Idealcombi/,/^Window\/door/],[/sills/,/xternal sills/],
- [/Lime plaster|carrier/,/Lime plaster/],[/Clay plaster/,/Clay plaster/],[/ash flooring/,/ash flooring/],[/truss infill/,/Boarded infill/],
- [/Kitchen/,/Kitchen/],[/Sanitaryware/,/Sanitaryware/],[/Internal doors/,/Internal doors/],[/wardrobes/,/wardrobes/],[/sliding screen/,/sliding screen/],[/Stair/,/Stair/],
- [/^PV/,/PV array/],[/Marsh/,/treatment plant/],[/uPVC/,/pipe runs/],[/bat tubes/,/Bat tubes/]];
+const MAPS=S.materials.maps;
 const human=s=>s.replace(/\bJV\b/g,"Jengo dwg").replace(/\bJC\b/g,"Jengo calcs").replace(/\bFA\b/g,"Folia").replace(/\bMAR\b/g,"Omar").replace(/\bASM\b/g,"assumed").replace(/\bBA\b/g,"Broadaxe");
 for(const ph of ["A","B"]) rows[ph].forEach(r=>{ const m=MAPS.find(([a])=>a.test(r.item)); let s="";
   if(m){ const ts=T.filter(t=>m[1].test(t.item)&&(ph==="B"?t.phase==="B later":t.phase!=="B later")); s=[...new Set(ts.map(t=>t.src))].join("; "); }
