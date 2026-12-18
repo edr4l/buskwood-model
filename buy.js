@@ -128,7 +128,7 @@ for(const ph of ["A","B"]){
     const dk=tq(/External decking/,ph); add(ph,"Cladding","Decking 20x120 (chestnut / Douglas fir), 5 mm gaps","4.8 m lengths",Math.ceil(dk/0.125*1.1/4.8),"lengths",r1(dk)+" m²","deck","m² ÷ 0.125 m, +10%","assumed");
     const skirtTail=()=>{ add(ph,"Concrete","Ready-mix GEN1 – skirt wall footing (option, G-45)","per m³ (order in 0.5 m³)",up(tq(/Skirt wall footing/,ph)*1.05,0.5),"m³",r1(tq(/Skirt wall footing/,ph))+" m³","450x200 footing under the skirt (steps inward clear of the post piers)","+5%, 0.5 m³ steps (same pour as the pads)","assumed");
       add(ph,"Masonry","Stainless louvre vent 215x140 + 3 mm mesh (skirt option, G-45)","each",tq(/Plinth vents/,ph),"No.","≈65,000 mm² net","void ventilation (Approved Doc C)","≥500 mm²/m² floor","assumed");
-      add(ph,"Masonry","Steel access door + frame, lockable, ≈700x650 (skirt option, G-45)","each",tq(/Plinth access door/,ph),"No.","1","Mar's way under the floor","","stated"); };
+      add(ph,"Masonry","Steel access door + frame, lockable, ≈700x650 (skirt option, G-45)","each",tq(/Plinth access door/,ph),"No.","1","Omar's way under the floor","","stated"); };
     if(tq(/Plinth Herefordshire stone skirt/,ph)){ const sv=tq(/Plinth Herefordshire stone skirt/,ph);
       add(ph,"Masonry","Herefordshire stone (walling) – skirt wall (option, G-45)","loose, per tonne",Math.ceil(sv*2.3*1.15),"t",r1(sv)+" m³ of wall","stone skirt, 300 thick, set 175 in from the deck edge","2.3 t/m³, +15% selection/waste","assumed");
       add(ph,"Masonry","NHL lime mortar for skirt stone (sand + NHL 3.5) (option, G-45)","per m³ mortar",r1(sv*0.3*1.1),"m³",r1(sv*0.3)+" m³","stone skirt","≈30% of rubble wall volume","assumed");
@@ -136,7 +136,7 @@ for(const ph of ["A","B"]){
       skirtTail(); }
     else if(tq(/Plinth earth-block skirt/,ph)){ const ev=tq(/Plinth earth-block skirt/,ph), bv=tq(/Plinth skirt stone base/,ph), BK=S.floor.plinth.block, face=ev/(S.floor.plinth.t/1000);
       const perM2=1/(((BK.l+BK.joint)/1000)*((BK.h+BK.joint)/1000)), nb=Math.ceil(face*perM2*2*1.08), bvol=nb*BK.l*BK.w*BK.h/1e9;
-      add(ph,"Masonry","Earth blocks 290x140x90, Mar-made, stabilised (option, G-45)","made on site",nb,"blocks",r1(face)+" m² face, two blocks wide","earth-block skirt, set 175 in from the deck edge; laid after the house is built",Math.round(perM2)+"/m² per skin × 2, +8% breakage/cuts","assumed");
+      add(ph,"Masonry","Earth blocks 290x140x90, Omar-made, stabilised (option, G-45)","made on site",nb,"blocks",r1(face)+" m² face, two blocks wide","earth-block skirt, set 175 in from the deck edge; laid after the house is built",Math.round(perM2)+"/m² per skin × 2, +8% breakage/cuts","assumed");
       add(ph,"Masonry","Block mix: site soil (screened) (option, G-45)","from the dig",r1(bvol*1.6*0.65),"m³",r1(bvol)+" m³ of block","earth blocks","≈65% of the mix; ×1.6 loose-to-compressed; site clay to be tested","assumed");
       add(ph,"Aggregates","Sharp sand / crusher run to blend with site clay (option, G-45)","bulk bag ≈0.85 t",Math.ceil(bvol*1.6*0.35*1.7/0.85),"bulk bags",r1(bvol*1.6*0.35)+" m³","earth blocks","≈35% of the mix, 1.7 t/m³; final blend from test blocks","assumed");
       add(ph,"Masonry","Stabiliser for blocks (cement or NHL 5), ~7% by weight (option, G-45)","25 kg bags",Math.ceil(bvol*1950*0.07/25),"bags",Math.round(bvol*1950*0.07)+" kg","earth blocks","1.95 t/m³ × 7%","assumed");
@@ -146,7 +146,7 @@ for(const ph of ["A","B"]){
       add(ph,"Masonry","NHL lime mortar for skirt base course (option, G-45)","per m³ mortar",r1(bv*0.3*1.1),"m³",r1(bv*0.3)+" m³","stone base course","≈30% of rubble volume","assumed");
       add(ph,"Concrete","Ready-mix GEN1 – skirt wall footing (option, G-45)","per m³ (order in 0.5 m³)",up(tq(/Skirt wall footing/,ph)*1.05,0.5),"m³",r1(tq(/Skirt wall footing/,ph))+" m³","450x200 footing under the skirt (steps inward clear of the post piers)","+5%, 0.5 m³ steps (same pour as the pads)","assumed");
       add(ph,"Masonry","Stainless louvre vent 215x140 + 3 mm mesh (skirt option, G-45)","each",tq(/Plinth vents/,ph),"No.","≈65,000 mm² net","void ventilation (Approved Doc C)","≥500 mm²/m² floor","assumed");
-      add(ph,"Masonry","Steel access door + frame, lockable, ≈700x650 (skirt option, G-45)","each",tq(/Plinth access door/,ph),"No.","1","Mar's way under the floor","","stated"); }
+      add(ph,"Masonry","Steel access door + frame, lockable, ≈700x650 (skirt option, G-45)","each",tq(/Plinth access door/,ph),"No.","1","Omar's way under the floor","","stated"); }
     else add(ph,"Cladding","Medite Tricoya Extreme plinth fascia + SS insect mesh","2440x1220 sheet (ripped)",Math.ceil(tq(/Plinth fascia/,ph)*0.5*1.15/2.977),"sheets",r1(tq(/Plinth fascia/,ph))+" m","plinth","≈500 mm average depth, +15%","assumed"); }
   else add(ph,"Cladding","Black-finished vertical boards 22x150 (species/finish TBC)","4.8 m lengths",Math.ceil(clad/0.14*1.15/4.8),"lengths",r1(clad)+" m²","Phase B upper walls","m² ÷ 0.14 m cover, +15%","assumed");
   // roofing: sheets cut to length
@@ -226,11 +226,11 @@ const MAPS=[
  [/Lime plaster|carrier/,/Lime plaster/],[/Clay plaster/,/Clay plaster/],[/ash flooring/,/ash flooring/],[/truss infill/,/Boarded infill/],
  [/Kitchen/,/Kitchen/],[/Sanitaryware/,/Sanitaryware/],[/Internal doors/,/Internal doors/],[/wardrobes/,/wardrobes/],[/sliding screen/,/sliding screen/],[/Stair/,/Stair/],
  [/^PV/,/PV array/],[/Marsh/,/treatment plant/],[/uPVC/,/pipe runs/],[/bat tubes/,/Bat tubes/]];
-const human=s=>s.replace(/\bJV\b/g,"Jengo dwg").replace(/\bJC\b/g,"Jengo calcs").replace(/\bFA\b/g,"Folia").replace(/\bMAR\b/g,"Mar").replace(/\bASM\b/g,"assumed").replace(/\bBA\b/g,"Broadaxe");
+const human=s=>s.replace(/\bJV\b/g,"Jengo dwg").replace(/\bJC\b/g,"Jengo calcs").replace(/\bFA\b/g,"Folia").replace(/\bMAR\b/g,"Omar").replace(/\bASM\b/g,"assumed").replace(/\bBA\b/g,"Broadaxe");
 for(const ph of ["A","B"]) rows[ph].forEach(r=>{ const m=MAPS.find(([a])=>a.test(r.item)); let s="";
   if(m){ const ts=T.filter(t=>m[1].test(t.item)&&(ph==="B"?t.phase==="B later":t.phase!=="B later")); s=[...new Set(ts.map(t=>t.src))].join("; "); }
   r.src=human(s||"model")+" · quantities measured from the 3D model"+(/lengths|sheets|bags|rolls|boards|packs|bulk/.test(r.unit)?" · stock sizes: typical UK merchant sizes (assumed)":""); });
 { const s45=rows.A.find(r=>/^(Earth blocks|Herefordshire stone \(walling\) – skirt)/.test(r.item)); if(s45) rows.A.forEach(r=>{ if(/G-45/.test(r.item)) r.src=s45.src; }); }
-for(const p of ["A","B"]) rows[p].forEach(r=>{ if(/provisional|lagging|UFH|airtight layer – allowance/.test(r.item)&&!/^MVHR:/.test(r.item)) r.src="Provisional plumbing/UFH layout (Claude, from GA100/GA101 fixtures, 1 Dec) · lengths measured from the 3D model · heat source TBC (G-52)"; if(/socket|Consumer unit|Meter box|light point|Light switch|Fused spur|alarm|Back boxes|Cable [0-9]/.test(r.item)) r.src="Provisional electrical layout (Claude, room-by-room allowance, 1 Dec) · lengths measured from the 3D model · electrician to design to BS 7671 (G-53)"; });
+for(const p of ["A","B"]) rows[p].forEach(r=>{ if(/provisional|lagging|UFH|airtight layer – allowance/.test(r.item)&&!/^MVHR:/.test(r.item)) r.src="Provisional plumbing/UFH layout (from GA100/GA101 fixtures, 1 Dec) · lengths measured from the 3D model · heat source TBC (G-52)"; if(/socket|Consumer unit|Meter box|light point|Light switch|Fused spur|alarm|Back boxes|Cable [0-9]/.test(r.item)) r.src="Provisional electrical layout (room-by-room allowance, 1 Dec) · lengths measured from the 3D model · electrician to design to BS 7671 (G-53)"; });
 for(const p of ["A","B"]) rows[p].forEach(r=>{ if(/^MVHR:/.test(r.item)) r.src="21 Degrees quote 21° MVHR-307-26 (21 May 2026)"; });
 require('fs').writeFileSync('buy.json',JSON.stringify({rows,site:site.map(t=>({item:t.item,qty:t.qty,unit:t.unit,phase:t.phase}))}));

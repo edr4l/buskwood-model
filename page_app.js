@@ -3,7 +3,7 @@ const O = generate(SPEC);
 const FFL = SPEC.datum.FFL_A;
 const LAYERS = [
   { id: "site", name: "Site (ground, foundations)", life: "permanent" },
-  { id: "drain", name: "Drainage (cut-off drain, roof water, foul, basin)", life: "permanent", off: true }, // MAR 10 Dec: off at start
+  { id: "drain", name: "Drainage (cut-off drain, roof water, foul, basin)", life: "permanent", off: true }, // Omar 10 Dec: off at start
   { id: "structure", name: "Structure (beams, joists, deck, posts)", life: "30–300 yrs" },
   { id: "skin", name: "Skin (insulation, boards)", life: "~20 yrs" },
   { id: "services", name: "Services (PV, rainwater, MVHR, pipes, wiring)", life: "7–15 yrs" },
@@ -30,8 +30,17 @@ document.getElementById("kpis").innerHTML = [
   ["Assumed lines in takeoff", `${O.takeoff.filter(t => t.status === "assumed").length} of ${O.takeoff.length}`]
 ].map(([k, v]) => `<div>${esc(k)}<b>${esc(v)}</b></div>`).join("");
 document.getElementById("warn").innerHTML = `Lines marked <span class="tag assumed">assumed</span> are not on any drawing yet: they are placeholders so the quantities add up, each tied to a gap in the register. <span class="tag drawn">drawn</span> lines come straight from Jengo's drawings or calcs. Waste allowances are mine and adjustable.`;
-document.getElementById("takeoff").innerHTML = `<thead><tr><th>Phase</th><th>Layer</th><th>Item</th><th>Spec</th><th>Qty</th><th>Unit</th><th>Waste</th><th>Order</th><th>Status</th><th>Source / note</th></tr></thead><tbody>` +
-  O.takeoff.map((t, i) => `<tr id="to${i}" data-g="${(t.groups || []).join(" ")}"><td>${esc(t.phase)}</td><td>${esc(t.layer)}</td><td>${esc(t.item)}</td><td>${esc(t.spec)}</td><td class="n">${fmt(t.qty, 2)}</td><td>${esc(t.unit)}</td><td class="n">${t.waste}%</td><td class="n">${fmt(t.order, 2)}</td><td><span class="tag ${/assumed|gap/.test(t.status) ? "assumed" : t.status === "later" ? "later" : "drawn"}">${esc(t.status)}</span></td><td>${esc(t.src)}${t.note ? " · " + esc(t.note) : ""}</td></tr>`).join("") + `</tbody>`;
+// Origin of each takeoff line, read from its source: the consultant's original, updated by Omar, proposed by Omar (to confirm), or assumed
+const ORIGINS = [[/Jengo|Andy|\bJ[VC]\b/, "Jengo (Andy)"], [/Folia|\bFA\b|\b(?:DD|GA)\d{3}/, "Folia (Matt)"], [/H\+H/, "H+H drainage"], [/Arbor|\bPL\d{3}/, "Arbor"], [/PLAN Design/, "PLAN Design"],
+  [/Broadaxe|\bBA\b/, "Broadaxe quote"], [/Idealcombi|\bIC\b/, "Idealcombi"], [/21 ?Degrees|21°/, "21 Degrees"], [/SP Associates|\bGI\b/, "Site investigation"], [/DGA/, "DGA survey"]];
+const originOf = t => { const s = `${t.src || ""} ${t.note || ""}`, base = (ORIGINS.find(([re]) => re.test(s)) || [])[1];
+  if (/Omar, proposed/.test(s)) return ["prop", "Proposed by Omar (to confirm)", base];
+  if (/\bOmar\b/.test(s)) return ["upd", "Updated by Omar", base];
+  if (base) return ["orig", base, base];
+  return ["asm", /assumed|gap/.test(t.status) ? "Assumed" : "Other", null]; };
+const originTag = t => { const [k, txt] = originOf(t); return `<span class="org org-${k}">${esc(txt)}</span>`; };
+document.getElementById("takeoff").innerHTML = `<thead><tr><th>Phase</th><th>Layer</th><th>Item</th><th>Origin</th><th>Spec</th><th>Qty</th><th>Unit</th><th>Waste</th><th>Order</th><th>Status</th><th>Source / note</th></tr></thead><tbody>` +
+  O.takeoff.map((t, i) => `<tr id="to${i}" data-g="${(t.groups || []).join(" ")}"><td>${esc(t.phase)}</td><td>${esc(t.layer)}</td><td>${esc(t.item)}</td><td>${originTag(t)}</td><td>${esc(t.spec)}</td><td class="n">${fmt(t.qty, 2)}</td><td>${esc(t.unit)}</td><td class="n">${t.waste}%</td><td class="n">${fmt(t.order, 2)}</td><td><span class="tag ${/assumed|gap/.test(t.status) ? "assumed" : t.status === "later" ? "later" : "drawn"}">${esc(t.status)}</span></td><td>${esc(t.src)}${t.note ? " · " + esc(t.note) : ""}</td></tr>`).join("") + `</tbody>`;
 document.getElementById("levels").innerHTML = `<thead><tr><th>Pad</th><th>Position X, Y (mm)</th><th>Existing GL (m AOD)</th><th>Formation (m AOD)</th><th>Top of pad (m AOD)</th><th>Pier</th><th>Pier height</th></tr></thead><tbody>` +
   pads.map((p, i) => { const pr = piers[i], cx = (p.box[0] + p.box[3]) / 2, cy = (p.box[1] + p.box[4]) / 2; return `<tr><td>${esc(p.label.split(" ")[1])}</td><td class="n">${fmt(cx)}, ${fmt(cy)}</td><td class="n">${fmt(FFL + p.gl / 1000, 3)}</td><td class="n">${fmt(FFL + p.form / 1000, 3)}</td><td class="n">${fmt(FFL + p.box[5] / 1000, 3)}</td><td>${esc(pr.label.replace(/^Brick pier P\d+ /, ""))}</td><td class="n">${fmt(pr.h)} mm</td></tr>`; }).join("") + `</tbody>`;
 
@@ -49,9 +58,9 @@ const fOff = new Set(); // foundation parts switched off in the panel
 // drainage layer key: toggles per part (some start off) + the open questions, highlighted in the model
 const DK = SPEC.drainKey, DQ = (SPEC.siteDrain && SPEC.siteDrain.questions) || [];
 if (DK) { DK.parts.forEach(p => { if (p.off) p.groups.forEach(g => fOff.add(g)); });
-  document.querySelector('#layers input[data-l="drain"]').closest("label").insertAdjacentHTML("afterend", `<div class="fkey" style="margin-left:22px">${DK.parts.map((p, i) => `<label class="t"><input type="checkbox" data-dpart="${i}"${p.off ? "" : " checked"}><i style="background:${p.colour}"></i><span>${esc(p.name)}</span></label>`).join("")}`
-    + (DQ.length ? `<label class="t"><input type="checkbox" id="qHi" checked><i style="background:#c026d3"></i><span>Highlight open questions (${DQ.length})</span></label><details style="margin:2px 0 0 0"><summary style="font-size:13px;cursor:pointer">Open questions: click one to zoom to it</summary><div><ol id="qList" style="margin:4px 0 0 18px;padding:0;font-size:12px;line-height:1.35">${DQ.map(q => `<li data-q="${q.id}" style="cursor:pointer;margin-bottom:4px"><b>${esc(q.id)}</b> <span style="opacity:.7">(${esc(q.who)})</span> ${esc(q.text)}</li>`).join("")}</ol></div></details>` : "") + `</div>`); }
-if (SPEC.foundationKey) document.getElementById("layers").insertAdjacentHTML("beforeend", `<div class="fkey"><label class="t"><input type="checkbox" id="fndOn"${SPEC.foundationKey.showAtStart ? " checked" : ""}><span><b>Foundations (below ground)</b></span></label><label class="t" style="margin-left:22px"><input type="checkbox" id="fndFaint" checked><span>Grass solid (orbit below ground to see them); untick to see through the ground</span></label>${SPEC.foundationKey.parts.map((p, i) => `<label class="t"><input type="checkbox" data-fpart="${i}" checked><i style="background:${p.colour}"></i><span>${esc(p.name)}</span></label>`).join("")}</div>`);
+  document.querySelector('#layers input[data-l="drain"]').closest("label").insertAdjacentHTML("afterend", `<details class="sub"><summary>Drainage parts &amp; open questions</summary><div class="fkey">${DK.parts.map((p, i) => `<label class="t"><input type="checkbox" data-dpart="${i}"${p.off ? "" : " checked"}><i style="background:${p.colour}"></i><span>${esc(p.name)}</span></label>`).join("")}`
+    + (DQ.length ? `<label class="t"><input type="checkbox" id="qHi" checked><i style="background:#c026d3"></i><span>Highlight open questions (${DQ.length})</span></label><details style="margin:2px 0 0 0"><summary>Open questions: click one to zoom to it</summary><div><ol id="qList" style="margin:4px 0 0 18px;padding:0;font-size:14px;line-height:1.4">${DQ.map(q => `<li data-q="${q.id}" style="cursor:pointer;margin-bottom:4px"><b>${esc(q.id)}</b> <span style="opacity:.7">(${esc(q.who)})</span> ${esc(q.text)}</li>`).join("")}</ol></div></details>` : "") + `</div></details>`); }
+if (SPEC.foundationKey) document.getElementById("layers").insertAdjacentHTML("beforeend", `<div class="fkey"><label class="t"><input type="checkbox" id="fndOn"${SPEC.foundationKey.showAtStart ? " checked" : ""}><span><b>Foundations (below ground)</b></span></label><label class="t" style="margin-left:22px"><input type="checkbox" id="fndFaint" checked><span>Grass solid (orbit below ground to see them); untick to see through the ground</span></label><details class="sub"><summary>Foundation parts (${SPEC.foundationKey.parts.length})</summary><div>${SPEC.foundationKey.parts.map((p, i) => `<label class="t"><input type="checkbox" data-fpart="${i}" checked><i style="background:${p.colour}"></i><span>${esc(p.name)}</span></label>`).join("")}</div></details></div>`);
 
 // ---- three.js ----
 const fig = document.getElementById("fig");
@@ -92,7 +101,7 @@ const stoneTex = makeTex(k => { k.fillStyle = "#4f4338"; k.fillRect(0, 0, 1024, 
       k.fillStyle = "rgba(255,255,255,0.10)"; k.fillRect(x0 + 4, y0 + 3, ww - 8, 6); k.fillStyle = "rgba(0,0,0,0.12)"; k.fillRect(x0 + 4, y0 + hh - 8, ww - 8, 6);
       x += w; }
     y += h; } });
-// compressed / rammed earth blocks (Mar-made), 290 long x 90 high courses, 10 mm earth-lime joints, half-bond; 1024 px = 1 m
+// compressed / rammed earth blocks (Omar-made), 290 long x 90 high courses, 10 mm earth-lime joints, half-bond; 1024 px = 1 m
 const earthTex = makeTex(k => { k.fillStyle = "#9c8466"; k.fillRect(0, 0, 1024, 1024); const L = 307, H = 102, J = 10;
   for (let r = 0; r * H < 1024; r++) { const off = r % 2 ? L / 2 : 0;
     for (let x = -off; x < 1024; x += L) { const base = 150 + rnd() * 30, red = 16 + rnd() * 22;
@@ -208,7 +217,7 @@ const land = new THREE.Group(); scene.add(land);
     const a = j * n + i; idx.push(a, a + 1, a + n, a + 1, a + n + 1, a + n); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
   land.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
-  // trees and hedges: removed until Mar supplies real positions
+  // trees and hedges: removed until Omar supplies real positions
   // sky dome
   const skyG = new THREE.SphereGeometry(900, 32, 16), sc = [], top = new THREE.Color(0x7fa7d6), hor = new THREE.Color(0xdfe8ee);
   for (let i = 0; i < skyG.attributes.position.count; i++) { const t = Math.max(0, skyG.attributes.position.getY(i) / 900); const cc = hor.clone().lerp(top, Math.pow(t, 0.6)); sc.push(cc.r, cc.g, cc.b); }
@@ -258,7 +267,7 @@ label("Phase B walls (massing only)", -7000, -6000, 3000, ctxB); label("N ↑", 
 // room names (Folia GA100/GA101)
 const roomsGrp = new THREE.Group(); scene.add(roomsGrp);
 O.rooms.forEach(r => { const s = label(`${r.lv === "BF" ? "FF · " : ""}${r.name}${r.area ? "  " + r.area : ""}`, r.x - 1200, r.y, r.z + 1300, roomsGrp); s.userData.phase = r.phase; s.userData.lv = r.lv; s.scale.multiplyScalar(0.55); s.material.depthTest = true; /* hidden behind walls and roofs: names show only where you can see into the room */ });
-// room dimensions (MAR 6 Dec): length and width lines on each room's floor, toggled under Look inside
+// room dimensions (Omar 6 Dec): length and width lines on each room's floor, toggled under Look inside
 const dimsGrp = new THREE.Group(); dimsGrp.visible = false; scene.add(dimsGrp);
 { const D = SPEC.interior.roomDims, floorZ = {}; O.rooms.forEach(r => { floorZ[r.lv] = r.z; });
   const mat = new THREE.MeshBasicMaterial({ color: D.colour });
@@ -378,7 +387,7 @@ document.getElementById("asm").addEventListener("change", e => { meshes.forEach(
 document.getElementById("reset").addEventListener("click", home);
 const size = () => { const w = fig.clientWidth, h = fig.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
 const ro = new ResizeObserver(size); ro.observe(fig); size(); layout();
-// MAR 18 Dec: a trackpad pinch over the header or panel zoomed the whole page (browser pinch-zoom), pushing Tables, Walk and Layers off screen.
+// Omar 18 Dec: a trackpad pinch over the header or panel zoomed the whole page (browser pinch-zoom), pushing Tables, Walk and Layers off screen.
 // Block page zoom-in; still allow zooming back out if the page is already zoomed. Pinch over the 3D view still zooms the model.
 document.addEventListener("wheel", e => { if (!e.ctrlKey) return; const sc = window.visualViewport ? visualViewport.scale : 1; if (e.deltaY < 0 || sc <= 1.001) e.preventDefault(); }, { passive: false });
 ["gesturestart", "gesturechange"].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
@@ -448,7 +457,7 @@ const walkStep = () => { const t = performance.now(), dt = Math.min(0.05, (t - t
   const dir = new THREE.Vector3(Math.sin(walk.yaw) * Math.cos(walk.pitch), Math.sin(walk.pitch), -Math.cos(walk.yaw) * Math.cos(walk.pitch));
   cam.lookAt(cam.position.clone().add(dir)); };
 
-// person for scale (MAR 6 Dec): stands at the far side of the room you face when walking, else where the view is centred
+// person for scale (Omar 6 Dec): stands at the far side of the room you face when walking, else where the view is centred
 const person = (() => { const P = SPEC.interior.scalePerson, H = P.height / 1000, k = H / 1.83, g = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ color: P.colour }), skin = new THREE.MeshLambertMaterial({ color: 0xd8b89a });
   const box = (w, h, d, x, y, z, m = mat) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w * k, h * k, d * k), m); b.position.set(x * k, y * k, z * k); g.add(b); };
   const sh = P.shoulder / 1000 / k;

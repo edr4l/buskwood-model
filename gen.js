@@ -192,7 +192,7 @@ function generate(S) {
   // ---- Phase B slab build-up (deferred) — FA DD101 ----
   const iX0 = ox0 + sk + bk, iX1 = ox1 - sk - bk, iY0 = oy0 + sk + bk, iY1 = oy1 - sk - bk, Sl = PB.slab;
   let z = PB.FFLrel;
-  [["bscreed", `${PB.screed.t} concrete screed + UFH (finished floor, MAR)`, PB.screed.t, "space"], ["bslab", "150 RC20/25 slab, A193", Sl.rc, "structure"], ["bdpm", "1200g DPM", 0, "skin"], ["beps", "250 EPS70 (Jabfloor HP)", Sl.eps, "skin"], ["bsand", "Sand blinding", Sl.sand, "site"], ["bhardcore", "Hardcore", Sl.hardcore, "site"]].forEach(([grp, lbl, t, layer]) => {
+  [["bscreed", `${PB.screed.t} concrete screed + UFH (finished floor, Omar)`, PB.screed.t, "space"], ["bslab", "150 RC20/25 slab, A193", Sl.rc, "structure"], ["bdpm", "1200g DPM", 0, "skin"], ["beps", "250 EPS70 (Jabfloor HP)", Sl.eps, "skin"], ["bsand", "Sand blinding", Sl.sand, "site"], ["bhardcore", "Hardcore", Sl.hardcore, "site"]].forEach(([grp, lbl, t, layer]) => {
     const tt = Math.max(t, 2); add({ phase: "B", layer, group: grp, label: lbl + " (Phase B, later)", box: [iX0, iY0, z - tt, iX1, iY1, z], src: grp === "bscreed" ? PB.screed.src : Sl.src, status: grp === "bscreed" ? "stated" : "later", later: grp !== "bscreed" }); z -= t; });
   const slabFormation = z;
   PB.internalBlocks.forEach((w, i) => add({ phase: "Bf", layer: "site", group: "bblock", label: `Internal 100 thermal block wall ${i + 1} (no foundation drawn)`, box: [iX0, w.y0, slabFormation, iX1, w.y1, PB.FFLrel], h: PB.FFLrel - slabFormation, len: iX1 - iX0, src: PB.internalSrc, status: "assumed" }));
@@ -250,7 +250,7 @@ function generate(S) {
     add({ layer: "skin", group: "insul", label: `Floor insulation bay ${i ? "N" : "S"} (Warmcel)`, box: [x0, y0, joistBot, x1, y1, joistTop], src: F.insulation.src, status: "assumed" });
     add({ layer: "skin", group: "underside", label: `Underside closure board bay ${i ? "N" : "S"}`, box: [x0, y0, joistBot - F.underside.t, x1, y1, joistBot], src: F.underside.src, status: "assumed" });
   });
-  // ---- Stone skirt round the Phase A platform edge (MAR 30 Nov, G-45) ----
+  // ---- Stone skirt round the Phase A platform edge (Omar 30 Nov, G-45) ----
   const PL = F.plinth;
   if (PL) {
     const stoneSk = PL.material !== "earth blocks", T = PL.t, deckSoffit = -(S.deck.boardT + S.deck.beam.d), obst = S.posts.list.map(([x, y]) => ({ x, y, sx: 215, sy: 215 })); // stone runs past the ground-beam piers (built round them); stops either side of the post piers so the posts stay clear of the stone
@@ -273,7 +273,7 @@ function generate(S) {
           segs = [[u, d0], [d1, v]].filter(([q, w]) => w - q > 5);
           add({ layer: "skin", group: "pstone", label: stoneSk ? "Stone over access door (on a lintel)" : "Earth blocks over access door (on a lintel)", box: bx(dTop, topZ, lo, hi, d0, d1), len: d1 - d0, src: PL.src, status: "stated", face: (d1 - d0) * (topZ - dTop) / 1e6 });
           add({ layer: "skin", group: stoneSk ? "pstone" : "pbase", label: "Stone under access door", box: bx(fTop, glH + 50, lo, hi, d0, d1), len: d1 - d0, src: PL.src, status: "stated", face: (d1 - d0) * Math.max(0, glH + 50 - fTop) / 1e6 });
-          if (hz.x0 >= u && hz.x0 < v) add({ layer: "skin", group: "hatch", label: `Locked steel access door ${hz.x1 - hz.x0}x${Math.round(dTop - glH - 50)} (Mar's way under)`, box: bx(glH + 50, dTop, lo - 5, lo + 35, hz.x0, hz.x1), src: hz.src, status: "stated" }); }
+          if (hz.x0 >= u && hz.x0 < v) add({ layer: "skin", group: "hatch", label: `Locked steel access door ${hz.x1 - hz.x0}x${Math.round(dTop - glH - 50)} (Omar's way under)`, box: bx(glH + 50, dTop, lo - 5, lo + 35, hz.x0, hz.x1), src: hz.src, status: "stated" }); }
         if (stoneSk) { segs.forEach(([q, w]) => add({ layer: "skin", group: "pstone", label: `Herefordshire stone skirt, ${R.side}, ${T} thick`, box: bx(fTop, topZ, lo, hi, q, w), len: w - q, h: topZ - fTop, src: PL.stoneSrc || PL.src, status: "stated", face: (w - q) * (topZ - fTop) / 1e6, vol: (w - q) * T * (topZ - fTop) / 1e9 })); vents.push({ R, u, v, out: R.ax === "X" ? (R.at < 4000 ? lo : hi) : hi, h: topZ - gl, topZ }); continue; }
         const zb = Math.min(topZ, gl + (PL.baseAboveGL || 0));
         segs.forEach(([q, w]) => { if (zb - fTop > 5) add({ layer: "skin", group: "pbase", label: `Skirt stone base course + DPC, ${R.side}`, box: bx(fTop, zb, lo, hi, q, w), len: w - q, h: zb - fTop, src: PL.src, status: "assumed", face: (w - q) * Math.max(0, zb - gl) / 1e6, vol: (w - q) * T * (zb - fTop) / 1e9 });
@@ -316,13 +316,13 @@ function generate(S) {
   ra.xs.forEach((x, i) => { seg({ layer: "structure", group: "rafterA", label: `A rafter R${i + 1} (S slope) ${ra.name}`, p0: [x, ra.y0, topA(ra.y0)], p1: [x, RA.ridgeY - 45, topA(RA.ridgeY - 45)], b: ra.b, d: ra.d, src: ra.src, status: "drawn" });
     seg({ layer: "structure", group: "rafterA", label: `A rafter R${i + 1} (N slope) ${ra.name}`, p0: [x, RA.ridgeY + 45, topA(RA.ridgeY + 45)], p1: [x, ra.y1, topA(ra.y1)], b: ra.b, d: ra.d, src: ra.src, status: "drawn" }); });
   { const r = RA.ridge, sp = r.split;
-    if (!sp) add({ layer: "structure", group: "ridgeA", inVault: true /* MAR 6 Dec: not to be seen from inside (G-56) */, label: r.name, box: [r.x0, RA.ridgeY - r.b / 2, RA.topAtRidge - r.d, r.x1, RA.ridgeY + r.b / 2, RA.topAtRidge], len: r.x1 - r.x0, src: r.src, status: "drawn" });
+    if (!sp) add({ layer: "structure", group: "ridgeA", inVault: true /* Omar 6 Dec: not to be seen from inside (G-56) */, label: r.name, box: [r.x0, RA.ridgeY - r.b / 2, RA.topAtRidge - r.d, r.x1, RA.ridgeY + r.b / 2, RA.topAtRidge], len: r.x1 - r.x0, src: r.src, status: "drawn" });
     else { const cuts = [r.x0, ...RA.intTruss.at.map(t => t.x).sort((a, b) => a - b), r.x1]; // lengths butt-jointed on each truss centreline
       for (let k = 0; k < cuts.length - 1; k++) { const b = sp.b[k] ?? sp.b[sp.b.length - 1], x0 = cuts[k], x1 = cuts[k + 1];
         add({ layer: "structure", group: "ridgeA", inVault: true, label: `Ridge length ${k + 1} of ${cuts.length - 1}: ${b}x${sp.d} ${sp.grade} glulam, ${((x1 - x0) / 1000).toFixed(2)} m long, jointed over ${k === 0 ? "truss 1" : k === cuts.length - 2 ? "truss 2" : "trusses 1 and 2"}`, box: [x0, RA.ridgeY - b / 2, RA.topAtRidge - sp.d, x1, RA.ridgeY + b / 2, RA.topAtRidge], len: x1 - x0, b, d: sp.d, src: sp.src, status: "assumed" }); } } }
   { const T = RA.intTruss; T.at.forEach(t => { const lbl = `Internal feature truss – ${t.name}`, src = `${T.src}; ${t.src}`;
     add({ layer: "structure", group: "truss", label: `${lbl} – ${T.tie.name}`, box: [t.x - T.tie.b / 2, T.y0, T.tie.topZ - T.tie.d, t.x + T.tie.b / 2, T.y1, T.tie.topZ], len: T.y1 - T.y0, src, status: "drawn" });
-    // MAR 29 Nov (revised): truss rafters sit in the rafter zone, lined over with the vault; only the tie beam shows below the ceiling (as JV 1006)
+    // Omar 29 Nov (revised): truss rafters sit in the rafter zone, lined over with the vault; only the tie beam shows below the ceiling (as JV 1006)
     [[T.y0, RA.ridgeY - 45], [RA.ridgeY + 45, T.y1]].forEach(([a, b], k) => seg({ layer: "structure", group: "truss", label: `${lbl} – ${T.rafter.name} (${k ? "N" : "S"}), within rafter zone`, p0: [t.x, a, topA(a)], p1: [t.x, b, topA(b)], b: T.rafter.b, d: T.rafter.d, src, status: "drawn", inVault: true /* hidden in walk mode: the lined ceiling covers it */ })); }); }
   const cz = 125 / Math.cos(RA.pitch * Math.PI / 180);
   [["canopyS", "S"], ["canopyN", "N"]].forEach(([k, side]) => { const c = RA[k]; c.xs.forEach((x, i) => seg({ layer: "structure", group: "canopyRafter", label: `${side} canopy rafter ${i + 1} ${c.name}`, p0: [x, c.y0, topA(c.y0)], p1: [x, c.y1, topA(c.y1)], b: c.b, d: c.d, src: c.src, status: "drawn" })); });
@@ -477,7 +477,7 @@ function generate(S) {
 
   // ---- WALLS: Phase B twin-stud, balloon frame over two storeys ----
   { const WB = W.B, BM = W.Bmeta, cB0 = Math.cos(RB.pitch * Math.PI / 180), rafDB = RB.rafters.d / Math.cos(RB.pitch * Math.PI / 180), z0 = PB.FFLrel, plateZ1 = z0 + 38 * W.plates.bottom;
-    // stone runs down to 150 below ground where the ground falls below the platform (MAR 10 Dec: no bare block showing)
+    // stone runs down to 150 below ground where the ground falls below the platform (Omar 10 Dec: no bare block showing)
     const stoneZ0 = PB.platform.z, stoneZ1 = PB.FFLrel + BM.stoneTopRel, FJ = PB.ffJoists;
     const aRoofTop = y => (y > S.roofFinish.A.y0 && y < S.roofFinish.A.y1) ? topA(y) + 140 : null; // Phase A roof finish against B's east wall
     Object.entries(WB).forEach(([side, w]) => {
@@ -552,7 +552,7 @@ function generate(S) {
       strip(w.stone[0], w.stone[1], (a, b, m) => minus(Math.min(stoneZ0, (([gx, gy]) => Math.min(PGL(gx, gy), PGL(...P(a, outerFace - w.dir * 162, 0)), PGL(...P(b, outerFace - w.dir * 162, 0))))(P((a + b) / 2, outerFace - w.dir * 162, 0)) - 150), stoneZ1, holes(m)).forEach(([za, zb]) => add({ phase: "B", layer: "skin", group: "wstone", label: `${nm} wall 200 Herefordshire stone leaf`, box: bx(a, b, outerFace - w.dir * 62, outerFace - w.dir * 262, za, zb), area: A(a, b, za, zb), src: BM.stoneSrc, status: "assumed" })));
       strip(w.from, w.to, (a, b, m) => { const cm = (outerFace + innerFace) / 2, ta = topAt(a, cm), tb = topAt(b, cm), top = Math.max(ta, tb);
         minus(z0, top, holes(m)).forEach(([za, zb]) => { const rake = zb === top && Math.abs(ta - tb) > 1, sl = rake ? { slope: [isX ? "x" : "y", ta, tb] } : {}, ar = rake ? (b - a) * ((ta + tb) / 2 - za) / 1e6 : A(a, b, za, zb); // sloped tops: no steps under the roof
-          add({ phase: "B", layer: "skin", group: "wins", label: `${nm} wall Warmcel ${WD}`, ...sl, box: bx(a, b, outerFace, innerFace, za, zb), area: ar, src: "FA DD101 / MAR wall depth", status: "drawn" });
+          add({ phase: "B", layer: "skin", group: "wins", label: `${nm} wall Warmcel ${WD}`, ...sl, box: bx(a, b, outerFace, innerFace, za, zb), area: ar, src: "FA DD101 / Omar wall depth", status: "drawn" });
           add({ phase: "B", layer: "skin", group: "wpro", label: `${nm} wall 12 Propassiv (airtight)`, ...sl, box: bx(a, b, innerFace, innerFace + w.dir * 12, za, zb), area: ar, src: W.layersIn[0].src, status: "drawn" }); }); });
     });
   }
@@ -560,7 +560,7 @@ function generate(S) {
   // ---- INTERIOR: partitions, stair, first-floor deck (Folia GA100/GA101) ----
   { const IN = S.interior, cA = Math.cos(RA.pitch * Math.PI / 180), cB = Math.cos(RB.pitch * Math.PI / 180), FJ = PB.ffJoists, ffl = FJ.topRel + IN.ffDeck.t;
     const zr = { A: [0, (x, y) => topA(y) - IN.ceilingZoneA / cA], BG: [PB.FFLrel, () => FJ.topRel - FJ.depth], BF: [ffl, (x) => topB(x) - IN.ceilingZoneB / cB] };
-    const TT = RA.intTruss, tieBot = TT.tie.topZ - TT.tie.d, tieTop = TT.tie.topZ; // MAR 6 Dec: ties stay visible full span: walls under a truss stop below the tie and restart above it
+    const TT = RA.intTruss, tieBot = TT.tie.topZ - TT.tie.d, tieTop = TT.tie.topZ; // Omar 6 Dec: ties stay visible full span: walls under a truss stop below the tie and restart above it
     const trussIn = (lv, x0, x1, alongX) => lv === "A" && !alongX && TT.at.some(t => t.x > x0 && t.x < x1);
     IN.walls.forEach(w => { const [x0, y0, x1, y1] = w.box, alongX = (x1 - x0) > (y1 - y0), [zb, top] = zr[w.lv], ph = w.lv === "A" ? "A" : "B", L = alongX ? x1 - x0 : y1 - y0;
       const grp = w.kind === "screen" ? "partScreen" : w.kind === "structural" ? "partStruct" : "partition", lbl = `${w.lv === "A" ? "A" : w.lv === "BG" ? "B ground" : "B first"} floor – ${w.name}`;
@@ -660,7 +660,7 @@ function generate(S) {
       const cab = (grp, label, P, ph, r = 9) => { let L = 0; for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]]; const d = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]); L += d;
         ae(grp, label, [Math.min(a[0], b[0]) - r, Math.min(a[1], b[1]) - r, Math.min(a[2], b[2]) - r, Math.max(a[0], b[0]) + r, Math.max(a[1], b[1]) + r, Math.max(a[2], b[2]) + r], ph, { len: d }); } return L; };
       cab("eltails", "Meter tails 25 mm² + earth, meter to consumer unit", [[mt.x, mt.y, (mt.z0 + mt.z1) / 2], [mt.x, mt.yIn, (mt.z0 + mt.z1) / 2], [mt.x, mt.yIn, -40], [cu.x + 20, mt.yIn, -40], [cu.x + 20, cu.y, -40], [cu.x + 20, cu.y, cu.z0]], "A", 14);
-      // windows, glazed doors and doors: no sockets on or under them (MAR 1 Dec)
+      // windows, glazed doors and doors: no sockets on or under them (Omar 1 Dec)
       const obst = M.filter(m => /^(glass|window|door)$/.test(m.group) && m.box).map(m => m.box);
       const blocked = (x, y, f, hw) => obst.some(b => f === "S" || f === "N" ? (x + hw + 250 > b[0] && x - hw - 250 < b[3] && y > b[1] - 500 && y < b[4] + 500)   : (y + hw + 250 > b[1] && y - hw - 250 < b[4] && x > b[0] - 500 && x < b[3] + 500));
       // a socket must sit on a real wall: an internal partition (GA100/101) or the inside face of an external wall
@@ -746,15 +746,15 @@ function generate(S) {
         spans.forEach(([p, q]) => { const n = Math.max(1, Math.ceil((q - p) / 150)), hole = wins.find(([w0, w1]) => p >= w0 - 1 && q <= w1 + 1); for (let k = 0; k < n; k++) { const u = p + (q - p) * k / n, v = p + (q - p) * (k + 1) / n, xm = ax === "X" ? (u + v) / 2 : (a0 + a1) / 2, ym = ax === "X" ? (b0 + b1) / 2 : (u + v) / 2, zt = top(xm, ym), tu = ax === "X" ? top(u, ym) : top(xm, u), tv = ax === "X" ? top(v, ym) : top(xm, v);
           const zs = hole ? [[zb, Math.min(hole[2], zt)], [Math.max(hole[3], zb), zt]] : [[zb, zt]];
           zs.filter(([z0, z1]) => z1 - z0 > 20).forEach(([z0, z1]) => add({ phase: ph, layer: "space", group: "clay", interior: true, label: `${bt.name} – clay plaster`, ...(z1 === zt ? { slope: [ax === "X" ? "x" : "y", tu, tv] } : {}), box: ax === "X" ? [u, b0, z0, v, b1, z1] : [a0, u, z0, a1, v, z1], area: (v - u) * (z1 - z0) / 1e6, src: IN.finishes.src, status: "stated" })); } }); }); });
-    // boarded infill closing the void above the internal truss tie (as Mar's reference photo)
+    // boarded infill closing the void above the internal truss tie (as Omar's reference photo)
     { const T = RA.intTruss, ceil = y => topA(y) - IN.ceilingZoneA / cA, dy = (RA.topAtRidge - IN.ceilingZoneA / cA - T.tie.topZ) / tA;
       T.at.filter(t => !t.open).forEach(t => { for (let y = RA.ridgeY - dy; y < RA.ridgeY + dy - 1; y += 150) { const y1 = Math.min(y + 150, RA.ridgeY + dy), zt = Math.max(ceil(y), ceil(y1));
         if (Math.min(ceil(y), ceil(y1)) > T.tie.topZ + 20) add({ layer: "space", group: "boardInfill", interior: true, slope: ["y", ceil(y), ceil(y1)], label: `Boarded infill above the ${t.name} tie (closes the void to the vault)`, box: [t.x - 45, y, T.tie.topZ, t.x + 45, y1, zt], area: 2 * (y1 - y) * ((ceil(y) + ceil(y1)) / 2 - T.tie.topZ) / 1e6, src: IN.finishes.src, status: "stated" }); } }); }
-    // concrete-look floors (MAR 6 Dec): sit 1 mm proud of the ash so they read on top of it
+    // concrete-look floors (Omar 6 Dec): sit 1 mm proud of the ash so they read on top of it
     if (IN.concreteFloors) { const CF = IN.concreteFloors, flz = { A: 0, BG: PB.FFLrel, BF: ffl };
       [...CF.rooms, ...(CF.bathrooms ? IN.bathrooms.map(b => ({ lv: b.lv, name: b.name, rect: b.rect })) : [])].forEach(r => { const [x0, y0, x1, y1] = r.rect, z = flz[r.lv];
         add({ phase: r.lv === "A" ? "A" : "B", layer: "space", group: "floorConc", interior: true, label: `Concrete-look floor – ${r.name}`, box: [x0, y0, z - CF.t + 1, x1, y1, z + 1], area: (x1 - x0) * (y1 - y0) / 1e6, src: CF.src, status: "assumed" }); }); }
-    // curtain under the truss 2 tie (MAR 6 Dec): drawn = square-wave pleats along the run; open = parked stacks at both ends
+    // curtain under the truss 2 tie (Omar 6 Dec): drawn = square-wave pleats along the run; open = parked stacks at both ends
     if (IN.curtain) { const K = IN.curtain, T = RA.intTruss, zb = zr.A[0] + K.floorGap, zt = T.tie.topZ - T.tie.d - K.gapUnderTie;
       const folds = (a, b, pitch, depth, state) => { let k = 0; for (let y = a; y < b - 1; y += pitch, k++) { const y1 = Math.min(y + pitch, b), off = (k % 2 ? 1 : -1) * depth / 2;
           add({ phase: "A", layer: "stuff", group: "curtain", curtain: state, interior: true, label: `${K.name} (${state === "closed" ? "drawn" : "open"})`, box: [K.x + off - K.thick / 2, y, zb, K.x + off + K.thick / 2, y1, zt], area: (y1 - y) * (zt - zb) / 1e6, src: K.src, status: "assumed" });
@@ -762,11 +762,11 @@ function generate(S) {
       folds(K.y0, K.y1, K.pleat, K.depth, "closed");
       folds(K.y0, K.y0 + K.stackLen, K.stackLen / 6, K.stackDepth, "open"); folds(K.y1 - K.stackLen, K.y1, K.stackLen / 6, K.stackDepth, "open");
       add({ phase: "A", layer: "stuff", group: "curtainTrack", interior: true, label: "Curtain track recessed in the truss 2 tie underside", box: [K.x - 15, K.y0, zt, K.x + 15, K.y1, zt + K.gapUnderTie], len: K.y1 - K.y0, src: K.src, status: "assumed" }); }
-    // tie casing (MAR 6 Dec): where a truss tie runs inside a wall, timber lining flush with both wall faces so the beam reads full span
+    // tie casing (Omar 6 Dec): where a truss tie runs inside a wall, timber lining flush with both wall faces so the beam reads full span
     IN.walls.filter(w => trussIn(w.lv, w.box[0], w.box[2], false) && (w.box[3] - w.box[1]) > (w.box[2] - w.box[0])).forEach(w => { const [x0, y0, x1, y1] = w.box, pt = IN.finishes.panelT;
       const pnl = side => (IN.finishes.panels || []).some(P => P.lv === "A" && P.side === side && Math.abs(P.face[0] - (side === "E" ? x1 : x0)) < 1 && Math.abs(P.face[0] - P.face[2]) < 1);
-      add({ phase: "A", layer: "structure", group: "truss", interior: true, label: `Internal feature truss – tie casing over ${w.name}`, box: [x0 - (pnl("W") ? pt : 0), y0, tieBot, x1 + (pnl("E") ? pt : 0), y1, tieTop], len: y1 - y0, src: "MAR 6 Dec: timber casing so the tie reads full span over the wall", status: "assumed" }); });
-    // timber-boarded wall panels (MAR 6 Dec), floor to ceiling, following the vault
+      add({ phase: "A", layer: "structure", group: "truss", interior: true, label: `Internal feature truss – tie casing over ${w.name}`, box: [x0 - (pnl("W") ? pt : 0), y0, tieBot, x1 + (pnl("E") ? pt : 0), y1, tieTop], len: y1 - y0, src: "Omar 6 Dec: timber casing so the tie reads full span over the wall", status: "assumed" }); });
+    // timber-boarded wall panels (Omar 6 Dec), floor to ceiling, following the vault
     (IN.finishes.panels || []).forEach(P => { const [x0, y0, x1, y1] = P.face, t = IN.finishes.panelT, [zb, top] = zr[P.lv], alongY = Math.abs(x1 - x0) < 1, a0 = alongY ? y0 : x0, a1 = alongY ? y1 : x1;
       for (let a = a0; a < a1 - 1; a += 150) { const b = Math.min(a + 150, a1), cap = P.zTop || 1e9, ta = Math.min(cap, alongY ? top(x0, a) : top(a, y0)), tb = Math.min(cap, alongY ? top(x0, b) : top(b, y0)), zt = Math.max(ta, tb);
         const box = alongY ? (P.side === "E" ? [x0, a, zb, x0 + t, b, zt] : [x0 - t, a, zb, x0, b, zt]) : (P.side === "S" ? [a, y0 - t, zb, b, y0, zt] : [a, y0, zb, b, y0 + t, zt]);
@@ -1023,7 +1023,7 @@ function generate(S) {
   row("B now", "Site", "Strip 750×450 (cast with A)", "GEN1 mass concrete", sum(by("strip"), vol), "m³", 5, st.src, "drawn", `${r(sum(by("strip"), m => m.len) / 1000, 1)} m run incl. north extension`);
   row("B now", "Site", "Celcon thermal block to FFL B", "2 × 100 Celcon 3.6N leaves (W, S, N sides)", faceArea("bcelcon"), "m² face", 5, PB.dd101.src, "drawn", `≈${Math.round(faceArea("bcelcon") * 10)} blocks 440×215`);
   row("B now", "Site", "EPS core between Celcon leaves", "120 EPS (grade TBC)", vB("bcore"), "m³", 10, PB.dd101.src, "drawn");
-  row("B now", "Site", "Dense blockwork below ground (outer leaf)", "200 dense concrete block, frost-resistant mortar", faceArea("bstone"), "m² face", 5, PB.dd101.src + "; MAR: no stone below ground", "stated", "Herefordshire stone starts at ground level (wall stage)");
+  row("B now", "Site", "Dense blockwork below ground (outer leaf)", "200 dense concrete block, frost-resistant mortar", faceArea("bstone"), "m² face", 5, PB.dd101.src + "; Omar: no stone below ground", "stated", "Herefordshire stone starts at ground level (wall stage)");
   row("B now", "Site", "East wall masonry (shared with A)", "365 outer skin + 100 thermal block (Jengo)", faceArea("bskin") + faceArea("bblock"), "m² face", 5, PB.blockSrc, "drawn", "incl. internal 100 blocks (G-22) and A's west wall block");
   row("B now", "Site", "Level platform round Phase B – cut", `to ${(S.datum.FFL_A + PF.z / 1000).toFixed(3)} m AOD, ${PF.apron / 1000} m apron W/S/N, 1:${PF.batter} batters`, pCut, "m³ (solid)", 25, PF.src, "assumed", "mostly west of B; no retaining wall assumed (G-25)");
   row("B now", "Site", "Level platform round Phase B – fill", "site-won from the cut, compacted in layers", pFill, "m³", 10, PF.src, "assumed", "mostly east and south of B; net cut/fill " + r(pCut - pFill, 1) + " m³");
@@ -1082,7 +1082,7 @@ function generate(S) {
     row("B later", "Skin", "B breather membrane", "Solitex Fronta, taped", arB("wply") * 1.1, "m²", 10, Wl.layersOut[1].src, "drawn");
     row("B later", "Skin", "B Herefordshire stone leaf 200", "to ~first floor, W/S/N + exposed E; wall ties + Surecav cavity", arB("wstone"), "m² face", 10, Wl.Bmeta.stoneSrc, "assumed", `≈${r(arB("wstone") * 0.2, 1)} m³ stone`);
     row("B later", "Skin", "B black cladding above stone", "vertical boards, black finish (species/finish TBC), on 38+38 battens", arB("wcladBk"), "m²", 15, Wl.Bmeta.cladSrc, "stated", `battens ≈${Math.round(arB("wcladBk") / 0.6 * 2)} m`);
-    row("B later", "Skin", "B wall insulation", `Warmcel ${WD}`, arB("wins") * WD / 1000 * Wl.warmcelDensity * 0.93, "kg", 10, "FA DD101 / MAR", "drawn", `${r(arB("wins") * WD / 1000 * 0.93, 1)} m³`);
+    row("B later", "Skin", "B wall insulation", `Warmcel ${WD}`, arB("wins") * WD / 1000 * Wl.warmcelDensity * 0.93, "kg", 10, "FA DD101 / Omar", "drawn", `${r(arB("wins") * WD / 1000 * 0.93, 1)} m³`);
     row("B later", "Skin", "B airtight board inside", "12 Propassiv, taped", arB("wpro"), "m²", 10, Wl.layersIn[0].src, "drawn", `≈${Math.ceil(arB("wpro") * 1.1 / 2.977)} sheets`);
     const units = []; Object.values(Wl.B).forEach(w => w.openings.forEach(o => o.units.forEach(u => units.push({ ...u, ref: o.ref }))));
     units.forEach(u => row("B later", "Skin", `Window/door ${u.ref.split(" (")[0]} pos ${u.pos}`, `${u.w}x${u.h} ${u.name}`, 1, "No.", 0, "Idealcombi 562436-1", "drawn", "head height scaled from GA600/601 (ASM)"));
@@ -1100,7 +1100,7 @@ function generate(S) {
       row("A", "Space plan", "Lime plaster – vaulted ceiling", "lime plaster on carrier under service battens", ceilA, "m²", 10, IN.finishes.src, "stated");
       row("A", "Space plan", "Clay plaster – bathrooms", "En-suite + WC walls", ar("clay", isA), "m²", 10, IN.finishes.src, "stated");
       row("A", "Space plan", "Boarded infill above internal truss tie", "T&G boards both faces on light frame", ar("boardInfill", isA), "m² (both faces)", 12, IN.finishes.src, "stated", "closes the void between tie and vault");
-      row("A", "Space plan", "Timber-boarded wall panels", "T&G boards on battens (truss 2 wall kitchen face, service core)", ar("boardPanel", isA), "m²", 12, IN.finishes.src, "stated", "MAR 6 Dec proposal");
+      row("A", "Space plan", "Timber-boarded wall panels", "T&G boards on battens (truss 2 wall kitchen face, service core)", ar("boardPanel", isA), "m²", 12, IN.finishes.src, "stated", "Omar 6 Dec proposal");
       if (IN.curtain) row("A", "Stuff", "Drawable curtain + track (living / dining)", "heavy interlined wool, ~2x fullness", (IN.curtain.y1 - IN.curtain.y0) / 1000, "m run", 0, IN.curtain.src, "assumed", "fabric about 2x the run");
       row("B later", "Space plan", "Lime plaster – walls & partitions", "lime plaster on carrier (TBC)", limeB, "m²", 10, IN.finishes.src, "stated", "net of clay-plastered en-suite walls");
       row("B later", "Space plan", "Lime plaster – ceilings", "FF vault + GF ceiling under FF joists", ceilB, "m²", 10, IN.finishes.src, "stated");
@@ -1109,7 +1109,7 @@ function generate(S) {
     row("B later", "Space plan", "Stair, half-turn", "15 risers ≈191, goings ≈250–290, 1000 flights (ASM)", 1, "No.", 0, IN.stair.src, "assumed");
     row("B later", "Space plan", "First-floor deck", "22 T&G on FF joists", sum(by("ffdeck"), m => m.area), "m²", 10, IN.ffDeck.src, "assumed");
     row("A", "Stuff", "Kitchen base units + worktop (run, island)", "lengths from GA100; spec TBC", sum(IN.stuff.filter(s => s.kind === "unit"), s => Math.max(s.box[2] - s.box[0], s.box[3] - s.box[1])) / 1000, "m run", 0, IN.stuffSrc, "drawn", "sink, hob on island");
-    row("A", "Stuff", "Kitchen tall unit (fridge-freezer)", "600 wide, 2.2 m tall", IN.stuff.filter(s => s.kind === "tall").reduce((n, s) => n + Math.round(Math.max(s.box[2] - s.box[0], s.box[3] - s.box[1]) / 600), 0), "No.", 0, IN.stuffSrc, "assumed", "MAR 6 Dec: in the corner where the curtain parks");
+    row("A", "Stuff", "Kitchen tall unit (fridge-freezer)", "600 wide, 2.2 m tall", IN.stuff.filter(s => s.kind === "tall").reduce((n, s) => n + Math.round(Math.max(s.box[2] - s.box[0], s.box[3] - s.box[1]) / 600), 0), "No.", 0, IN.stuffSrc, "assumed", "Omar 6 Dec: in the corner where the curtain parks");
     row("A", "Stuff", "Sanitaryware Phase A", "En-suite: bath, WC, basin · Shower room: shower, WC, basin", 6, "No.", 0, IN.stuffSrc, "drawn");
     row("B later", "Stuff", "Sanitaryware Phase B", "2 en-suites: bath, shower, WC, basin each", 8, "No.", 0, IN.stuffSrc, "drawn");
     row("B later", "Stuff", "Dressing-room wardrobes", "600 deep, full height (layout ASM)", 2, "rooms", 0, IN.stuffSrc, "assumed");

@@ -34,7 +34,7 @@ h2{font-size:24px;margin:0 0 10px}
 .side{background:var(--panel);border:1px solid var(--line);padding:0 12px;font-size:14px;overflow-y:auto;overscroll-behavior:contain;max-height:calc(100vh - 63px);max-height:calc(100dvh - 63px)}
 .side details{border-bottom:1px solid var(--line)}.side details:last-of-type{border-bottom:none}
 .side summary{font-weight:600;font-size:15px;padding:10px 0;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}.side summary::-webkit-details-marker{display:none}
-.side summary::after{content:'+';color:var(--mute);font-weight:400;font-size:18px;line-height:1}.side details[open] summary::after{content:'–'}
+.side summary::after{content:'+';color:var(--mute);font-weight:400;font-size:18px;line-height:1}.side details[open] > summary::after{content:'–'}
 .side details > div{padding-bottom:8px}
 .side .foot{position:sticky;bottom:0;background:var(--panel);padding:10px 0;border-top:1px solid var(--line)}.side .foot button{width:100%}
 label.t{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center;min-height:30px;cursor:pointer;line-height:1.3}
@@ -76,7 +76,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brick);outline-
 .work .fig{aspect-ratio:auto;max-height:none;min-height:0;height:100%;border:0}
 .layersbtn{position:fixed;right:12px;bottom:12px;z-index:26;font:inherit;font-weight:600;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .layersbtn[aria-expanded=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
-.work .side{align-self:normal;position:fixed;z-index:26;top:calc(var(--toph,52px) + 62px);right:12px;bottom:64px;width:min(clamp(270px,26vw,340px),calc(100vw - 24px));max-height:none;height:auto;overflow-y:auto;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:0 14px}
+.work .side{align-self:normal;position:fixed;z-index:26;top:calc(var(--toph,52px) + 62px);right:12px;bottom:64px;width:min(clamp(300px,28vw,380px),calc(100vw - 24px));max-height:none;height:auto;overflow-y:auto;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:0 14px}
 .work.panel-off .side{display:none}
 .sheethead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:2;background:var(--panel);padding:10px 0;border-bottom:1px solid var(--line)}
 .sheethead button{min-height:32px;border-radius:999px;padding:0 12px}
@@ -107,6 +107,10 @@ html{overflow-x:clip}
 .work{overflow:hidden;min-width:0}
 .tables{scroll-margin-top:var(--toph,52px)}:target{scroll-margin-top:calc(var(--toph,52px) + 8px)}
 header.top{position:fixed;top:0;left:0;right:0;background:var(--bg);z-index:40}
+/* Omar 18 Dec: bigger legend text */
+.side{font-size:16px}.side summary{font-size:17px}.fkey b{font-size:15px}.side small{font-size:13px}
+.org{display:inline-block;padding:1px 8px;border-radius:10px;font-size:13px;white-space:nowrap;border:1px solid #0002}
+.org-orig{background:#e3ecf5;color:#1d3f63}.org-upd{background:#fde3cf;color:#7a3410;font-weight:600}.org-prop{background:#f3e1f6;color:#6b1d78;font-weight:600}.org-asm{background:#eee;color:#555;border-style:dashed}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
 <div class="shell">
@@ -142,7 +146,7 @@ header.top{position:fixed;top:0;left:0;right:0;background:var(--bg);z-index:40}
         <label class="t"><input type="checkbox" id="ctx">Walls &amp; roof massing</label>
         <label class="t"><input type="checkbox" id="asm">Highlight assumed items</label>
       </div></details>
-      <details open><summary>Services</summary><div>
+      <details><summary>Services</summary><div>
         <label class="t"><input type="checkbox" id="mvhr" checked>MVHR ducts &amp; vents <small>indicative, blue supply / orange extract</small></label>
         <label class="t"><input type="checkbox" id="el" checked>Electrics <small>provisional: consumer unit, sockets, lights, circuits</small></label>
         <label class="t"><input type="checkbox" id="plb" checked>Hot &amp; cold water <small>provisional, red hot / blue cold, in wall service zones</small></label>
@@ -157,6 +161,7 @@ header.top{position:fixed;top:0;left:0;right:0;background:var(--bg);z-index:40}
       <div style="margin-top:24px">
         <h2>Quantity takeoff — Phase A floor, foundations and deck</h2>
         <div class="warn" id="warn"></div>
+        <p class="sub">Origin: <span class="org org-orig">Jengo (Andy)</span> and the other consultants are the original specification; <span class="org org-upd">Updated by Omar</span> marks lines Omar has changed; <span class="org org-asm">Assumed</span> lines need confirming.</p>
         <div class="scroll"><table class="stack" id="takeoff"></table></div>
       </div>
       <div style="margin-top:24px">
@@ -166,7 +171,7 @@ header.top{position:fixed;top:0;left:0;right:0;background:var(--bg);z-index:40}
         <h2 style="margin-top:28px">Phase B strip, stepped to follow the ground</h2>
         <p class="sub">Formation is rounded down to 225 mm steps. Ground rises steeply west of Phase B, so the west strip sits deepest below today's ground and the area outside the west wall needs cutting back (gap G-25).</p>
         <div class="scroll" style="margin-top:12px"><table class="stack" id="strips"></table></div>
-        <details style="margin-top:24px"><summary>Source codes</summary><p class="sub">JV/JC = Jengo drawings/calcs (Andy) · FA = Folia (Matt) · IC = Idealcombi · BA = Broadaxe quote (proposal, not design) · MAR = you · ASM = assumed by Claude, needs confirming · H+H = drainage strategy.</p></details>
+        <details style="margin-top:24px"><summary>Source codes</summary><p class="sub">JV/JC = Jengo drawings/calcs (Andy) · FA = Folia (Matt) · IC = Idealcombi · BA = Broadaxe quote (proposal, not design) · Omar = Omar's decisions · ASM = assumed, needs confirming · H+H = drainage strategy.</p></details>
       </div>
     </section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -176,13 +181,13 @@ header.top{position:fixed;top:0;left:0;right:0;background:var(--bg);z-index:40}
 // Units: mm. Origin: X east from inside face of west wall line (Jengo unrotated y=771),
 // Y north from south external frame face, Z up from Phase A FFL 148.510 (Z=0).
 // src codes: JV = Jengo vector geometry (J1340-JSD-1000/1001, scaled 1:50), JC = Jengo calcs CA-2000 p.n,
-// FA = Folia drawing, IC = Idealcombi quote 562436-1, MAR = Mar stated, ASM = assumed (needs confirming), GAP = see gap register id
+// FA = Folia drawing, IC = Idealcombi quote 562436-1, Omar = Omar stated, ASM = assumed (needs confirming), GAP = see gap register id
 const SPEC = {
   rev: "v1 · floor + foundations pilot · 29 Nov 2026",
   datum: { FFL_A: 148.510, FFL_B: 148.954, src: "FA GA800/GA801" },
 
   frame: { // external timber-frame line
-    lengthX: 13547, widthY: 9328, wall: 320, y0: -50, westOwnWallFromY: 6655, decision: "MAR 1 Dec: double-stud walls, Warmcel fill 320 for now (TBC); outer face kept on the 29 Nov line (footprint as before), inner face 30 in from the 350 version",
+    lengthX: 13547, widthY: 9328, wall: 320, y0: -50, westOwnWallFromY: 6655, decision: "Omar 1 Dec: double-stud walls, Warmcel fill 320 for now (TBC); outer face kept on the 29 Nov line (footprint as before), inner face 30 in from the 350 version",
     src: "JV 1001 wall lines (688.9/706.0/1197.8/1214.9/1519.2/1536.2pt)"
   },
 
@@ -239,30 +244,30 @@ const SPEC = {
 
   floor: {
     build: [ // top down from FFL - FA DD100
-      { name: "Solid ash boards (finish zone 20)", t: 20, src: "MAR stated (ash); FA DD100 20 finish zone TBC", status:"MAR" },
+      { name: "Solid ash boards (finish zone 20)", t: 20, src: "Omar stated (ash); FA DD100 20 finish zone TBC", status:"Omar" },
       { name: "38x50 battens - service zone", t: 38, src: "FA DD100", status:"drawn" },
       { name: "12 Propassiv board, taped (airtight deck)", t: 12, src: "FA DD100", status:"drawn" }
     ],
-    joistDepth: 300, joistDepthSrc: "MAR 1 Dec: 300 I-joists filled with Warmcel (JC JoistMaster checked 300x47, cut 4.95 m; JV 1001 / Annex 2022 drew 350x47)", gap: "G-03",
+    joistDepth: 300, joistDepthSrc: "Omar 1 Dec: 300 I-joists filled with Warmcel (JC JoistMaster checked 300x47, cut 4.95 m; JV 1001 / Annex 2022 drew 350x47)", gap: "G-03",
     joistB: 47,
     southBay: { spacing: 400, xs: [97,497,897,1297,1697,2097,2497,2897,3297,3697,4097,4497,4897,5297,5697,6155,6555,6955,7355,7755,8155,8611,9011,9411,9811,10211,10611,11011,11411,11811,12211,12611,13010], src:"JV 1001 (33 No.) / JC p19" },
     northBay: { spacing: 600, xs: [354,954,1553,2154,2211,2753,3354,3953,4554,5153,5755,6354,6411,7011,7611,8211,8811,8868,9467,10068,10667,11268,11867,12469,13068], src:"JV 1001 (22 + 3 doubled under stabilising walls)" },
     noggins: { rule: "1 row at mid-span ≤4.5m; 2 rows at third points >4.5m", src: "Jengo note 27" },
     insulation: { name: "Warmcel fully filled between joists", density: 45, src: "FA DD100 fully filled with Warmcel (density ASM)", gap: "G-06" },
-    underside: { name: "12 cement-bonded particleboard (Viroc / Cembrit) under joists, non-combustible, + Solitex Plus above", t: 12, src: "MAR 30 Nov: non-combustible underside for fire safety (replaces FA DD100 unlabelled 13 board); product ASM", gap: "G-45" },
-    plinth: { // MAR 30 Nov / 4 Dec: skirt round the Phase A platform, Herefordshire STONE (Mar 4 Dec: back to stone, works better / ties in with Phase B), 175 in from the deck edge; ground to underside of deck joists/floor; replaces the Tricoya fascia (fire risk)
+    underside: { name: "12 cement-bonded particleboard (Viroc / Cembrit) under joists, non-combustible, + Solitex Plus above", t: 12, src: "Omar 30 Nov: non-combustible underside for fire safety (replaces FA DD100 unlabelled 13 board); product ASM", gap: "G-45" },
+    plinth: { // Omar 30 Nov / 4 Dec: skirt round the Phase A platform, Herefordshire STONE (Omar 4 Dec: back to stone, works better / ties in with Phase B), 175 in from the deck edge; ground to underside of deck joists/floor; replaces the Tricoya fascia (fire risk)
       material: "stone", // "stone" | "earth blocks" (alternative kept below: earthSrc, block, baseAboveGL)
-      stoneSrc: "MAR 4 Dec: Herefordshire rubble stone, 300 thick, NHL lime mortar, from footing to underside of the deck joists/floor; DPC 150 above ground",
-      baseAboveGL: 200, earthSrc: "MAR 2 Dec: Mar-made stabilised compressed/rammed earth blocks (site soil + sharp sand, ~7% cement or NHL), about 290x140x90, two blocks wide, earth-lime mortar, built after the house on a stone base course 200 above ground with DPC; mix to be tested", block: { l: 290, w: 140, h: 90, joint: 10 },
+      stoneSrc: "Omar 4 Dec: Herefordshire rubble stone, 300 thick, NHL lime mortar, from footing to underside of the deck joists/floor; DPC 150 above ground",
+      baseAboveGL: 200, earthSrc: "Omar 2 Dec: Omar-made stabilised compressed/rammed earth blocks (site soil + sharp sand, ~7% cement or NHL), about 290x140x90, two blocks wide, earth-lime mortar, built after the house on a stone base course 200 above ground with DPC; mix to be tested", block: { l: 290, w: 140, h: 90, joint: 10 },
       t: 300, footing: { b: 450, d: 200, topBelowGL: 100 },
-      runs: [ // centre line of the 300 wall; set 175 in from the deck edge (MAR 2 Dec: 6-8 in under the deck for shelter). top: "joists" = under the deck joists (FFL-170), "floor" = under the ring beam (FFL-420)
+      runs: [ // centre line of the 300 wall; set 175 in from the deck edge (Omar 2 Dec: 6-8 in under the deck for shelter). top: "joists" = under the deck joists (FFL-170), "floor" = under the ring beam (FFL-420)
         { side: "S, under deck", ax: "X", at: -872, from: 0, to: 15865, top: "joists" },
         { side: "E, under deck", ax: "Y", at: 15715, from: -1022, to: 9426, top: "joists" },
         { side: "N, under deck (NE)", ax: "X", at: 9276, from: 13547, to: 15865, top: "joists" },
         { side: "N house wall", ax: "X", at: 9178, from: 270, to: 13547, top: "floor" } ],
       vents: { n: 10, w: 215, h: 140, net: 6500, src: "Approved Doc C 1.12: ≥1500 mm²/m of wall or ≥500 mm²/m² of floor, whichever greater → ≈63,500 mm²; 10 No. 215x140 SS louvre + 3 mm mesh ASM" },
-      hatch: { side: "N house wall", x0: 11700, x1: 12400, h: 650, src: "MAR 30 Nov: locked access door for Mar; steel, size/position ASM" },
-      src: "MAR 30 Nov / 4 Dec: stone skirt from ground to underside of the deck/floor, set 175 in from the deck edge, replaces Tricoya fascia (fire safety, G-45)",
+      hatch: { side: "N house wall", x0: 11700, x1: 12400, h: 650, src: "Omar 30 Nov: locked access door for Omar; steel, size/position ASM" },
+      src: "Omar 30 Nov / 4 Dec: stone skirt from ground to underside of the deck/floor, set 175 in from the deck edge, replaces Tricoya fascia (fire safety, G-45)",
       footSrc: "450x200 GEN1 shallow footing, top 100 below ground; non-loadbearing skirt ASM (Andy to confirm)", gap: "G-45" },
     hangerPerJoistEnd: 1
   },
@@ -298,8 +303,8 @@ const SPEC = {
     westOwnBlock: { x0:-200, x1:-101, y0:6556, y1:9175, src:"JV 1000: 100 thermal block under Phase A's own short west wall, on strip extension" },
     internalBlocks: [ { y0:-302, y1:-203 }, { y0:1870, y1:1969 } ], internalSrc: "JV 1000/1001: 100 thermal block under internal loadbearing stud walls (no foundation drawn)", internalGap: "G-22",
     dpcBelowFFL: 150,
-    screed: { t: 75, src: "MAR 29 Nov: concrete screed finished floor in B (overrides DD101 power-floated slab); 75 sand-cement with UFH pipes ASM" },
-    platform: { z: 135, apron: 1500, batter: 3, src: "FA DD101 external level 148.645 (FFL B −309); 1:3 batter as GA600; 1.5 m apron W/S/N ASM; MAR: level the ground under B" },
+    screed: { t: 75, src: "Omar 29 Nov: concrete screed finished floor in B (overrides DD101 power-floated slab); 75 sand-cement with UFH pipes ASM" },
+    platform: { z: 135, apron: 1500, batter: 3, src: "FA DD101 external level 148.645 (FFL B −309); 1:3 batter as GA600; 1.5 m apron W/S/N ASM; Omar: level the ground under B" },
     slab: { // FA DD101: 150 slab top = FFL B, DPM, 250 EPS70, sand blinding, hardcore; strip top FFL B -705
       rc: 150, eps: 250, sand: 50, hardcore: 150, stripTopBelowFFL: 780, // DD101 705 + 75 screed (slab dropped for screed)
       src: "FA DD101 (slab finish = FFL, DPM, 250 EPS70 Jabfloor HP, sand, hardcore); JC p22 (150 RC20/25 A193)",
@@ -319,9 +324,9 @@ const SPEC = {
   // ---------------- ROOF STRUCTURE (Andy / Jengo 1003, 1005, 1006 + calcs) ----------------
   roofA: {
     pitch: 20, ridgeY: 4636, topAtRidge: 4420, src: "JV 1003 plan positions; JV 1006 truss elevations (scaled 1:50); pitch 20° (JC wind calc); top-of-structure from GA801 S6 roof line",
-    rafters: { b: 60, d: 300, name: "300x60 I-joist rafter @600 (MAR 1 Dec; JC JoistMaster checked 300x63; to manufacturer's design)", y0: -199, y1: 9477, xs: [444,1044,1644,2244,2843,3444,4043,4644,5243,5844,6443,7044,7643,8243,9444,10044,10644,11244,11844,12444,13044], src: "JV 1003 / JC Annex 2002" },
+    rafters: { b: 60, d: 300, name: "300x60 I-joist rafter @600 (Omar 1 Dec; JC JoistMaster checked 300x63; to manufacturer's design)", y0: -199, y1: 9477, xs: [444,1044,1644,2244,2843,3444,4043,4644,5243,5844,6443,7044,7643,8243,9444,10044,10644,11244,11844,12444,13044], src: "JV 1003 / JC Annex 2002" },
     ridge: { b: 90, d: 400, name: "400x90 GL28 glulam ridge beam", x0: -299, x1: 13696, src: "JV 1003 / JC Annex 2003 (span 5.3, 225 spreaders)" },
-    intTruss: { x: 8844, /* MAR 29 Nov: rafters lined in with the vault, tie beam exposed below the ceiling */ y0: -199, y1: 9477, tie: { b: 90, d: 300, topZ: 2596, name: "300x90 GL28 tie beam" }, rafter: { b: 90, d: 350, name: "350x90 GL28 truss rafter" }, src: "JV 1006 internal feature truss; JC Annex 2004 (section sizes conflict, G-16)" },
+    intTruss: { x: 8844, /* Omar 29 Nov: rafters lined in with the vault, tie beam exposed below the ceiling */ y0: -199, y1: 9477, tie: { b: 90, d: 300, topZ: 2596, name: "300x90 GL28 tie beam" }, rafter: { b: 90, d: 350, name: "350x90 GL28 truss rafter" }, src: "JV 1006 internal feature truss; JC Annex 2004 (section sizes conflict, G-16)" },
     canopyS: { b: 50, d: 125, y0: -1223, y1: -199, xs: [555,955,1355,1755,2155,2556,2956,3356,3756,4156,4556,4956,5356,5756,6156,6556,6956,7355,7755,8155,8555,8955,9355,9755,10155,10556,10956,11356,11756,12156,12556,12956,13356], name: "125x50 C18 canopy rafter @400", src: "JV 1003 / JC Annex 2005" },
     canopyN: { b: 50, d: 125, y0: 9477, y1: 10478, xs: [-246,555,955,1355,1755,2155,2556,2956,3356,3756,4156,4956,5356,5756,6156,6556,6956,7355,7755,8155,8555,9355,9755,10155,10556,10956,11356,11756,12156,12556,13356], name: "125x50 C18 canopy rafter @400", src: "JV 1003" },
     canopyE: { b: 50, d: 125, y0: -1223, y1: 10478, xs: [13756,14156,14556,14956,15356,15756], name: "125x50 C18 canopy rafter @400", src: "JV 1003" },
@@ -333,33 +338,33 @@ const SPEC = {
   },
   roofB: {
     pitch: 30, ridgeX: -3546, topAtRidge: 7650, src: "JV 1005 plan; pitch 30° from GA801 S7 roof line (BA also 30°)",
-    rafters: { b: 47, d: 300, x0: -7353, x1: 111, trimNote: "clipped flush with cladding both eaves (JV 1005 tails to 255 on east trimmed, G-40)", ys: [-5233,-4632,-4033,-3432,-2833,-2232,-1632,-1032,-432,168,568,1088,1488,2088,2688,3288,3888,4489,5088,5689,6288,6888], name: "300 deep I-joist rafter @600 (MAR 1 Dec)", src: "JV 1005 / JC Annex 2000" },
+    rafters: { b: 47, d: 300, x0: -7353, x1: 111, trimNote: "clipped flush with cladding both eaves (JV 1005 tails to 255 on east trimmed, G-40)", ys: [-5233,-4632,-4033,-3432,-2833,-2232,-1632,-1032,-432,168,568,1088,1488,2088,2688,3288,3888,4489,5088,5689,6288,6888], name: "300 deep I-joist rafter @600 (Omar 1 Dec)", src: "JV 1005 / JC Annex 2000" },
     ridge: { b: 90, d: 350, y0: -5255, y1: 6911, name: "350x90 GL28 glulam ridge beam", src: "JV 1005 / JC Annex 2001 (span 4.5)" },
     ridgeLintels: { ys: [-250, 1908], x0: -4266, x1: -3087, b: 180, d: 150, name: "4 No. 150x45 C24 lintel under ridge", src: "JV 1004/1005 / JC Annex 2009" },
     plates: { xs: [-7323, 233], b: 45, d: 90, y0: -5232, y1: 6888, name: "wall plate (size ASM)", src: "JV 1005 outline" }
   },
 
-  // ---------------- INTERIOR (Folia GA100 / GA101, Stage 4 initial – walls likely to move, MAR 29 Nov) ----------------
+  // ---------------- INTERIOR (Folia GA100 / GA101, Stage 4 initial – walls likely to move, Omar 29 Nov) ----------------
   interior: {
     src: "FA GA100 / GA101 (Stage 4 initial, 23 Jun 25), traced from vectors; Folia building ~1.5% larger than JV frame, fitted to frame faces",
     partition: { stud: "89x38 C16 @600", board: 12.5, note: "stud size, boards and acoustic fill ASM" },
-    ceilingZoneA: 377, ceilingZoneB: 443, /* 300 rafters + 12 Propassiv + 50 battens + plaster (MAR 1 Dec: was 350 rafters) */ ffDeck: { t: 22, src: "22 T&G chipboard/ply deck on FF joists ASM" },
+    ceilingZoneA: 377, ceilingZoneB: 443, /* 300 rafters + 12 Propassiv + 50 battens + plaster (Omar 1 Dec: was 350 rafters) */ ffDeck: { t: 22, src: "22 T&G chipboard/ply deck on FF joists ASM" },
     stair: { x0: -6881, xTop: -4268, xStart1: -4481, landingX: -5981, yS: [-194, 806], yN: [860, 1860], risers: 15, landingAfter: 7, width: 1000,
       src: "FA GA100: half-turn stair, up westward on the north side, landing at the west wall (lit by W2), up eastward to the FF landing; going/rise ASM (15 x 191)" },
     link: { src: "FA GA100: opening in the B/A party wall, Entrance (Upper) down to Entrance (Lower); 3 steps down 444 ASM" },
     walls: [{"lv": "A", "box": [1959, 6286, 2124, 8916], "name": "En-suite / Bedroom 1", "kind": "partition"}, {"lv": "A", "box": [6208, 5334, 6370, 8916], "name": "Bedroom 1 / Pantry", "kind": "partition"}, {"lv": "A", "box": [8708, 5174, 8873, 7210], "name": "Pantry / Kitchen (part)", "kind": "partition"}, {"lv": "A", "box": [62, 5174, 3666, 5334], "name": "Corridor wall west (En-suite, Plant)", "kind": "partition"}, {"lv": "A", "box": [4530, 5174, 8873, 5334], "name": "Corridor wall east (Bedroom 1, Pantry)", "kind": "partition"}, {"lv": "A", "box": [1618, 3677, 1780, 5174], "name": "Plant / Cloaks-St", "kind": "partition"}, {"lv": "A", "box": [969, 3517, 3329, 3677], "name": "Plant & Cloaks / WC", "kind": "partition"}, {"lv": "A", "box": [1278, 1942, 3329, 2101], "name": "WC / Entrance", "kind": "partition"}, {"lv": "A", "box": [3329, 1942, 3494, 5174], "name": "Cloaks-St & WC / Living", "kind": "partition"}, {"lv": "A", "box": [1278, 3202, 1439, 3517], "name": "WC west (by door)", "kind": "partition"}, {"lv": "A", "box": [1278, 2101, 1439, 2424], "name": "WC west (by door)", "kind": "partition"}, {"lv": "BG", "box": [-6954, 1860, -1908, 2026], "name": "Snug / Stair", "kind": "partition"}, {"lv": "BG", "box": [-1908, 1911, -456, 1975], "name": "Snug / Entrance glazed sliding screen", "kind": "screen"}, {"lv": "BG", "box": [-6954, -356, -1828, -194], "name": "Stair / Study & Cloaks", "kind": "partition"}, {"lv": "BG", "box": [-3564, -3755, -3397, -356], "name": "Study / Cloaks & Entrance", "kind": "partition"}, {"lv": "BG", "box": [-1992, -742, -1828, -356], "name": "Cloaks east (by door)", "kind": "partition"}, {"lv": "BG", "box": [-1992, -2003, -1828, -1607], "name": "Cloaks east (by curve)", "kind": "partition"}, {"lv": "BG", "box": [-2816, -2166, -1908, -2003], "name": "Cloaks curved wall (faceted)", "kind": "partition"}, {"lv": "BG", "box": [-3397, -2670, -2743, -2508], "name": "Cloaks curved wall (faceted)", "kind": "partition"}, {"lv": "BG", "box": [-2907, -2670, -2743, -2003], "name": "Cloaks curved wall (faceted)", "kind": "partition"}, {"lv": "BF", "box": [-5201, 5100, -5056, 6398], "name": "En-suite 2 / Bedroom 2", "kind": "partition"}, {"lv": "BF", "box": [-5201, 2145, -5056, 4019], "name": "En-suite 2 / Bedroom 2", "kind": "partition"}, {"lv": "BF", "box": [-6961, 1819, -4275, 1998], "name": "En-suite 2 / Stair \u2013 ridge support wall", "kind": "structural"}, {"lv": "BF", "box": [-6961, -340, -4275, -161], "name": "Stair / En-suite 1 \u2013 ridge support wall", "kind": "structural"}, {"lv": "BF", "box": [-5201, -2739, -5056, -468], "name": "En-suite 1 / Bedroom 1", "kind": "partition"}, {"lv": "BF", "box": [-5201, -4721, -5056, -3820], "name": "En-suite 1 / Bedroom 1", "kind": "partition"}, {"lv": "BF", "box": [-3277, 3208, -427, 3352], "name": "Bedroom 2 / Dressing 2", "kind": "partition"}, {"lv": "BF", "box": [-3277, -522, -3113, 2217], "name": "Landing / Dressing rooms", "kind": "partition"}, {"lv": "BF", "box": [-3113, 739, -427, 920], "name": "Dressing 2 / Dressing 1", "kind": "partition"}, {"lv": "BF", "box": [-3277, -1693, -427, -1531], "name": "Dressing 1 / Bedroom 1", "kind": "partition"}],
-    finishes: { walls: "lime plaster", ceilings: "lime plaster", bathrooms: "clay plaster", src: "MAR 29 Nov: lime plaster to all walls and ceilings, clay plaster in bathrooms; timber boarding only to close the void above the internal truss tie" },
+    finishes: { walls: "lime plaster", ceilings: "lime plaster", bathrooms: "clay plaster", src: "Omar 29 Nov: lime plaster to all walls and ceilings, clay plaster in bathrooms; timber boarding only to close the void above the internal truss tie" },
     bathrooms: [
       { lv: "A", name: "A En-suite", rect: [62, 5334, 1959, 8916], doors: [["E", 5334, 6286]] },
       { lv: "A", name: "A WC", rect: [1439, 2101, 3329, 3517], doors: [["W", 2424, 3202]] },
       { lv: "BF", name: "B first En-suite 2", rect: [-6954, 1998, -5201, 6394], doors: [["E", 4019, 5100]] },
       { lv: "BF", name: "B first En-suite 1", rect: [-6954, -4738, -5201, -340], doors: [["E", -3820, -2739]] } ],
     mvhr: { // INDICATIVE layout pending 21 Degrees' design (quote 21° MVHR-307-26: Zehnder ComfoAir Q450, radial semi-rigid ducts assumed)
-      src: "Indicative only: layout by Claude from the GA100/GA101 room plan, pending 21 Degrees' duct design (G-50, G-51)", tube: 90, trunk: 160,
+      src: "Indicative only: layout from the GA100/GA101 room plan, pending 21 Degrees' duct design (G-50, G-51)", tube: 90, trunk: 160,
       manifold: { x: 900, y: 4300, z: 2450, w: 600, d: 300, h: 250 },
       unitTop: 1800, unitPorts: [[300, 4864], [600, 4864]], roofPorts: [[250, 5000], [600, 5000]], terminalUp: 300,
       runZ: { A: 2480, Abulk: 2275, B: 3140 }, /* A runs sit in the voids above the flat ceilings; Abulk inside the bedroom-side bulkhead */
-      flatCeilings: [ // flat ceilings under the vault, at FFL + z. 2350 is a working choice (just under where the vault meets the outside walls, ~2460), not a requirement: centre block could go to ~2900, en-suite/pantry part-flat at ~2900 (MAR 1 Dec: leave at 2350 for now)
+      flatCeilings: [ // flat ceilings under the vault, at FFL + z. 2350 is a working choice (just under where the vault meets the outside walls, ~2460), not a requirement: centre block could go to ~2900, en-suite/pantry part-flat at ~2900 (Omar 1 Dec: leave at 2350 for now)
         { name: "A plant, cloaks & WC", lv: "A", rect: [62, 2101, 3329, 5174], z: 2350 },
         { name: "A en-suite", lv: "A", rect: [62, 5334, 1959, 8916], z: 2350 },
         { name: "A pantry", lv: "A", rect: [6370, 5334, 8708, 8916], z: 2350 } ],
@@ -380,8 +385,8 @@ const SPEC = {
         { room: "B FF Bedroom 2", type: "supply", mount: "floor", at: [-3647, 5300, 3330], path: [[900, 4500, "B"], [-1080, 4500, "B"], [-1080, 5300, "B"], [-3647, 5300, "B"]] },
         { room: "B FF En-suite 1", type: "extract", mount: "wall", face: "W", at: [-5350, -600, 5530], riser: true, path: [[900, 4540, "B"], [-1160, 4540, "B"], [-1160, -600, "B"], [-5350, -600, "B"]] },
         { room: "B FF En-suite 2", type: "extract", mount: "wall", face: "W", at: [-5350, 2300, 5530], riser: true, path: [[900, 4260, "B"], [-5350, 4260, "B"], [-5350, 2300, "B"]] } ] },
-    plumbing: { // PROVISIONAL hot & cold water and Phase B underfloor heating (MAR 1 Dec). Heat source not chosen yet (G-52)
-      src: "Provisional layout by Claude from the GA100/GA101 fixtures; heat source TBC; to be designed by plumber/heating designer (G-52)",
+    plumbing: { // PROVISIONAL hot & cold water and Phase B underfloor heating (Omar 1 Dec). Heat source not chosen yet (G-52)
+      src: "Provisional layout from the GA100/GA101 fixtures; heat source TBC; to be designed by plumber/heating designer (G-52)",
       cylinder: { name: "Unvented hot water cylinder ~210 L (size TBC with heat source)", x: 1240, y: 4110, d: 580, h: 1650 },
       heatStub: { x: 1240, y: 3790, z: 300, note: "primary flow/return capped for the future heat source (ASHP or other, TBC)" },
       zRun: 250, /* low-level runs behind the skirting, in the 50 service batten zone inside the Propassiv (never through the airtight layer) */ zB: 3060, /* B pipes in the FF joist zone (inside the envelope) */
@@ -393,15 +398,15 @@ const SPEC = {
       riserAtoB: [400, 3800], /* rise in the plant room, cross the party wall in the B FF joist zone */
       conn: { sink: 600, basin: 600, bath: 500, shower: 1000, wc: 300 },
       outsideTap: { x: 13400, y: -60, z: 600, name: "Outside tap (east end of south deck)" },
-      ufh: { /* MAR 2 Dec: no UFH in the snug or the study/guest bedroom */ zones: [ 
+      ufh: { /* Omar 2 Dec: no UFH in the snug or the study/guest bedroom */ zones: [ 
                       { name: "Entrance (Upper) + Cloaks", rect: [-3397, -4800, -350, -356] }, { name: "Hall east of stair", rect: [-4268, -194, -350, 1860] } ],
         pipe: 16, spacing: 200, edge: 150, maxLoop: 90000, zInScreedBelowFFL: 45,
         manifold: { x: -6840, y0: 1250, y1: 1800, z0: 300, z1: 900, name: "UFH manifold (5-6 port), under the stair" },
-        primaryDrop: [-6700, 1940], src: "16 mm PE-RT @200 in the 75 screed (MAR screed + UFH, G-06); loops and spacing to be designed from a heat-loss calc" } },
-    electrics: { // PROVISIONAL small-power and lighting layout (MAR 1 Dec: "a decent number for a modern house, not over the top"). Positions are indicative; electrician to design to BS 7671
-      src: "Provisional electrical layout by Claude (room-by-room allowance, positions indicative); electrician to design and certify (G-53)",
+        primaryDrop: [-6700, 1940], src: "16 mm PE-RT @200 in the 75 screed (Omar screed + UFH, G-06); loops and spacing to be designed from a heat-loss calc" } },
+    electrics: { // PROVISIONAL small-power and lighting layout (Omar 1 Dec: "a decent number for a modern house, not over the top"). Positions are indicative; electrician to design to BS 7671
+      src: "Provisional electrical layout (room-by-room allowance, positions indicative); electrician to design and certify (G-53)",
       cu: { name: "Consumer unit, 18-way dual-RCD / RCBO board (A cloaks, inside the envelope)", x: 3290, y: 4400, z0: 1500, z1: 1900 },
-      meter: { name: "Meter box, recessed in the north wall under the canopy (MAR 2 Dec: not on the south or west; position TBC with the DNO)", side: "N", x: 2450, y: 9439, yIn: 9178, z0: 500, z1: 1100 },
+      meter: { name: "Meter box, recessed in the north wall under the canopy (Omar 2 Dec: not on the south or west; position TBC with the DNO)", side: "N", x: 2450, y: 9439, yIn: 9178, z0: 500, z1: 1100 },
       sockZ: 300, worktopZ: 1100, runLow: 250, crossZ: 3000, crossY: 4400,
       rooms: [ // rect [x0,y0,x1,y1]; open = sides with no wall (open plan / stair), no sockets there; sk = double sockets (wall, low), wt = double sockets over the worktop, lt = ceiling lights, circuit names below
         { n: "A Entrance (Lower)", lv: "A", rect: [62, 270, 3329, 1942], sk: 2, lt: 2, c: ["A sockets 1", "A lights"] },
@@ -450,35 +455,35 @@ const SPEC = {
     batten: { b: 50, d: 25, at: 600, src: "FA DD152: 25x50 treated SW batten @600" },
     sheet: { t: 18, cover: 990, src: "FA DD150/151/152: Tata Sinus 18W.990 corrugated, Colourcoat RAL 9005 black (cover width from profile name, verify)" },
     ridge: { src: "FA DD152: pre-formed metal ridge cap + Accord foam filler vent strip with mesh" },
-    gutter: { src: "FA DD151: Lindab gutter TBC (125 half-round + 87 downpipes ASM)" }, downpipesA: [ // MAR 1 Dec: downpipes fixed to the outer face of a canopy post, never free-standing
+    gutter: { src: "FA DD151: Lindab gutter TBC (125 half-round + 87 downpipes ASM)" }, downpipesA: [ // Omar 1 Dec: downpipes fixed to the outer face of a canopy post, never free-standing
       { post: [556, -1147], face: "S", src: "south gutter, west end, on post K1 (position ASM)" }, { post: [15990, -1147], face: "S", src: "south gutter, east end, on the SE corner post (ASM)" },
       { post: [156, 9551], face: "N", src: "north gutter, west end: offset under the cantilevered soffit to the post (ASM)" }, { post: [15990, 9551], face: "N", src: "north gutter, east end: offset under the soffit to the NE corner post (ASM)" } ],
     pv: { x0: 2310, x1: 12600, fromRidge: 920, down: 3480, t: 40, panelM2: 1.95, src: "FA GA600 south elevation 'I – PV panels' + Arbor PL201 (in-roof on A south slope); extent scaled, panel count ASM" },
-    ins: { t: 300, src: "MAR 1 Dec: Warmcel filling 300 I-joist rafters (A and B); Propassiv 12 + 50 service battens under (FA DD150)" },
+    ins: { t: 300, src: "Omar 1 Dec: Warmcel filling 300 I-joist rafters (A and B); Propassiv 12 + 50 service battens under (FA DD150)" },
     A: { x0: 0, x1: 16140, xNorthWest: -371, northWestFromY: 6806, y0: -1223, y1: 10478, warm: { x0: 0, x1: 13547, y0: -50, y1: 9328 }, src: "edges: rafter/canopy ends (JV 1003); verge 150 past external truss ASM" },
     B: { x0: -7373, x1: 131, y0: -5291, y1: 6947, warm: { x0: -7242, x1: 0, y0: -5150, y1: 6806 }, src: "edges: JV 1005 rafter ends; clipped verge ~50 past cladding (DD151)" }
   },
 
-  // ---------------- WALLS (Mar decision 29 Nov: 350 twin stud, ply outside) ----------------
+  // ---------------- WALLS (Omar decision 29 Nov: 350 twin stud, ply outside) ----------------
   walls: {
-    src: "Twin stud per JV notes (90x38 C16 @600 max, 300x150x12 ply gussets @750 → 350x150x12) and FA DD100; width 350 & ply = MAR decision",
-    stud: { b: 38, d: 90, grade: "C16" }, spacing: 600, stagger: false, staggerSrc: "MAR 1 Dec: back to Jengo aligned studs with ply gussets (staggering gains little with the 140 gap); more insulation later = widen the gap", gap: 140, /* 90 + 140 + 90 = 320 (MAR 1 Dec, fill TBC) */ plates: { bottom: 2, top: 2 },
+    src: "Twin stud per JV notes (90x38 C16 @600 max, 300x150x12 ply gussets @750 → 350x150x12) and FA DD100; width 350 & ply = Omar decision",
+    stud: { b: 38, d: 90, grade: "C16" }, spacing: 600, stagger: false, staggerSrc: "Omar 1 Dec: back to Jengo aligned studs with ply gussets (staggering gains little with the 140 gap); more insulation later = widen the gap", gap: 140, /* 90 + 140 + 90 = 320 (Omar 1 Dec, fill TBC) */ plates: { bottom: 2, top: 2 },
     gusset: { w: 320, h: 150, t: 12, vc: 750, faces: 2, src: "JV note (300x150x12 @750) scaled to wall depth 320; both faces ASM" },
-    layersOut: [ { name: "12 structural plywood sheathing", t: 12, src: "MAR (instead of OSB/Medite vent)" }, { name: "Solitex Fronta breather membrane", t: 1, src: "FA DD100" },
-                 { name: "38x50 battens", t: 38, src: "FA DD100" }, { name: "38x50 counter battens", t: 38, src: "FA DD100" }, { name: "Untreated larch vertical cladding", t: 22, src: "MAR (larch, self-fit); thickness ASM" } ],
+    layersOut: [ { name: "12 structural plywood sheathing", t: 12, src: "Omar (instead of OSB/Medite vent)" }, { name: "Solitex Fronta breather membrane", t: 1, src: "FA DD100" },
+                 { name: "38x50 battens", t: 38, src: "FA DD100" }, { name: "38x50 counter battens", t: 38, src: "FA DD100" }, { name: "Untreated larch vertical cladding", t: 22, src: "Omar (larch, self-fit); thickness ASM" } ],
     layersIn: [ { name: "12 Smartply Propassiv, taped", t: 12, src: "JV / FA / BA all agree" }, { name: "50 service batten zone", t: 50, src: "FA DD100 / BA 50x25" } ],
     warmcelDensity: 55, headClear: 2120, headSrc: "structural opening head at FFL + 2120 (2100 frame + 10 + 10) ASM", frameSet: 50, frameSetSrc: "frame outer face 50 behind ply outer face, in the insulation zone ASM (no window detail supplied, G-20)",
     // openings from JV 1002 lintel plan (lintel ends incl. 2 jamb studs each end); heights from Idealcombi schedule
 
     // Phase B: frame line per FA DD101 (inner face on Celcon inner face), 350 grown outward; openings along-wall from JV 1002 (GF) / 1004 (FF) lintels;
     // units from Idealcombi 562436-1 (W1–W7, W12–W15, W18, W19, D3); heads above FFL B scaled from GA600/GA601 (ASM)
-    Bmeta: { stoneTopRel: 2275, cladSrc: "MAR 29 Nov: Phase B cladding black (species and finish TBC)", stoneSrc: "MAR: Herefordshire stone; ground floor per Arbor PL200/PL201 + FA GA600/GA601: stone to ~first-floor level (scaled, ASM); 12 ply + 50 cavity behind (DD101)", ffDeck: 22,
+    Bmeta: { stoneTopRel: 2275, cladSrc: "Omar 29 Nov: Phase B cladding black (species and finish TBC)", stoneSrc: "Omar: Herefordshire stone; ground floor per Arbor PL200/PL201 + FA GA600/GA601: stone to ~first-floor level (scaled, ASM); 12 ply + 50 cavity behind (DD101)", ffDeck: 22,
       frameSrc: "FA DD101 frame line (JV 1002 lines sit 100 further in, G-36); balloon frame with FF ledger per DD110 (platform vs balloon TBC, G-37)" },
     B: {
       S: { axis: "X", from: -7242, to: 0, outer: -5150, dir: 1, stone: [-7504, 262], env: [-7353, 111], openings: [
         { c: -5587, w: 1452, head: 2120, ref: "W15 (pos 13) GF", units: [ { pos: 13, w: 1100, h: 1100, kind: "top", name: "Top-guided Futura+" } ] },
         { c: -1283.5, w: 1507, head: 2120, door: true, ref: "D3 (pos 14) GF", units: [ { pos: 14, w: 1100, h: 2100, kind: "door", name: "Entrance door NATION IC, PAS24" } ] },
-        { c: -5480, w: 832, head: 3900, ref: "W18 (pos 18) FF, bath window", src: "FA GA101: opening ends on the En-suite 1 / Bedroom 1 partition, over the bath (MAR: designed to look out from the bath); head re-scaled from GA600 against W15 so the glass starts just above the bath rim. JV 1004 lintel centre -5276.5 runs into the partition (G-54)", units: [ { pos: 18, w: 500, h: 500, kind: "fixed", name: "Fixed Futura+" } ] },
+        { c: -5480, w: 832, head: 3900, ref: "W18 (pos 18) FF, bath window", src: "FA GA101: opening ends on the En-suite 1 / Bedroom 1 partition, over the bath (Omar: designed to look out from the bath); head re-scaled from GA600 against W15 so the glass starts just above the bath rim. JV 1004 lintel centre -5276.5 runs into the partition (G-54)", units: [ { pos: 18, w: 500, h: 500, kind: "fixed", name: "Fixed Futura+" } ] },
         { c: -2621, w: 1516, head: 5270, ref: "W19 (pos 19) FF", units: [ { pos: 19, w: 1100, h: 1900, kind: "fixed", name: "Fixed Futura+" } ] } ] },
       N: { axis: "X", from: -7242, to: 0, outer: 6806, dir: -1, stone: [-7504, 0], env: [-7353, 0], openings: [
         { c: -5695.5, w: 1831, head: 2120, ref: "W13 (pos 12) GF", units: [ { pos: 12, w: 1488, h: 1500, kind: "top", name: "Top-guided Futura+ (max width)" } ] },
@@ -642,7 +647,7 @@ function generate(S) {
   // ---- Phase B slab build-up (deferred) — FA DD101 ----
   const iX0 = ox0 + sk + bk, iX1 = ox1 - sk - bk, iY0 = oy0 + sk + bk, iY1 = oy1 - sk - bk, Sl = PB.slab;
   let z = PB.FFLrel;
-  [["bscreed", `${PB.screed.t} concrete screed + UFH (finished floor, MAR)`, PB.screed.t, "space"], ["bslab", "150 RC20/25 slab, A193", Sl.rc, "structure"], ["bdpm", "1200g DPM", 0, "skin"], ["beps", "250 EPS70 (Jabfloor HP)", Sl.eps, "skin"], ["bsand", "Sand blinding", Sl.sand, "site"], ["bhardcore", "Hardcore", Sl.hardcore, "site"]].forEach(([grp, lbl, t, layer]) => {
+  [["bscreed", `${PB.screed.t} concrete screed + UFH (finished floor, Omar)`, PB.screed.t, "space"], ["bslab", "150 RC20/25 slab, A193", Sl.rc, "structure"], ["bdpm", "1200g DPM", 0, "skin"], ["beps", "250 EPS70 (Jabfloor HP)", Sl.eps, "skin"], ["bsand", "Sand blinding", Sl.sand, "site"], ["bhardcore", "Hardcore", Sl.hardcore, "site"]].forEach(([grp, lbl, t, layer]) => {
     const tt = Math.max(t, 2); add({ phase: "B", layer, group: grp, label: lbl + " (Phase B, later)", box: [iX0, iY0, z - tt, iX1, iY1, z], src: grp === "bscreed" ? PB.screed.src : Sl.src, status: grp === "bscreed" ? "stated" : "later", later: grp !== "bscreed" }); z -= t; });
   const slabFormation = z;
   PB.internalBlocks.forEach((w, i) => add({ phase: "Bf", layer: "site", group: "bblock", label: `Internal 100 thermal block wall ${i + 1} (no foundation drawn)`, box: [iX0, w.y0, slabFormation, iX1, w.y1, PB.FFLrel], h: PB.FFLrel - slabFormation, len: iX1 - iX0, src: PB.internalSrc, status: "assumed" }));
@@ -688,7 +693,7 @@ function generate(S) {
     add({ layer: "skin", group: "insul", label: `Floor insulation bay ${i ? "N" : "S"} (Warmcel)`, box: [x0, y0, joistBot, x1, y1, joistTop], src: F.insulation.src, status: "assumed" });
     add({ layer: "skin", group: "underside", label: `Underside closure board bay ${i ? "N" : "S"}`, box: [x0, y0, joistBot - F.underside.t, x1, y1, joistBot], src: F.underside.src, status: "assumed" });
   });
-  // ---- Stone skirt round the Phase A platform edge (MAR 30 Nov, G-45) ----
+  // ---- Stone skirt round the Phase A platform edge (Omar 30 Nov, G-45) ----
   const PL = F.plinth;
   if (PL) {
     const stoneSk = PL.material !== "earth blocks", T = PL.t, deckSoffit = -(S.deck.boardT + S.deck.beam.d), obst = S.posts.list.map(([x, y]) => ({ x, y, sx: 215, sy: 215 })); // stone runs past the ground-beam piers (built round them); stops either side of the post piers so the posts stay clear of the stone
@@ -711,7 +716,7 @@ function generate(S) {
           segs = [[u, d0], [d1, v]].filter(([q, w]) => w - q > 5);
           add({ layer: "skin", group: "pstone", label: stoneSk ? "Stone over access door (on a lintel)" : "Earth blocks over access door (on a lintel)", box: bx(dTop, topZ, lo, hi, d0, d1), len: d1 - d0, src: PL.src, status: "stated", face: (d1 - d0) * (topZ - dTop) / 1e6 });
           add({ layer: "skin", group: stoneSk ? "pstone" : "pbase", label: "Stone under access door", box: bx(fTop, glH + 50, lo, hi, d0, d1), len: d1 - d0, src: PL.src, status: "stated", face: (d1 - d0) * Math.max(0, glH + 50 - fTop) / 1e6 });
-          if (hz.x0 >= u && hz.x0 < v) add({ layer: "skin", group: "hatch", label: `Locked steel access door ${hz.x1 - hz.x0}x${Math.round(dTop - glH - 50)} (Mar's way under)`, box: bx(glH + 50, dTop, lo - 5, lo + 35, hz.x0, hz.x1), src: hz.src, status: "stated" }); }
+          if (hz.x0 >= u && hz.x0 < v) add({ layer: "skin", group: "hatch", label: `Locked steel access door ${hz.x1 - hz.x0}x${Math.round(dTop - glH - 50)} (Omar's way under)`, box: bx(glH + 50, dTop, lo - 5, lo + 35, hz.x0, hz.x1), src: hz.src, status: "stated" }); }
         if (stoneSk) { segs.forEach(([q, w]) => add({ layer: "skin", group: "pstone", label: `Herefordshire stone skirt, ${R.side}, ${T} thick`, box: bx(fTop, topZ, lo, hi, q, w), len: w - q, h: topZ - fTop, src: PL.stoneSrc || PL.src, status: "stated", face: (w - q) * (topZ - fTop) / 1e6, vol: (w - q) * T * (topZ - fTop) / 1e9 })); vents.push({ R, u, v, out: R.ax === "X" ? (R.at < 4000 ? lo : hi) : hi, h: topZ - gl, topZ }); continue; }
         const zb = Math.min(topZ, gl + (PL.baseAboveGL || 0));
         segs.forEach(([q, w]) => { if (zb - fTop > 5) add({ layer: "skin", group: "pbase", label: `Skirt stone base course + DPC, ${R.side}`, box: bx(fTop, zb, lo, hi, q, w), len: w - q, h: zb - fTop, src: PL.src, status: "assumed", face: (w - q) * Math.max(0, zb - gl) / 1e6, vol: (w - q) * T * (zb - fTop) / 1e9 });
@@ -756,7 +761,7 @@ function generate(S) {
   { const r = RA.ridge; add({ layer: "structure", group: "ridgeA", label: r.name, box: [r.x0, RA.ridgeY - r.b / 2, RA.topAtRidge - r.d, r.x1, RA.ridgeY + r.b / 2, RA.topAtRidge], len: r.x1 - r.x0, src: r.src, status: "drawn" }); }
   { const T = RA.intTruss, dz = T.rafter.d / Math.cos(RA.pitch * Math.PI / 180);
     add({ layer: "structure", group: "truss", label: "Internal feature truss – " + T.tie.name, box: [T.x - T.tie.b / 2, T.y0, T.tie.topZ - T.tie.d, T.x + T.tie.b / 2, T.y1, T.tie.topZ], len: T.y1 - T.y0, src: T.src, status: "drawn" });
-    // MAR 29 Nov (revised): truss rafters sit in the rafter zone, lined over with the vault; only the tie beam shows below the ceiling (as JV 1006)
+    // Omar 29 Nov (revised): truss rafters sit in the rafter zone, lined over with the vault; only the tie beam shows below the ceiling (as JV 1006)
     [[T.y0, RA.ridgeY - 45], [RA.ridgeY + 45, T.y1]].forEach(([a, b], k) => seg({ layer: "structure", group: "truss", label: `Internal feature truss – ${T.rafter.name} (${k ? "N" : "S"}), within rafter zone`, p0: [T.x, a, topA(a)], p1: [T.x, b, topA(b)], b: T.rafter.b, d: T.rafter.d, src: T.src, status: "drawn" })); }
   const cz = 125 / Math.cos(RA.pitch * Math.PI / 180);
   [["canopyS", "S"], ["canopyN", "N"]].forEach(([k, side]) => { const c = RA[k]; c.xs.forEach((x, i) => seg({ layer: "structure", group: "canopyRafter", label: `${side} canopy rafter ${i + 1} ${c.name}`, p0: [x, c.y0, topA(c.y0)], p1: [x, c.y1, topA(c.y1)], b: c.b, d: c.d, src: c.src, status: "drawn" })); });
@@ -984,7 +989,7 @@ function generate(S) {
       strip(w.stone[0], w.stone[1], (a, b, m) => minus(Math.min(stoneZ0, (([gx, gy]) => Math.min(PGL(gx, gy), PGL(...P(a, outerFace - w.dir * 162, 0)), PGL(...P(b, outerFace - w.dir * 162, 0))))(P((a + b) / 2, outerFace - w.dir * 162, 0)) - 150), stoneZ1, holes(m)).forEach(([za, zb]) => add({ phase: "B", layer: "skin", group: "wstone", label: `${nm} wall 200 Herefordshire stone leaf`, box: bx(a, b, outerFace - w.dir * 62, outerFace - w.dir * 262, za, zb), area: A(a, b, za, zb), src: BM.stoneSrc, status: "assumed" })));
       strip(w.from, w.to, (a, b, m) => { const top = topAt(m, (outerFace + innerFace) / 2);
         minus(z0, top, holes(m)).forEach(([za, zb]) => { const ar = A(a, b, za, zb);
-          add({ phase: "B", layer: "skin", group: "wins", label: `${nm} wall Warmcel ${WD}`, box: bx(a, b, outerFace, innerFace, za, zb), area: ar, src: "FA DD101 / MAR wall depth", status: "drawn" });
+          add({ phase: "B", layer: "skin", group: "wins", label: `${nm} wall Warmcel ${WD}`, box: bx(a, b, outerFace, innerFace, za, zb), area: ar, src: "FA DD101 / Omar wall depth", status: "drawn" });
           add({ phase: "B", layer: "skin", group: "wpro", label: `${nm} wall 12 Propassiv (airtight)`, box: bx(a, b, innerFace, innerFace + w.dir * 12, za, zb), area: ar, src: W.layersIn[0].src, status: "drawn" }); }); });
     });
   }
@@ -1089,7 +1094,7 @@ function generate(S) {
       const cab = (grp, label, P, ph, r = 9) => { let L = 0; for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]]; const d = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]); L += d;
         ae(grp, label, [Math.min(a[0], b[0]) - r, Math.min(a[1], b[1]) - r, Math.min(a[2], b[2]) - r, Math.max(a[0], b[0]) + r, Math.max(a[1], b[1]) + r, Math.max(a[2], b[2]) + r], ph, { len: d }); } return L; };
       cab("eltails", "Meter tails 25 mm² + earth, meter to consumer unit", [[mt.x, mt.y, (mt.z0 + mt.z1) / 2], [mt.x, mt.yIn, (mt.z0 + mt.z1) / 2], [mt.x, mt.yIn, -40], [cu.x + 20, mt.yIn, -40], [cu.x + 20, cu.y, -40], [cu.x + 20, cu.y, cu.z0]], "A", 14);
-      // windows, glazed doors and doors: no sockets on or under them (MAR 1 Dec)
+      // windows, glazed doors and doors: no sockets on or under them (Omar 1 Dec)
       const obst = M.filter(m => /^(glass|window|door)$/.test(m.group) && m.box).map(m => m.box);
       const blocked = (x, y, f, hw) => obst.some(b => f === "S" || f === "N" ? (x + hw + 250 > b[0] && x - hw - 250 < b[3] && y > b[1] - 500 && y < b[4] + 500)   : (y + hw + 250 > b[1] && y - hw - 250 < b[4] && x > b[0] - 500 && x < b[3] + 500));
       // a socket must sit on a real wall: an internal partition (GA100/101) or the inside face of an external wall
@@ -1174,7 +1179,7 @@ function generate(S) {
         spans.forEach(([p, q]) => { const n = Math.max(1, Math.ceil((q - p) / 150)), hole = wins.find(([w0, w1]) => p >= w0 - 1 && q <= w1 + 1); for (let k = 0; k < n; k++) { const u = p + (q - p) * k / n, v = p + (q - p) * (k + 1) / n, xm = ax === "X" ? (u + v) / 2 : (a0 + a1) / 2, ym = ax === "X" ? (b0 + b1) / 2 : (u + v) / 2, zt = top(xm, ym);
           const zs = hole ? [[zb, Math.min(hole[2], zt)], [Math.max(hole[3], zb), zt]] : [[zb, zt]];
           zs.filter(([z0, z1]) => z1 - z0 > 20).forEach(([z0, z1]) => add({ phase: ph, layer: "space", group: "clay", interior: true, label: `${bt.name} – clay plaster`, box: ax === "X" ? [u, b0, z0, v, b1, z1] : [a0, u, z0, a1, v, z1], area: (v - u) * (z1 - z0) / 1e6, src: IN.finishes.src, status: "stated" })); } }); }); });
-    // boarded infill closing the void above the internal truss tie (as Mar's reference photo)
+    // boarded infill closing the void above the internal truss tie (as Omar's reference photo)
     { const T = RA.intTruss, ceil = y => topA(y) - IN.ceilingZoneA / cA, dy = (RA.topAtRidge - IN.ceilingZoneA / cA - T.tie.topZ) / tA;
       for (let y = RA.ridgeY - dy; y < RA.ridgeY + dy - 1; y += 150) { const y1 = Math.min(y + 150, RA.ridgeY + dy), zt = Math.min(ceil(y), ceil(y1));
         if (zt > T.tie.topZ + 20) add({ layer: "space", group: "boardInfill", interior: true, label: "Boarded infill above internal truss tie (closes the void to the vault)", box: [T.x - 45, y, T.tie.topZ, T.x + 45, y1, zt], area: 2 * (y1 - y) * (zt - T.tie.topZ) / 1e6, src: IN.finishes.src, status: "stated" }); } }
@@ -1311,7 +1316,7 @@ function generate(S) {
   row("B now", "Site", "Strip 750×450 (cast with A)", "GEN1 mass concrete", sum(by("strip"), vol), "m³", 5, st.src, "drawn", `${r(sum(by("strip"), m => m.len) / 1000, 1)} m run incl. north extension`);
   row("B now", "Site", "Celcon thermal block to FFL B", "2 × 100 Celcon 3.6N leaves (W, S, N sides)", faceArea("bcelcon"), "m² face", 5, PB.dd101.src, "drawn", `≈${Math.round(faceArea("bcelcon") * 10)} blocks 440×215`);
   row("B now", "Site", "EPS core between Celcon leaves", "120 EPS (grade TBC)", vB("bcore"), "m³", 10, PB.dd101.src, "drawn");
-  row("B now", "Site", "Dense blockwork below ground (outer leaf)", "200 dense concrete block, frost-resistant mortar", faceArea("bstone"), "m² face", 5, PB.dd101.src + "; MAR: no stone below ground", "stated", "Herefordshire stone starts at ground level (wall stage)");
+  row("B now", "Site", "Dense blockwork below ground (outer leaf)", "200 dense concrete block, frost-resistant mortar", faceArea("bstone"), "m² face", 5, PB.dd101.src + "; Omar: no stone below ground", "stated", "Herefordshire stone starts at ground level (wall stage)");
   row("B now", "Site", "East wall masonry (shared with A)", "365 outer skin + 100 thermal block (Jengo)", faceArea("bskin") + faceArea("bblock"), "m² face", 5, PB.blockSrc, "drawn", "incl. internal 100 blocks (G-22) and A's west wall block");
   row("B now", "Site", "Level platform round Phase B – cut", `to ${(S.datum.FFL_A + PF.z / 1000).toFixed(3)} m AOD, ${PF.apron / 1000} m apron W/S/N, 1:${PF.batter} batters`, pCut, "m³ (solid)", 25, PF.src, "assumed", "mostly west of B; no retaining wall assumed (G-25)");
   row("B now", "Site", "Level platform round Phase B – fill", "site-won from the cut, compacted in layers", pFill, "m³", 10, PF.src, "assumed", "mostly east and south of B; net cut/fill " + r(pCut - pFill, 1) + " m³");
@@ -1373,7 +1378,7 @@ function generate(S) {
     row("B later", "Skin", "B breather membrane", "Solitex Fronta, taped", arB("wply") * 1.1, "m²", 10, Wl.layersOut[1].src, "drawn");
     row("B later", "Skin", "B Herefordshire stone leaf 200", "to ~first floor, W/S/N + exposed E; wall ties + Surecav cavity", arB("wstone"), "m² face", 10, Wl.Bmeta.stoneSrc, "assumed", `≈${r(arB("wstone") * 0.2, 1)} m³ stone`);
     row("B later", "Skin", "B black cladding above stone", "vertical boards, black finish (species/finish TBC), on 38+38 battens", arB("wcladBk"), "m²", 15, Wl.Bmeta.cladSrc, "stated", `battens ≈${Math.round(arB("wcladBk") / 0.6 * 2)} m`);
-    row("B later", "Skin", "B wall insulation", `Warmcel ${WD}`, arB("wins") * WD / 1000 * Wl.warmcelDensity * 0.93, "kg", 10, "FA DD101 / MAR", "drawn", `${r(arB("wins") * WD / 1000 * 0.93, 1)} m³`);
+    row("B later", "Skin", "B wall insulation", `Warmcel ${WD}`, arB("wins") * WD / 1000 * Wl.warmcelDensity * 0.93, "kg", 10, "FA DD101 / Omar", "drawn", `${r(arB("wins") * WD / 1000 * 0.93, 1)} m³`);
     row("B later", "Skin", "B airtight board inside", "12 Propassiv, taped", arB("wpro"), "m²", 10, Wl.layersIn[0].src, "drawn", `≈${Math.ceil(arB("wpro") * 1.1 / 2.977)} sheets`);
     const units = []; Object.values(Wl.B).forEach(w => w.openings.forEach(o => o.units.forEach(u => units.push({ ...u, ref: o.ref }))));
     units.forEach(u => row("B later", "Skin", `Window/door ${u.ref.split(" (")[0]} pos ${u.pos}`, `${u.w}x${u.h} ${u.name}`, 1, "No.", 0, "Idealcombi 562436-1", "drawn", "head height scaled from GA600/601 (ASM)"));
@@ -1474,8 +1479,17 @@ document.getElementById("kpis").innerHTML = [
   ["Assumed lines in takeoff", `${O.takeoff.filter(t => t.status === "assumed").length} of ${O.takeoff.length}`]
 ].map(([k, v]) => `<div>${esc(k)}<b>${esc(v)}</b></div>`).join("");
 document.getElementById("warn").innerHTML = `Lines marked <span class="tag assumed">assumed</span> are not on any drawing yet: they are placeholders so the quantities add up, each tied to a gap in the register. <span class="tag drawn">drawn</span> lines come straight from Jengo's drawings or calcs. Waste allowances are mine and adjustable.`;
-document.getElementById("takeoff").innerHTML = `<thead><tr><th>Phase</th><th>Layer</th><th>Item</th><th>Spec</th><th>Qty</th><th>Unit</th><th>Waste</th><th>Order</th><th>Status</th><th>Source / note</th></tr></thead><tbody>` +
-  O.takeoff.map((t, i) => `<tr id="to${i}" data-g="${(t.groups || []).join(" ")}"><td>${esc(t.phase)}</td><td>${esc(t.layer)}</td><td>${esc(t.item)}</td><td>${esc(t.spec)}</td><td class="n">${fmt(t.qty, 2)}</td><td>${esc(t.unit)}</td><td class="n">${t.waste}%</td><td class="n">${fmt(t.order, 2)}</td><td><span class="tag ${/assumed|gap/.test(t.status) ? "assumed" : t.status === "later" ? "later" : "drawn"}">${esc(t.status)}</span></td><td>${esc(t.src)}${t.note ? " · " + esc(t.note) : ""}</td></tr>`).join("") + `</tbody>`;
+// Origin of each takeoff line, read from its source: the consultant's original, updated by Omar, proposed by Omar (to confirm), or assumed
+const ORIGINS = [[/Jengo|Andy|\bJ[VC]\b/, "Jengo (Andy)"], [/Folia|\bFA\b|\b(?:DD|GA)\d{3}/, "Folia (Matt)"], [/H\+H/, "H+H drainage"], [/Arbor|\bPL\d{3}/, "Arbor"], [/PLAN Design/, "PLAN Design"],
+  [/Broadaxe|\bBA\b/, "Broadaxe quote"], [/Idealcombi|\bIC\b/, "Idealcombi"], [/21 ?Degrees|21°/, "21 Degrees"], [/SP Associates|\bGI\b/, "Site investigation"], [/DGA/, "DGA survey"]];
+const originOf = t => { const s = `${t.src || ""} ${t.note || ""}`, base = (ORIGINS.find(([re]) => re.test(s)) || [])[1];
+  if (/Omar, proposed/.test(s)) return ["prop", "Proposed by Omar (to confirm)", base];
+  if (/\bOmar\b/.test(s)) return ["upd", "Updated by Omar", base];
+  if (base) return ["orig", base, base];
+  return ["asm", /assumed|gap/.test(t.status) ? "Assumed" : "Other", null]; };
+const originTag = t => { const [k, txt] = originOf(t); return `<span class="org org-${k}">${esc(txt)}</span>`; };
+document.getElementById("takeoff").innerHTML = `<thead><tr><th>Phase</th><th>Layer</th><th>Item</th><th>Origin</th><th>Spec</th><th>Qty</th><th>Unit</th><th>Waste</th><th>Order</th><th>Status</th><th>Source / note</th></tr></thead><tbody>` +
+  O.takeoff.map((t, i) => `<tr id="to${i}" data-g="${(t.groups || []).join(" ")}"><td>${esc(t.phase)}</td><td>${esc(t.layer)}</td><td>${esc(t.item)}</td><td>${originTag(t)}</td><td>${esc(t.spec)}</td><td class="n">${fmt(t.qty, 2)}</td><td>${esc(t.unit)}</td><td class="n">${t.waste}%</td><td class="n">${fmt(t.order, 2)}</td><td><span class="tag ${/assumed|gap/.test(t.status) ? "assumed" : t.status === "later" ? "later" : "drawn"}">${esc(t.status)}</span></td><td>${esc(t.src)}${t.note ? " · " + esc(t.note) : ""}</td></tr>`).join("") + `</tbody>`;
 document.getElementById("levels").innerHTML = `<thead><tr><th>Pad</th><th>Position X, Y (mm)</th><th>Existing GL (m AOD)</th><th>Formation (m AOD)</th><th>Top of pad (m AOD)</th><th>Pier</th><th>Pier height</th></tr></thead><tbody>` +
   pads.map((p, i) => { const pr = piers[i], cx = (p.box[0] + p.box[3]) / 2, cy = (p.box[1] + p.box[4]) / 2; return `<tr><td>${esc(p.label.split(" ")[1])}</td><td class="n">${fmt(cx)}, ${fmt(cy)}</td><td class="n">${fmt(FFL + p.gl / 1000, 3)}</td><td class="n">${fmt(FFL + p.form / 1000, 3)}</td><td class="n">${fmt(FFL + p.box[5] / 1000, 3)}</td><td>${esc(pr.label.replace(/^Brick pier P\d+ /, ""))}</td><td class="n">${fmt(pr.h)} mm</td></tr>`; }).join("") + `</tbody>`;
 
@@ -1529,7 +1543,7 @@ const stoneTex = makeTex(k => { k.fillStyle = "#4f4338"; k.fillRect(0, 0, 1024, 
       k.fillStyle = "rgba(255,255,255,0.10)"; k.fillRect(x0 + 4, y0 + 3, ww - 8, 6); k.fillStyle = "rgba(0,0,0,0.12)"; k.fillRect(x0 + 4, y0 + hh - 8, ww - 8, 6);
       x += w; }
     y += h; } });
-// compressed / rammed earth blocks (Mar-made), 290 long x 90 high courses, 10 mm earth-lime joints, half-bond; 1024 px = 1 m
+// compressed / rammed earth blocks (Omar-made), 290 long x 90 high courses, 10 mm earth-lime joints, half-bond; 1024 px = 1 m
 const earthTex = makeTex(k => { k.fillStyle = "#9c8466"; k.fillRect(0, 0, 1024, 1024); const L = 307, H = 102, J = 10;
   for (let r = 0; r * H < 1024; r++) { const off = r % 2 ? L / 2 : 0;
     for (let x = -off; x < 1024; x += L) { const base = 150 + rnd() * 30, red = 16 + rnd() * 22;
@@ -1615,7 +1629,7 @@ const land = new THREE.Group(); scene.add(land);
     const a = j * n + i; idx.push(a, a + 1, a + n, a + 1, a + n + 1, a + n); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
   land.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
-  // trees and hedges: removed until Mar supplies real positions
+  // trees and hedges: removed until Omar supplies real positions
   // sky dome
   const skyG = new THREE.SphereGeometry(900, 32, 16), sc = [], top = new THREE.Color(0x7fa7d6), hor = new THREE.Color(0xdfe8ee);
   for (let i = 0; i < skyG.attributes.position.count; i++) { const t = Math.max(0, skyG.attributes.position.getY(i) / 900); const cc = hor.clone().lerp(top, Math.pow(t, 0.6)); sc.push(cc.r, cc.g, cc.b); }
@@ -1731,7 +1745,7 @@ document.getElementById("asm").addEventListener("change", e => { meshes.forEach(
 document.getElementById("reset").addEventListener("click", home);
 const size = () => { const w = fig.clientWidth, h = fig.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
 const ro = new ResizeObserver(size); ro.observe(fig); size(); layout();
-// MAR 18 Dec: a trackpad pinch over the header or panel zoomed the whole page (browser pinch-zoom), pushing Tables, Walk and Layers off screen.
+// Omar 18 Dec: a trackpad pinch over the header or panel zoomed the whole page (browser pinch-zoom), pushing Tables, Walk and Layers off screen.
 // Block page zoom-in; still allow zooming back out if the page is already zoomed. Pinch over the 3D view still zooms the model.
 document.addEventListener("wheel", e => { if (!e.ctrlKey) return; const sc = window.visualViewport ? visualViewport.scale : 1; if (e.deltaY < 0 || sc <= 1.001) e.preventDefault(); }, { passive: false });
 ["gesturestart", "gesturechange"].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));

@@ -34,7 +34,7 @@ h2{font-size:24px;margin:0 0 10px}
 .side{background:var(--panel);border:1px solid var(--line);padding:0 12px;font-size:14px;overflow-y:auto;overscroll-behavior:contain;max-height:calc(100vh - 63px);max-height:calc(100dvh - 63px)}
 .side details{border-bottom:1px solid var(--line)}.side details:last-of-type{border-bottom:none}
 .side summary{font-weight:600;font-size:15px;padding:10px 0;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}.side summary::-webkit-details-marker{display:none}
-.side summary::after{content:'+';color:var(--mute);font-weight:400;font-size:18px;line-height:1}.side details[open] summary::after{content:'–'}
+.side summary::after{content:'+';color:var(--mute);font-weight:400;font-size:18px;line-height:1}.side details[open] > summary::after{content:'–'}
 .side details > div{padding-bottom:8px}
 .side .foot{position:sticky;bottom:0;background:var(--panel);padding:10px 0;border-top:1px solid var(--line)}.side .foot button{width:100%}
 label.t{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center;min-height:30px;cursor:pointer;line-height:1.3}
@@ -70,7 +70,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brick);outline-
 /* LAYOUT (9 Dec): app shell. The view fills the screen under a slim header; "Layers & key" opens the controls as an overlay
    (a floating card on the right on wide screens, a bottom sheet under 900 px) that scrolls on its own; member info is a closable card; tables sit below. */
 .shell{display:grid;grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh}
-/* MAR 18 Dec: header and controls always on screen, whatever the page scroll, window size or zoom */
+/* Omar 18 Dec: header and controls always on screen, whatever the page scroll, window size or zoom */
 html{overflow-x:clip}
 .shell{max-width:100vw}
 .shell{padding-top:var(--toph,52px);box-sizing:border-box}
@@ -84,7 +84,7 @@ html{overflow-x:clip}
 .work .fig{aspect-ratio:auto;max-height:none;min-height:0;height:100%;border:0}
 .layersbtn{position:fixed;right:12px;bottom:12px;z-index:26;font:inherit;font-weight:600;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .layersbtn[aria-expanded=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
-.work .side{align-self:normal;position:fixed;z-index:26;top:calc(var(--toph,52px) + 62px);right:12px;bottom:64px;width:min(clamp(270px,26vw,340px),calc(100vw - 24px));max-height:none;height:auto;overflow-y:auto;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:0 14px}
+.work .side{align-self:normal;position:fixed;z-index:26;top:calc(var(--toph,52px) + 62px);right:12px;bottom:64px;width:min(clamp(300px,28vw,380px),calc(100vw - 24px));max-height:none;height:auto;overflow-y:auto;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:0 14px}
 .work.panel-off .side{display:none}
 .sheethead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:2;background:var(--panel);padding:10px 0;border-bottom:1px solid var(--line)}
 .sheethead button{min-height:32px;border-radius:999px;padding:0 12px}
@@ -110,8 +110,14 @@ html{overflow-x:clip}
 @media(prefers-reduced-motion:reduce){.work .side{transition:none!important}}
 
 .side .foot{display:flex;gap:8px}.side .foot button{width:auto;flex:1}
-header.top{position:fixed;top:0;left:0;right:0;background:var(--bg);z-index:40} /* MAR 18 Dec: header always on screen */
+header.top{position:fixed;top:0;left:0;right:0;background:var(--bg);z-index:40} /* Omar 18 Dec: header always on screen */
 .shell{grid-template-rows:minmax(0,1fr)} /* the header is out of the flow now, so the view takes the whole row */
+/* Omar 18 Dec: bigger legend text; sub-lists fold away */
+.side{font-size:16px}.side summary{font-size:17px}.fkey b{font-size:15px}.side small{font-size:13px}
+.side details.sub{border-bottom:0;margin:2px 0 4px 22px}.side details.sub > summary{font-size:15px;font-weight:600;padding:6px 0}
+.side details.sub details > summary{font-size:15px;padding:6px 0}
+.org{display:inline-block;padding:1px 8px;border-radius:10px;font-size:13px;white-space:nowrap;border:1px solid #0002}
+.org-orig{background:#e3ecf5;color:#1d3f63}.org-upd{background:#fde3cf;color:#7a3410;font-weight:600}.org-prop{background:#f3e1f6;color:#6b1d78;font-weight:600}.org-asm{background:#eee;color:#555;border-style:dashed}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
 <div class="shell">
@@ -151,7 +157,7 @@ header.top{position:fixed;top:0;left:0;right:0;background:var(--bg);z-index:40} 
         <label class="t"><input type="checkbox" id="ctx">Walls &amp; roof massing</label>
         <label class="t"><input type="checkbox" id="asm">Highlight assumed items</label>
       </div></details>
-      <details open><summary>Services</summary><div>
+      <details><summary>Services</summary><div>
         <label class="t"><input type="checkbox" id="mvhr" checked>MVHR ducts &amp; vents <small>indicative, blue supply / orange extract</small></label>
         <label class="t"><input type="checkbox" id="el" checked>Electrics <small>provisional: consumer unit, sockets, lights, circuits</small></label>
         <label class="t"><input type="checkbox" id="plb" checked>Hot &amp; cold water <small>provisional, red hot / blue cold, in wall service zones</small></label>
@@ -166,6 +172,7 @@ header.top{position:fixed;top:0;left:0;right:0;background:var(--bg);z-index:40} 
       <div style="margin-top:24px">
         <h2>Quantity takeoff — Phase A floor, foundations and deck</h2>
         <div class="warn" id="warn"></div>
+        <p class="sub">Origin: <span class="org org-orig">Jengo (Andy)</span> and the other consultants are the original specification; <span class="org org-upd">Updated by Omar</span> marks lines Omar has changed; <span class="org org-prop">Proposed by Omar (to confirm)</span> are open drainage proposals; <span class="org org-asm">Assumed</span> lines need confirming.</p>
         <div class="scroll"><table class="stack" id="takeoff"></table></div>
       </div>
       <div style="margin-top:24px">
@@ -175,6 +182,6 @@ header.top{position:fixed;top:0;left:0;right:0;background:var(--bg);z-index:40} 
         <h2 style="margin-top:28px">Phase B strip, stepped to follow the ground</h2>
         <p class="sub">Formation is rounded down to 225 mm steps. Ground rises steeply west of Phase B, so the west strip sits deepest below today's ground and the area outside the west wall needs cutting back (gap G-25).</p>
         <div class="scroll" style="margin-top:12px"><table class="stack" id="strips"></table></div>
-        <details style="margin-top:24px"><summary>Source codes</summary><p class="sub">JV/JC = Jengo drawings/calcs (Andy) · FA = Folia (Matt) · IC = Idealcombi · BA = Broadaxe quote (proposal, not design) · MAR = you · ASM = assumed by Claude, needs confirming · H+H = drainage strategy.</p></details>
+        <details style="margin-top:24px"><summary>Source codes</summary><p class="sub">JV/JC = Jengo drawings/calcs (Andy) · FA = Folia (Matt) · IC = Idealcombi · BA = Broadaxe quote (proposal, not design) · Omar = Omar's decisions · ASM = assumed, needs confirming · H+H = drainage strategy.</p></details>
       </div>
     </section>
