@@ -378,6 +378,10 @@ document.getElementById("asm").addEventListener("change", e => { meshes.forEach(
 document.getElementById("reset").addEventListener("click", home);
 const size = () => { const w = fig.clientWidth, h = fig.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
 const ro = new ResizeObserver(size); ro.observe(fig); size(); layout();
+// MAR 18 Dec: a trackpad pinch over the header or panel zoomed the whole page (browser pinch-zoom), pushing Tables, Walk and Layers off screen.
+// Block page zoom-in; still allow zooming back out if the page is already zoomed. Pinch over the 3D view still zooms the model.
+document.addEventListener("wheel", e => { if (!e.ctrlKey) return; const sc = window.visualViewport ? visualViewport.scale : 1; if (e.deltaY < 0 || sc <= 1.001) e.preventDefault(); }, { passive: false });
+["gesturestart", "gesturechange"].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
 { const top = document.querySelector("header.top"), setH = () => document.documentElement.style.setProperty("--toph", top.getBoundingClientRect().height + "px");
   new ResizeObserver(setH).observe(top); setH(); } // the panel sits just under the header, which stays pinned
 // ---------------- WALK MODE (first person) ----------------
