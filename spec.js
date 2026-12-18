@@ -272,7 +272,8 @@ const SPEC = {
              { name: "Tanker stand (30 m reach)", colour: "#a33", groups: ["tanker"], off: true },
              { name: "Pond (future, location TBC)", colour: "#3b6e8f", groups: ["pondWater"], off: true } ] },
   foundationKey: {
-    // MAR 10 Dec: open the model as a person sees it: these below-ground parts hidden and the ground solid; tick "Foundations (below ground)" to show them through see-through ground
+    // MAR 18 Dec: below-ground parts shown at the start (as in version 1), seen dimly through a mostly solid ground; untick "Faint" for see-through ground, untick "Foundations (below ground)" to hide them and make the ground solid
+    showAtStart: true, groundWhenFaint: 1, // MAR 18 Dec: grass stays grass (solid) by default; orbit below ground to see the foundations, or untick "Faint" for see-through ground
     belowGround: ["astrip", "ablock", "afaceblk", "pad600", "pad1200", "strip", "bstone", "bsand", "bhardcore", "pstrip"], // how the model draws foundations: concrete smooth and warm, blockwork cool grey with block joints (440x215 + 10)
     concrete: { colour: "#c4b391", groups: ["astrip", "pad1200", "pad600", "strip", "pstrip"], name: "Concrete (strips, pads)" },
     aircrete: { colour: "#d3d4d6", groups: ["ablock"], name: "Trench block (aircrete, below ground)" },

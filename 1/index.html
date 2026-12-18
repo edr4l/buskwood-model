@@ -74,9 +74,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brick);outline-
 .tb{font:inherit;font-size:14px;min-height:34px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
 .work{position:relative;min-height:0}
 .work .fig{aspect-ratio:auto;max-height:none;min-height:0;height:100%;border:0}
-.layersbtn{position:absolute;right:12px;bottom:12px;z-index:6;font:inherit;font-weight:600;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.layersbtn{position:fixed;right:12px;bottom:12px;z-index:26;font:inherit;font-weight:600;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .layersbtn[aria-expanded=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
-.work .side{align-self:normal;position:absolute;z-index:5;top:62px;right:12px;bottom:64px;width:clamp(270px,26vw,340px);max-height:none;height:auto;overflow-y:auto;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:0 14px}
+.work .side{align-self:normal;position:fixed;z-index:26;top:calc(var(--toph,52px) + 62px);right:12px;bottom:64px;width:min(clamp(270px,26vw,340px),calc(100vw - 24px));max-height:none;height:auto;overflow-y:auto;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:0 14px}
 .work.panel-off .side{display:none}
 .sheethead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:2;background:var(--panel);padding:10px 0;border-bottom:1px solid var(--line)}
 .sheethead button{min-height:32px;border-radius:999px;padding:0 12px}
@@ -102,6 +102,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brick);outline-
 @media(prefers-reduced-motion:reduce){.work .side{transition:none!important}}
 
 .side .foot{display:flex;gap:8px}.side .foot button{width:auto;flex:1}
+html{overflow-x:clip}
+.shell{max-width:100vw;padding-top:var(--toph,52px);box-sizing:border-box;grid-template-rows:minmax(0,1fr)}
+.work{overflow:hidden;min-width:0}
+.tables{scroll-margin-top:var(--toph,52px)}:target{scroll-margin-top:calc(var(--toph,52px) + 8px)}
+header.top{position:fixed;top:0;left:0;right:0;background:var(--bg);z-index:40}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
 <div class="shell">
@@ -626,7 +631,8 @@ function generate(S) {
       piece(iX0 - a, iY1 + a, eastX, iY1 + b, grp, lbl + " – north", top);
     });
     // shared east side under Phase A's bearing: Jengo 370 outer skin + 100 thermal block (junction not detailed, G-01/G-10)
-    piece(ox1 - sk, oy0, ox1, S.frame.y0, "bskin", "Phase B east outer skin 365 (Jengo), south of Phase A – to ground, stone above", PB.platform.z);
+    { let gMin = Infinity; for (let y = oy0; y <= S.frame.y0; y += 250) gMin = Math.min(gMin, PGL(ox1, y));
+      piece(ox1 - sk, oy0, ox1, S.frame.y0, "bskin", "Phase B east outer skin 365 (Jengo), south of Phase A – stone faced down to ground", Math.min(PB.platform.z, gMin - 150)); }
     piece(ox1 - sk, S.frame.y0, ox1, oy1, "bskin", "Phase B east outer skin 365 (Jengo; carries Phase A beams)", PB.FFLrel - PB.dpcBelowFFL);
     piece(ox1 - sk - bk, oy0 + sk, ox1 - sk, oy1 - sk, "bblock", "Phase B east 100 thermal block (Jengo)", PB.FFLrel);
   }
@@ -975,7 +981,7 @@ function generate(S) {
         if (pTop > base) minus(base, pTop, hs).forEach(([za, zb]) => add({ phase: "B", layer: "skin", group: "wply", label: `${nm} wall 12 plywood sheathing`, box: bx(a, b, outerFace, outerFace - w.dir * 12, za, zb), area: A(a, b, za, zb), src: W.layersOut[0].src, status: "stated" }));
         const ar = (isX ? null : aRoofTop(m)), cl0 = Math.max(upper ? lo : (m > w.stone[0] && m < w.stone[1] ? stoneZ1 : z0), side === "E" && ar ? ar : -1e9);
         if (cTop > cl0) minus(cl0, cTop, hs).forEach(([za, zb]) => add({ phase: "B", layer: "skin", group: "wcladBk", label: `${nm} wall black cladding (on 38+38 battens)`, box: bx(a, b, outerFace - w.dir * 89, outerFace - w.dir * 111, za, zb), area: A(a, b, za, zb), src: BM.cladSrc, status: "stated" })); }));
-      strip(w.stone[0], w.stone[1], (a, b, m) => minus(stoneZ0, stoneZ1, holes(m)).forEach(([za, zb]) => add({ phase: "B", layer: "skin", group: "wstone", label: `${nm} wall 200 Herefordshire stone leaf`, box: bx(a, b, outerFace - w.dir * 62, outerFace - w.dir * 262, za, zb), area: A(a, b, za, zb), src: BM.stoneSrc, status: "assumed" })));
+      strip(w.stone[0], w.stone[1], (a, b, m) => minus(Math.min(stoneZ0, (([gx, gy]) => Math.min(PGL(gx, gy), PGL(...P(a, outerFace - w.dir * 162, 0)), PGL(...P(b, outerFace - w.dir * 162, 0))))(P((a + b) / 2, outerFace - w.dir * 162, 0)) - 150), stoneZ1, holes(m)).forEach(([za, zb]) => add({ phase: "B", layer: "skin", group: "wstone", label: `${nm} wall 200 Herefordshire stone leaf`, box: bx(a, b, outerFace - w.dir * 62, outerFace - w.dir * 262, za, zb), area: A(a, b, za, zb), src: BM.stoneSrc, status: "assumed" })));
       strip(w.from, w.to, (a, b, m) => { const top = topAt(m, (outerFace + innerFace) / 2);
         minus(z0, top, holes(m)).forEach(([za, zb]) => { const ar = A(a, b, za, zb);
           add({ phase: "B", layer: "skin", group: "wins", label: `${nm} wall Warmcel ${WD}`, box: bx(a, b, outerFace, innerFace, za, zb), area: ar, src: "FA DD101 / MAR wall depth", status: "drawn" });
@@ -1591,7 +1597,7 @@ const gx0 = -15000, gx1 = 19000, gy0 = -9000, gy1 = 13000, nx = 68, ny = 44;
 const gmesh = (fn, col) => { const gg = new THREE.PlaneGeometry((gx1 - gx0) / 1000, (gy1 - gy0) / 1000, nx, ny), pos = gg.attributes.position;
   for (let i = 0; i < pos.count; i++) { const X = gx0 + (pos.getX(i) + (gx1 - gx0) / 2000) * 1000, Y = gy0 + (pos.getY(i) + (gy1 - gy0) / 2000) * 1000; pos.setXYZ(i, X / 1000, fn(X, Y) / 1000, -Y / 1000); }
   gg.computeVertexNormals();
-  const m = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ color: col, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }));
+  const m = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ color: col, side: THREE.FrontSide })); window.__gm = (window.__gm || []).concat([m.material]);
   m.add(new THREE.LineSegments(new THREE.WireframeGeometry(gg), new THREE.LineBasicMaterial({ color: 0x3f5530, transparent: true, opacity: 0.1 }))); scene.add(m); return m; };
 const groundEx = gmesh(O.GL, 0x5f7a43), groundPr = gmesh(O.PGL, 0x5f7a43);
 // ---- surroundings: fields and sky (illustrative) ----
@@ -1725,6 +1731,10 @@ document.getElementById("asm").addEventListener("change", e => { meshes.forEach(
 document.getElementById("reset").addEventListener("click", home);
 const size = () => { const w = fig.clientWidth, h = fig.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
 const ro = new ResizeObserver(size); ro.observe(fig); size(); layout();
+{ const top = document.querySelector("header.top"), setH = () => document.documentElement.style.setProperty("--toph", top.getBoundingClientRect().height + "px");
+  new ResizeObserver(setH).observe(top); setH(); }
+document.getElementById("layers").insertAdjacentHTML("beforeend", `<label class="t" style="margin-top:6px"><input type="checkbox" id="grassSolid" checked><span>Grass solid (orbit below ground to see the foundations); untick to see through the ground</span></label>`);
+document.getElementById("grassSolid").addEventListener("change", e => { e.stopPropagation(); const solid = e.target.checked; (window.__gm || []).forEach(m => { m.transparent = !solid; m.opacity = solid ? 1 : 0.3; m.depthWrite = solid; m.side = solid ? THREE.FrontSide : THREE.DoubleSide; m.needsUpdate = true; }); });
 // ---------------- WALK MODE (first person) ----------------
 const walk = { on: false, x: 2000, y: -3200, z: 0, vz: 0, yaw: 0, pitch: 0, keys: {}, joy: [0, 0] };
 const EYE = 1600, RAD = 230, STEP = 330, SPEED = 1400;

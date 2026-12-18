@@ -70,14 +70,21 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brick);outline-
 /* LAYOUT (9 Dec): app shell. The view fills the screen under a slim header; "Layers & key" opens the controls as an overlay
    (a floating card on the right on wide screens, a bottom sheet under 900 px) that scrolls on its own; member info is a closable card; tables sit below. */
 .shell{display:grid;grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh}
+/* MAR 18 Dec: header and controls always on screen, whatever the page scroll, window size or zoom */
+html{overflow-x:clip}
+.shell{max-width:100vw}
+.shell{padding-top:var(--toph,52px);box-sizing:border-box}
+.tables{scroll-margin-top:var(--toph,52px)}
+:target{scroll-margin-top:calc(var(--toph,52px) + 8px)}
+.work{overflow:hidden;min-width:0}
 .top{gap:6px 14px;padding:8px max(1.5vw,10px);border-bottom:1px solid var(--line);position:relative;z-index:25}
 .tools{margin-left:auto;display:flex;gap:6px}
 .tb{font:inherit;font-size:14px;min-height:34px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
 .work{position:relative;min-height:0}
 .work .fig{aspect-ratio:auto;max-height:none;min-height:0;height:100%;border:0}
-.layersbtn{position:absolute;right:12px;bottom:12px;z-index:6;font:inherit;font-weight:600;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.layersbtn{position:fixed;right:12px;bottom:12px;z-index:26;font:inherit;font-weight:600;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .layersbtn[aria-expanded=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
-.work .side{align-self:normal;position:absolute;z-index:5;top:62px;right:12px;bottom:64px;width:clamp(270px,26vw,340px);max-height:none;height:auto;overflow-y:auto;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:0 14px}
+.work .side{align-self:normal;position:fixed;z-index:26;top:calc(var(--toph,52px) + 62px);right:12px;bottom:64px;width:min(clamp(270px,26vw,340px),calc(100vw - 24px));max-height:none;height:auto;overflow-y:auto;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:0 14px}
 .work.panel-off .side{display:none}
 .sheethead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:2;background:var(--panel);padding:10px 0;border-bottom:1px solid var(--line)}
 .sheethead button{min-height:32px;border-radius:999px;padding:0 12px}
@@ -103,6 +110,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brick);outline-
 @media(prefers-reduced-motion:reduce){.work .side{transition:none!important}}
 
 .side .foot{display:flex;gap:8px}.side .foot button{width:auto;flex:1}
+header.top{position:fixed;top:0;left:0;right:0;background:var(--bg);z-index:40} /* MAR 18 Dec: header always on screen */
+.shell{grid-template-rows:minmax(0,1fr)} /* the header is out of the flow now, so the view takes the whole row */
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
 <div class="shell">
@@ -446,7 +455,8 @@ const SPEC = {
              { name: "Tanker stand (30 m reach)", colour: "#a33", groups: ["tanker"], off: true },
              { name: "Pond (future, location TBC)", colour: "#3b6e8f", groups: ["pondWater"], off: true } ] },
   foundationKey: {
-    // MAR 10 Dec: open the model as a person sees it: these below-ground parts hidden and the ground solid; tick "Foundations (below ground)" to show them through see-through ground
+    // MAR 18 Dec: below-ground parts shown at the start (as in version 1), seen dimly through a mostly solid ground; untick "Faint" for see-through ground, untick "Foundations (below ground)" to hide them and make the ground solid
+    showAtStart: true, groundWhenFaint: 1, // MAR 18 Dec: grass stays grass (solid) by default; orbit below ground to see the foundations, or untick "Faint" for see-through ground
     belowGround: ["astrip", "ablock", "afaceblk", "pad600", "pad1200", "strip", "bstone", "bsand", "bhardcore", "pstrip"], // how the model draws foundations: concrete smooth and warm, blockwork cool grey with block joints (440x215 + 10)
     concrete: { colour: "#c4b391", groups: ["astrip", "pad1200", "pad600", "strip", "pstrip"], name: "Concrete (strips, pads)" },
     aircrete: { colour: "#d3d4d6", groups: ["ablock"], name: "Trench block (aircrete, below ground)" },
@@ -1879,7 +1889,7 @@ const DK = SPEC.drainKey, DQ = (SPEC.siteDrain && SPEC.siteDrain.questions) || [
 if (DK) { DK.parts.forEach(p => { if (p.off) p.groups.forEach(g => fOff.add(g)); });
   document.querySelector('#layers input[data-l="drain"]').closest("label").insertAdjacentHTML("afterend", `<div class="fkey" style="margin-left:22px">${DK.parts.map((p, i) => `<label class="t"><input type="checkbox" data-dpart="${i}"${p.off ? "" : " checked"}><i style="background:${p.colour}"></i><span>${esc(p.name)}</span></label>`).join("")}`
     + (DQ.length ? `<label class="t"><input type="checkbox" id="qHi" checked><i style="background:#c026d3"></i><span>Highlight open questions (${DQ.length})</span></label><details style="margin:2px 0 0 0"><summary style="font-size:13px;cursor:pointer">Open questions: click one to zoom to it</summary><div><ol id="qList" style="margin:4px 0 0 18px;padding:0;font-size:12px;line-height:1.35">${DQ.map(q => `<li data-q="${q.id}" style="cursor:pointer;margin-bottom:4px"><b>${esc(q.id)}</b> <span style="opacity:.7">(${esc(q.who)})</span> ${esc(q.text)}</li>`).join("")}</ol></div></details>` : "") + `</div>`); }
-if (SPEC.foundationKey) document.getElementById("layers").insertAdjacentHTML("beforeend", `<div class="fkey"><label class="t"><input type="checkbox" id="fndOn"><span><b>Foundations (below ground)</b></span></label>${SPEC.foundationKey.parts.map((p, i) => `<label class="t"><input type="checkbox" data-fpart="${i}" checked><i style="background:${p.colour}"></i><span>${esc(p.name)}</span></label>`).join("")}</div>`);
+if (SPEC.foundationKey) document.getElementById("layers").insertAdjacentHTML("beforeend", `<div class="fkey"><label class="t"><input type="checkbox" id="fndOn"${SPEC.foundationKey.showAtStart ? " checked" : ""}><span><b>Foundations (below ground)</b></span></label><label class="t" style="margin-left:22px"><input type="checkbox" id="fndFaint" checked><span>Grass solid (orbit below ground to see them); untick to see through the ground</span></label>${SPEC.foundationKey.parts.map((p, i) => `<label class="t"><input type="checkbox" data-fpart="${i}" checked><i style="background:${p.colour}"></i><span>${esc(p.name)}</span></label>`).join("")}</div>`);
 
 // ---- three.js ----
 const fig = document.getElementById("fig");
@@ -2129,10 +2139,14 @@ const pickAt = e => { if (window.__walking) return;
   if (m.gl !== undefined) rows.push(["Existing GL", `${fmt(FFL + m.gl / 1000, 3)} m AOD`]);
   info.innerHTML = `<b>${esc(m.label)}</b><span class="tag ${m.status === "assumed" ? "assumed" : "drawn"}">${esc(m.status)}</span><br>` + rows.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join("<br>") + `<br><span style="color:var(--mute)">Source: ${esc(m.src)}</span>` + (m.q ? m.q.map(id => { const q = DQ.find(z => z.id === id); return q ? `<br><span style="color:#a21caf"><b>${esc(id)} (${esc(q.who)}):</b> ${esc(q.text)}</span>` : ""; }).join("") : "") + window.toLinks(m);
 };
-let fndOn = false; const FBG = new Set(SPEC.foundationKey.belowGround || []); // below-ground foundations start hidden, ground solid
+let fndOn = !!SPEC.foundationKey.showAtStart, fndFaint = true; const FBG = new Set(SPEC.foundationKey.belowGround || []); // below-ground foundations start hidden, ground solid
 const gMats = window.__gm || []; // ground materials: see-through only while foundations or drainage are shown
-const seeThrough = () => { const st = fndOn || on.drain; gMats.forEach(([m, op]) => { m.transparent = st && op < 1; m.opacity = st ? op : 1; m.depthWrite = !m.transparent; m.needsUpdate = true; }); };
+const seeThrough = () => { const st = fndOn || on.drain, dim = SPEC.foundationKey.groundWhenFaint || 0.8; gMats.forEach(([m, op0]) => { const op = fndFaint ? Math.max(op0, dim) : op0; m.transparent = st && op < 1; m.opacity = st ? op : 1; m.side = m.transparent ? THREE.DoubleSide : THREE.FrontSide; m.depthWrite = !m.transparent; m.needsUpdate = true; }); };
 document.getElementById("fndOn").addEventListener("change", e => { fndOn = e.target.checked; layout(); });
+document.getElementById("fndFaint").addEventListener("change", e => { fndFaint = e.target.checked; layout(); });
+const faintPaint = () => { const op = SPEC.foundationKey.faintOpacity || 0.3; meshes.forEach(m => { if (!FBG.has(m.userData.group)) return; const mt = m.material;
+  if (mt.userData.op0 === undefined) mt.userData.op0 = [mt.opacity, mt.transparent, mt.depthWrite];
+  const [o0, t0, d0] = mt.userData.op0; if (false) { mt.transparent = true; mt.opacity = Math.min(o0, op); mt.depthWrite = false; } else { mt.opacity = o0; mt.transparent = t0; mt.depthWrite = d0; } mt.needsUpdate = true; }); };
 let skirtOn = true, mvhrOn = true, pvOn = true, plbOn = true, ufhOn = true, elOn = true, roofOff = false, ffOff = false;
 let curtainOn = false; // curtain under truss 2: drawn (closed) or parked (open)
 // room names sit on floors (Structure) and are Space plan items
@@ -2161,7 +2175,7 @@ const layout = () => {
   const ex = +document.getElementById("explode").value / 1000;
   const order = { site: 0, drain: 0, structure: 1, skin: 2, services: 3, mep: 3, space: 4, stuff: 5 };
   for (const [id, g] of Object.entries(groups)) { g.position.y = order[id] * ex; g.visible = id === "mep" ? on.services : on[id]; }
-  seeThrough();
+  seeThrough(); faintPaint();
   meshes.forEach(m => m.visible = !fOff.has(m.userData.group) && (fndOn || !FBG.has(m.userData.group)) && !!phaseOn[m.userData.phase] && !(window.__walking && m.userData.inVault) && (!m.userData.curtain || m.userData.curtain === (curtainOn ? "closed" : "open")) && (!m.userData.interior || intOn) && (skirtOn || !/^(pstrip|pstone|pbase|pvent|hatch)$/.test(m.userData.group)) && (mvhrOn || !/^mvhr/.test(m.userData.group)) && (pvOn || !/^(pv|gutter|downpipe)$/.test(m.userData.group)) && (plbOn || !/^plb(?!cyl)/.test(m.userData.group)) && (elOn || !/^el/.test(m.userData.group)) && (!roofOff || !/^(rafterA|rafterB|ridgeA|ridgeB|canopyRafter|purlin|brace|roofSheet|roofBatten|roofCounter|roofOSB|roofIns|roofPro|pv|ridgeCap|gutter|boardInfill|mvhrceil)$/.test(m.userData.group)) && !(window.__walking && /^(elscab|ellcab|elccab|elrcab|eltails|plbhot|plbcold|plbprim|ufhprim)$/.test(m.userData.group)) && (ufhOn || !/^ufh/.test(m.userData.group))); roomsGrp.visible = roomsOn && roomsShown() && !window.__walking; dimsGrp.visible = dimsOn; dimsGrp.children.forEach(d => d.visible = !!phaseOn[d.userData.phase] && !(d.userData.lv === "BF" && ffOff)); roomsGrp.children.forEach(s => s.visible = !!phaseOn[s.userData.phase] && !(s.userData.lv === "BF" && ffOff)); marks.forEach(m => m.visible = !!phaseOn[m.userData.phase]);
   cutB.constant = ffOff && !+document.getElementById("explode").value ? CUT_B_Z / 1000 : 1e6; 
   ctx.visible = ctxOn && phaseOn.A; ctxB.visible = ctxOn && (phaseOn.B || phaseOn.Bf);
@@ -2202,6 +2216,8 @@ document.getElementById("asm").addEventListener("change", e => { meshes.forEach(
 document.getElementById("reset").addEventListener("click", home);
 const size = () => { const w = fig.clientWidth, h = fig.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
 const ro = new ResizeObserver(size); ro.observe(fig); size(); layout();
+{ const top = document.querySelector("header.top"), setH = () => document.documentElement.style.setProperty("--toph", top.getBoundingClientRect().height + "px");
+  new ResizeObserver(setH).observe(top); setH(); } // the panel sits just under the header, which stays pinned
 // ---------------- WALK MODE (first person) ----------------
 const walk = { on: false, x: 2000, y: -3200, z: 0, vz: 0, yaw: 0, pitch: 0, keys: {}, joy: [0, 0] };
 const EYE = 1600, RAD = 230, STEP = 330, SPEED = 1400;

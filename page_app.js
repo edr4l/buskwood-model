@@ -51,7 +51,7 @@ const DK = SPEC.drainKey, DQ = (SPEC.siteDrain && SPEC.siteDrain.questions) || [
 if (DK) { DK.parts.forEach(p => { if (p.off) p.groups.forEach(g => fOff.add(g)); });
   document.querySelector('#layers input[data-l="drain"]').closest("label").insertAdjacentHTML("afterend", `<div class="fkey" style="margin-left:22px">${DK.parts.map((p, i) => `<label class="t"><input type="checkbox" data-dpart="${i}"${p.off ? "" : " checked"}><i style="background:${p.colour}"></i><span>${esc(p.name)}</span></label>`).join("")}`
     + (DQ.length ? `<label class="t"><input type="checkbox" id="qHi" checked><i style="background:#c026d3"></i><span>Highlight open questions (${DQ.length})</span></label><details style="margin:2px 0 0 0"><summary style="font-size:13px;cursor:pointer">Open questions: click one to zoom to it</summary><div><ol id="qList" style="margin:4px 0 0 18px;padding:0;font-size:12px;line-height:1.35">${DQ.map(q => `<li data-q="${q.id}" style="cursor:pointer;margin-bottom:4px"><b>${esc(q.id)}</b> <span style="opacity:.7">(${esc(q.who)})</span> ${esc(q.text)}</li>`).join("")}</ol></div></details>` : "") + `</div>`); }
-if (SPEC.foundationKey) document.getElementById("layers").insertAdjacentHTML("beforeend", `<div class="fkey"><label class="t"><input type="checkbox" id="fndOn"><span><b>Foundations (below ground)</b></span></label>${SPEC.foundationKey.parts.map((p, i) => `<label class="t"><input type="checkbox" data-fpart="${i}" checked><i style="background:${p.colour}"></i><span>${esc(p.name)}</span></label>`).join("")}</div>`);
+if (SPEC.foundationKey) document.getElementById("layers").insertAdjacentHTML("beforeend", `<div class="fkey"><label class="t"><input type="checkbox" id="fndOn"${SPEC.foundationKey.showAtStart ? " checked" : ""}><span><b>Foundations (below ground)</b></span></label><label class="t" style="margin-left:22px"><input type="checkbox" id="fndFaint" checked><span>Grass solid (orbit below ground to see them); untick to see through the ground</span></label>${SPEC.foundationKey.parts.map((p, i) => `<label class="t"><input type="checkbox" data-fpart="${i}" checked><i style="background:${p.colour}"></i><span>${esc(p.name)}</span></label>`).join("")}</div>`);
 
 // ---- three.js ----
 const fig = document.getElementById("fig");
@@ -301,10 +301,14 @@ const pickAt = e => { if (window.__walking) return;
   if (m.gl !== undefined) rows.push(["Existing GL", `${fmt(FFL + m.gl / 1000, 3)} m AOD`]);
   info.innerHTML = `<b>${esc(m.label)}</b><span class="tag ${m.status === "assumed" ? "assumed" : "drawn"}">${esc(m.status)}</span><br>` + rows.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join("<br>") + `<br><span style="color:var(--mute)">Source: ${esc(m.src)}</span>` + (m.q ? m.q.map(id => { const q = DQ.find(z => z.id === id); return q ? `<br><span style="color:#a21caf"><b>${esc(id)} (${esc(q.who)}):</b> ${esc(q.text)}</span>` : ""; }).join("") : "") + window.toLinks(m);
 };
-let fndOn = false; const FBG = new Set(SPEC.foundationKey.belowGround || []); // below-ground foundations start hidden, ground solid
+let fndOn = !!SPEC.foundationKey.showAtStart, fndFaint = true; const FBG = new Set(SPEC.foundationKey.belowGround || []); // below-ground foundations start hidden, ground solid
 const gMats = window.__gm || []; // ground materials: see-through only while foundations or drainage are shown
-const seeThrough = () => { const st = fndOn || on.drain; gMats.forEach(([m, op]) => { m.transparent = st && op < 1; m.opacity = st ? op : 1; m.depthWrite = !m.transparent; m.needsUpdate = true; }); };
+const seeThrough = () => { const st = fndOn || on.drain, dim = SPEC.foundationKey.groundWhenFaint || 0.8; gMats.forEach(([m, op0]) => { const op = fndFaint ? Math.max(op0, dim) : op0; m.transparent = st && op < 1; m.opacity = st ? op : 1; m.side = m.transparent ? THREE.DoubleSide : THREE.FrontSide; m.depthWrite = !m.transparent; m.needsUpdate = true; }); };
 document.getElementById("fndOn").addEventListener("change", e => { fndOn = e.target.checked; layout(); });
+document.getElementById("fndFaint").addEventListener("change", e => { fndFaint = e.target.checked; layout(); });
+const faintPaint = () => { const op = SPEC.foundationKey.faintOpacity || 0.3; meshes.forEach(m => { if (!FBG.has(m.userData.group)) return; const mt = m.material;
+  if (mt.userData.op0 === undefined) mt.userData.op0 = [mt.opacity, mt.transparent, mt.depthWrite];
+  const [o0, t0, d0] = mt.userData.op0; if (false) { mt.transparent = true; mt.opacity = Math.min(o0, op); mt.depthWrite = false; } else { mt.opacity = o0; mt.transparent = t0; mt.depthWrite = d0; } mt.needsUpdate = true; }); };
 let skirtOn = true, mvhrOn = true, pvOn = true, plbOn = true, ufhOn = true, elOn = true, roofOff = false, ffOff = false;
 let curtainOn = false; // curtain under truss 2: drawn (closed) or parked (open)
 // room names sit on floors (Structure) and are Space plan items
@@ -333,7 +337,7 @@ const layout = () => {
   const ex = +document.getElementById("explode").value / 1000;
   const order = { site: 0, drain: 0, structure: 1, skin: 2, services: 3, mep: 3, space: 4, stuff: 5 };
   for (const [id, g] of Object.entries(groups)) { g.position.y = order[id] * ex; g.visible = id === "mep" ? on.services : on[id]; }
-  seeThrough();
+  seeThrough(); faintPaint();
   meshes.forEach(m => m.visible = !fOff.has(m.userData.group) && (fndOn || !FBG.has(m.userData.group)) && !!phaseOn[m.userData.phase] && !(window.__walking && m.userData.inVault) && (!m.userData.curtain || m.userData.curtain === (curtainOn ? "closed" : "open")) && (!m.userData.interior || intOn) && (skirtOn || !/^(pstrip|pstone|pbase|pvent|hatch)$/.test(m.userData.group)) && (mvhrOn || !/^mvhr/.test(m.userData.group)) && (pvOn || !/^(pv|gutter|downpipe)$/.test(m.userData.group)) && (plbOn || !/^plb(?!cyl)/.test(m.userData.group)) && (elOn || !/^el/.test(m.userData.group)) && (!roofOff || !/^(rafterA|rafterB|ridgeA|ridgeB|canopyRafter|purlin|brace|roofSheet|roofBatten|roofCounter|roofOSB|roofIns|roofPro|pv|ridgeCap|gutter|boardInfill|mvhrceil)$/.test(m.userData.group)) && !(window.__walking && /^(elscab|ellcab|elccab|elrcab|eltails|plbhot|plbcold|plbprim|ufhprim)$/.test(m.userData.group)) && (ufhOn || !/^ufh/.test(m.userData.group))); roomsGrp.visible = roomsOn && roomsShown() && !window.__walking; dimsGrp.visible = dimsOn; dimsGrp.children.forEach(d => d.visible = !!phaseOn[d.userData.phase] && !(d.userData.lv === "BF" && ffOff)); roomsGrp.children.forEach(s => s.visible = !!phaseOn[s.userData.phase] && !(s.userData.lv === "BF" && ffOff)); marks.forEach(m => m.visible = !!phaseOn[m.userData.phase]);
   cutB.constant = ffOff && !+document.getElementById("explode").value ? CUT_B_Z / 1000 : 1e6; 
   ctx.visible = ctxOn && phaseOn.A; ctxB.visible = ctxOn && (phaseOn.B || phaseOn.Bf);
@@ -374,6 +378,8 @@ document.getElementById("asm").addEventListener("change", e => { meshes.forEach(
 document.getElementById("reset").addEventListener("click", home);
 const size = () => { const w = fig.clientWidth, h = fig.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
 const ro = new ResizeObserver(size); ro.observe(fig); size(); layout();
+{ const top = document.querySelector("header.top"), setH = () => document.documentElement.style.setProperty("--toph", top.getBoundingClientRect().height + "px");
+  new ResizeObserver(setH).observe(top); setH(); } // the panel sits just under the header, which stays pinned
 // ---------------- WALK MODE (first person) ----------------
 const walk = { on: false, x: 2000, y: -3200, z: 0, vz: 0, yaw: 0, pitch: 0, keys: {}, joy: [0, 0] };
 const EYE = 1600, RAD = 230, STEP = 330, SPEED = 1400;
