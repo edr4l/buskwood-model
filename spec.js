@@ -488,6 +488,8 @@ const SPEC = {
   },
 
   // OPEN QUESTIONS FOR ANDY (26 Dec): highlighted in the model; sel = parts to light up: { groups, near: [[x, y, radius]] }
+  // SECTION CUT (26 Dec): slide a plane through the model to see every layer edge-on; also opened from /sections (?cut=ns&at=6000)
+  sectionCut: { ns: { min: -7600, max: 16200, start: 6000, label: "Across the house (north–south), at x" }, ew: { min: -5600, max: 10600, start: 4600, label: "Along the house (east–west), at y" }, viewDist: 11 },
   questionsHighlightAtStart: false, // Omar 26 Dec: highlighting off at start, tick to turn on
   openQuestions: [
     { id: "S1", who: "Andy", text: "Two-bed layout (Omar, proposed): the Bedroom 1 / Bedroom 2 wall moves to about 5.6 m. Check the doubled joists under the stabilising walls and the wall bracing.",

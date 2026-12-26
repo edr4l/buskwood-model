@@ -159,6 +159,11 @@ table.mat tr.msel td{background:light-dark(#e6f0e3,#22301f)}.matTo{margin:8px 0;
         <label class="t" style="margin-top:4px">Explode layers</label>
         <input type="range" id="explode" min="0" max="3000" value="0" aria-label="Explode layers">
       </div></details>
+      <details><summary>Section cut</summary><div>
+        <label class="t">Cut <select id="cutDir" style="font:inherit;margin-left:6px"><option value="off" selected>Off</option><option value="ns">Across the house (north–south)</option><option value="ew">Along the house (east–west)</option></select></label>
+        <input type="range" id="cutAt" min="0" max="1" value="0" step="50" aria-label="Section cut position" disabled>
+        <div class="note" id="cutRead" style="font-size:13px;color:var(--mute)">Pick a direction, then slide to move the cut. <a href="sections/">Labelled build-ups</a></div>
+      </div></details>
       <details open><summary>Build stage &amp; ground</summary><div>
         <label class="t">Build stage <select id="stage" style="font:inherit;margin-left:6px"><option value="s1">Stage 1: Phase A + all footings</option><option value="all" selected>Whole house (A + B)</option><option value="custom">Custom (use ticks)</option></select></label>
         <label class="t"><input type="checkbox" data-ph="A" checked>Phase A</label>

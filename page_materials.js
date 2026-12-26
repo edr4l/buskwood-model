@@ -197,6 +197,7 @@
   if (tl) { tl.textContent = "Workings"; tl.href = "#workings";
     const a = document.createElement("a"); a.className = "tb"; a.href = "#materials"; a.textContent = "Buying list"; tl.before(a);
     const m = document.createElement("a"); m.className = "tb"; m.href = "#top"; m.textContent = "Model"; a.before(m);
+    const sx = document.createElement("a"); sx.className = "tb"; sx.href = "sections/"; sx.textContent = "Sections"; tl.after(sx);
     m.addEventListener("click", e => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }); }
   function goTo(el) { const sd = $("sideDone"); if (sd) sd.click(); const top = el.getBoundingClientRect().top + window.scrollY - (document.querySelector("header.top")?.offsetHeight || 0) - 8; window.scrollTo({ top, behavior: "smooth" }); }
   document.querySelector(".tools")?.addEventListener("click", e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; const el = document.querySelector(a.getAttribute("href")); if (el) { e.preventDefault(); goTo(el); } });

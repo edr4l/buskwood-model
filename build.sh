@@ -1,6 +1,6 @@
 #!/bin/sh
 # Rebuilds index.html (the one 3D model, built from these sources) and buy.json/buy.csv (its materials list) from spec.js.
-# 1/ and 2/ only redirect old links to the root.
+# The one model lives at the root (buskwood.com).
 set -e
 cd "$(dirname "$0")"
 node buy.js >/dev/null
@@ -13,6 +13,13 @@ node buy.js >/dev/null
   awk '/^\/\*MATERIALS\*\/$/{printf "const BUY = "; system("cat buy.json"); print ";"; system("cat page_materials.js"); next} 1' page_app.js
   echo '</script></body></html>'
 } > index.html
+mkdir -p sections
+{ cat page_sections_head.html
+  echo '<script>'
+  sed 's/^if (typeof module.*$//' spec.js
+  cat page_sections.js
+  echo '</script></body></html>'
+} > sections/index.html
 node -e '
 const d=require("./buy.json");const q=v=>{v=v==null?"":String(v);return /[",\n]/.test(v)?"\""+v.replace(/"/g,"\"\"")+"\"":v};
 const h=["phase","cat","item","size","qty","unit","need","used","src","basis","status"];

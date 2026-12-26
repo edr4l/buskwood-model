@@ -509,6 +509,23 @@ window.toLinks = m => { document.querySelectorAll("#takeoff tr.hl").forEach(r =>
   btn.addEventListener("click", () => set(work.classList.contains("panel-off")));
   document.getElementById("sideDone").addEventListener("click", () => set(false));
   document.getElementById("infoX").addEventListener("click", () => { document.getElementById("infoCard").hidden = true; }); }
+// SECTION CUT (26 Dec): one clipping plane for the whole model; cut faces show the layers edge-on
+{ const SC = SPEC.sectionCut, dir = document.getElementById("cutDir"), at = document.getElementById("cutAt"), rd = document.getElementById("cutRead");
+  const plane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
+  const sides = on => meshes.forEach(m => { if (m.userData._side0 === undefined) m.userData._side0 = m.material.side; m.material.side = on ? THREE.DoubleSide : m.userData._side0; m.material.needsUpdate = true; });
+  const apply = () => { const d = dir.value;
+    if (d === "off") { renderer.clippingPlanes = []; sides(false); at.disabled = true; rd.firstChild.textContent = "Pick a direction, then slide to move the cut. "; return; }
+    const c = SC[d], v = +at.value; at.disabled = false;
+    if (d === "ns") plane.set(new THREE.Vector3(-1, 0, 0), v / 1000); else plane.set(new THREE.Vector3(0, 0, -1), -v / 1000);
+    renderer.clippingPlanes = [plane]; sides(true); rd.firstChild.textContent = `${c.label} ${(v / 1000).toFixed(2)} m from Phase A's west wall / south face. `; };
+  const view = () => { const d = dir.value, v = +at.value / 1000, D = SC.viewDist; if (d === "off") return;
+    if (d === "ns") { ctl.target.set(v, 1.2, -4.66); cam.position.set(v + D, 3, -4.66 + 1.5); } else { ctl.target.set(2.5, 1.2, -v); cam.position.set(2.5 + 1.5, 3, -v + D); } ctl.update(); };
+  dir.addEventListener("change", () => { const d = dir.value; if (d !== "off") { const c = SC[d]; at.min = c.min; at.max = c.max; at.value = c.start; } else { at.min = 0; at.max = 1; at.value = 0; } apply(); view(); });
+  at.addEventListener("input", apply);
+  const qs = new URLSearchParams(location.search), qc = qs.get("cut");
+  if (qc && SC[qc]) { dir.value = qc; dir.dispatchEvent(new Event("change")); if (qs.get("at")) { at.value = qs.get("at"); apply(); view(); }
+    const sd = document.getElementById("cutDir").closest("details"); if (sd) sd.open = true; }
+}
 /*MATERIALS*/
 }
 

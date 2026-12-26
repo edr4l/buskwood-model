@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sections · House for Buskwood Farm</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#141210,#ece8e2);--mute:light-dark(#615b53,#a59d92);--line:light-dark(#cfcac2,#3a3530);--ok:light-dark(#2f6b3a,#7fbf8a)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif}
+.top{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;padding:8px max(1.5vw,10px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+h1{font-size:16px;margin:0}.tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.tb{font:inherit;font-size:14px;min-height:34px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}
+.tb[aria-current]{background:var(--ink);color:var(--panel)}
+#secNav{display:flex;flex-wrap:wrap;gap:6px;padding:12px max(1.5vw,10px) 0}#secNav a{font-size:14px;color:var(--ink);padding:4px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;background:var(--panel)}
+main{max-width:860px;padding:0 max(1.5vw,10px) 40px}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:16px 0;scroll-margin-top:70px}
+.sechead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}h2{font-size:19px;margin:0}
+.note{color:var(--mute);font-size:14px;margin:6px 0}
+.stack{list-style:none;margin:10px 0 0;padding:0}.stack li{display:grid;grid-template-columns:110px 1fr;gap:14px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
+.band{display:block;border:1px solid #0003;border-radius:2px}
+.k-timber{background:#e9c48b}.k-membrane{background:#5dcaa5}.k-insulation{background:#f0b8a0}.k-concrete{background:#b8b4ac}.k-masonry{background:#a39a8f}.k-metal{background:#4a4f55}.k-finish{background:#eee8dc}.k-void{background:repeating-linear-gradient(45deg,transparent 0 5px,#0002 5px 6px)}
+.txt{font-size:15px}.mm{color:var(--mute);font-size:13px}.meta{margin-top:3px;display:flex;gap:6px;flex-wrap:wrap}
+.org{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line)}.org-orig{background:light-dark(#e6f0e3,#22301f)}.org-upd{background:light-dark(#e7eefa,#1e2a3b)}.org-prop{background:light-dark(#fbe7f3,#3a1f33)}.org-asm{background:light-dark(#fff3d6,#3a2f15)}
+.qtag{font-size:12px;padding:1px 8px;border-radius:999px;background:#c026d3;color:#fff}
+.qs li{margin-bottom:6px;font-size:15px}
+@media print{.top{position:static}#secNav,.sechead .tb{display:none}.sec{break-inside:avoid}}
+</style></head><body>
+<header class="top"><h1>House for Buskwood Farm</h1><nav class="tools" aria-label="Pages"><a class="tb" href="../">Model</a><a class="tb" href="../#materials">Buying list</a><a class="tb" href="../#workings">Workings</a><a class="tb" href="./" aria-current="page">Sections</a></nav></header>
+<nav id="secNav" aria-label="Sections"></nav>
+<main id="secMain"></main>
