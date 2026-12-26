@@ -266,7 +266,7 @@ function generate(S) {
       const glAt = u => R.ax === "X" ? GL(u, R.at) : GL(R.at, u);
       pieces.forEach(([p0, p1]) => { for (let u = p0; u < p1 - 1; u += 1000) { const v = Math.min(p1, u + 1000), gl = glAt((u + v) / 2);
         const fTop = gl - PL.footing.topBelowGL, fBot = fTop - PL.footing.d;
-        add({ layer: "site", group: "pstrip", label: `Skirt footing ${R.side} 450x200 GEN1`, box: bx(fBot, fTop, fc - PL.footing.b / 2, fc + PL.footing.b / 2, u, v), len: v - u, src: PL.footSrc, status: "assumed" });
+        add({ layer: "site", group: "pstrip", label: `Skirt footing ${R.side} ${PL.footing.b}x${PL.footing.d} (Omar, proposed: basic, laid after the house)`, box: bx(fBot, fTop, fc - PL.footing.b / 2, fc + PL.footing.b / 2, u, v), len: v - u, src: PL.footSrc, status: "assumed" });
         if (topZ - fTop < 20) continue;
         const hz = PL.hatch; let segs = [[u, v]];
         if (R.side === hz.side && hz.x1 > u && hz.x0 < v) { const d0 = Math.max(u, hz.x0), d1 = Math.min(v, hz.x1), glH = glAt((hz.x0 + hz.x1) / 2), dTop = Math.min(topZ - 150, glH + 50 + hz.h);
@@ -1007,8 +1007,8 @@ function generate(S) {
   row("A", "Skin", "External decking", "20 Chestnut or Douglas fir, gapped/falls", sum(by("deckboards"), area), "m²", 10, D.boardSrc, "drawn");
   row("A", "Site", "Ground cover under floor", "compacted gravel, ground laid to fall (75 ASM)", 13.197 * 8.678 * 0.075, "m³", 10, "FA DD100", "drawn", "≈115 m² × 75 mm");
   if (F.plinth) { const P = F.plinth, T = P.t, fa = by("pstone").reduce((s, m) => s + (m.face || 0), 0);
-    row("A", "Site", "Excavation – skirt footing trench (option, G-45)", "450 wide, footing top 100 below ground", sum(by("pstrip"), m => m.len * P.footing.b * (P.footing.d + P.footing.topBelowGL)) / 1e9, "m³ (solid)", 0, P.footSrc, "assumed", `${r(sum(by("pstrip"), m => m.len) / 1000, 1)} m of trench`);
-    row("A", "Site", "Skirt wall footing", "450x200 GEN1, top 100 below ground", sum(by("pstrip"), vol), "m³", 5, P.footSrc, "assumed", `${r(sum(by("pstrip"), m => m.len) / 1000, 1)} m run`);
+    row("A", "Site", "Excavation – skirt footing trench (option, G-45)", `${P.footing.b} wide, footing top ${P.footing.topBelowGL} below ground`, sum(by("pstrip"), m => m.len * P.footing.b * (P.footing.d + P.footing.topBelowGL)) / 1e9, "m³ (solid)", 0, P.footSrc, "assumed", `${r(sum(by("pstrip"), m => m.len) / 1000, 1)} m of trench`);
+    row("A", "Site", "Skirt wall footing", `${P.footing.b}x${P.footing.d} paving slab or small strip, top ${P.footing.topBelowGL} below ground`, sum(by("pstrip"), vol), "m³", 5, P.footSrc, "assumed", `${r(sum(by("pstrip"), m => m.len) / 1000, 1)} m run`);
     const ev = by("pstone").reduce((s, m) => s + (m.vol || (m.face || 0) * T / 1000), 0), bv = by("pbase").reduce((s, m) => s + (m.vol || 0), 0), bl = sum(by("pbase").filter(m => /^Skirt/.test(m.label)), m => m.len) / 1000;
     if (P.material !== "earth blocks") row("A", "Skin", "Plinth Herefordshire stone skirt (option, G-45)", "300 thick rubble stone, NHL lime mortar, footing to underside of deck/floor", ev, "m³", 10, P.stoneSrc || P.src, "stated", `${r(fa, 1)} m² face`);
     else row("A", "Skin", "Plinth earth-block skirt (option, G-45)", "300 thick, two stabilised earth blocks wide, earth-lime mortar, base course to underside of deck/floor", ev, "m³", 10, P.earthSrc || P.src, "assumed", `${r(fa, 1)} m² face`);
@@ -1152,6 +1152,10 @@ function generate(S) {
       row(lab, "Services", `${ph} cable 2.5 mm² T&E (power)`, "rings, radials, drops", L("ring") + L("radial"), "m", 10, E.src, "assumed");
       row(lab, "Services", `${ph} cable 1.5 mm² T&E lighting`, "incl. switch drops (+60%)", L("light") * 1.6, "m", 10, E.src, "assumed");
       if (L("cooker")) row(lab, "Services", `${ph} cable 6 mm² T&E (hob)`, "", L("cooker"), "m", 10, E.src, "assumed"); }); }
+  (S.openQuestions || []).forEach(Qn => Qn.sel.forEach(sl => M.forEach(m => { if (!sl.groups.includes(m.group) || !m.box) return;
+    const cx = (m.box[0] + m.box[3]) / 2, cy = (m.box[1] + m.box[4]) / 2;
+    if (sl.near && !sl.near.some(([x, y, r]) => Math.hypot(cx - x, cy - y) <= r)) return;
+    m.q = [].concat(m.q || [], Qn.id); })));
   return { rooms: O_rooms, drain: O_drain, PGL, surveyGL, landGL, landEx, FGL, finCorr, finSpots, pCut, pFill, cut, stripSteps, bCut, bFill, wCut, bCells, members: M, takeoff: T, levels: { finishT, joistTop, joistBot, beamSoffit, pierTop, voidZ }, GL, digCells, digArea, digVol, pierList };
 }
 if (typeof module !== "undefined") module.exports = generate;

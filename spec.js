@@ -52,7 +52,7 @@ const SPEC = {
     dpc: 10,
     brickPerM3: 580, brickSrc: "ASM 215x102.5x65 + 10mm joints",
     // Phase A foundation scheme. "strips" (Omar 9 Dec) or "piers" (Jengo JV 1000: 15 brick piers on 1200 pads under glulam ring beams)
-    A: { type: "strips",
+    A: { type: "piers", typeSrc: "Omar 26 Dec: back to Jengo's pads, brick piers and glulam ground beams (JV 1000/1001); the strip option below is kept for reference only",
       src: "Omar 9 Dec: Phase A on three E-W strips (south, spine, north) instead of piers; GI SP Associates Jun 2026: firm-stiff low-plasticity clay (Moor Cliffs), no groundwater, 1.0 m min, 140 kPa allowable; Andy to confirm", gap: "G-06",
       // type "trenchfill" (Omar 9 Dec: just pour concrete below ground): mass concrete from formation to just below ground, blockwork only above;
       // type "strip": 600x250 strip with trench blocks up to ground. b = trench/strip width; the north run widens outward by what the stone facing needs.
@@ -113,7 +113,7 @@ const SPEC = {
       { name: "38x50 battens - service zone", t: 38, src: "FA DD100", status:"drawn" },
       { name: "12 Propassiv board, taped (airtight deck)", t: 12, src: "FA DD100", status:"drawn" }
     ],
-    joistDepth: 300, joistDepthSrc: "Omar 1 Dec: 300 I-joists filled with Warmcel (JC JoistMaster checked 300x47, cut 4.95 m; JV 1001 / Annex 2022 drew 350x47)", gap: "G-03",
+    joistDepth: 350, joistDepthSrc: "Omar 26 Dec: back to Jengo 350x47 to match the 350 glulam ground beams (was Omar 1 Dec: 300 I-joists filled with Warmcel (JC JoistMaster checked 300x47, cut 4.95 m; JV 1001 / Annex 2022 drew 350x47)", gap: "G-03",
     joistB: 47,
     southBay: { spacing: 400, xs: [97,497,897,1297,1697,2097,2497,2897,3297,3697,4097,4497,4897,5297,5697,6155,6555,6955,7355,7755,8155,8611,9011,9411,9811,10211,10611,11011,11411,11811,12211,12611,13010], src:"JV 1001 (33 No.) / JC p19" },
     northBay: { spacing: 600, xs: [354,954,1553,2154,2211,2753,3354,3953,4554,5153,5755,6354,6411,7011,7611,8211,8811,8868,9467,10068,10667,11268,11867,12469,13068], src:"JV 1001 (22 + 3 doubled under stabilising walls)" },
@@ -124,7 +124,7 @@ const SPEC = {
       material: "stone", // "stone" | "earth blocks" (alternative kept below: earthSrc, block, baseAboveGL)
       stoneSrc: "Omar 4 Dec: Herefordshire rubble stone, 300 thick, NHL lime mortar, from footing to underside of the deck joists/floor; DPC 150 above ground",
       baseAboveGL: 200, earthSrc: "Omar 2 Dec: Omar-made stabilised compressed/rammed earth blocks (site soil + sharp sand, ~7% cement or NHL), about 290x140x90, two blocks wide, earth-lime mortar, built after the house on a stone base course 200 above ground with DPC; mix to be tested", block: { l: 290, w: 140, h: 90, joint: 10 },
-      t: 300, footing: { b: 450, d: 200, topBelowGL: 100 },
+      t: 300, footing: { b: 300, d: 150, topBelowGL: 50 },
       runs: [ // centre line of the 300 wall; set 175 in from the deck edge (Omar 2 Dec: 6-8 in under the deck for shelter). top: "joists" = under the deck joists (FFL-170), "floor" = under the ring beam (FFL-420)
         { side: "S, under deck", ax: "X", at: -872, from: 0, to: 15865, top: "joists" },
         { side: "E, under deck", ax: "Y", at: 15715, from: -1022, to: 9426, top: "joists" },
@@ -133,7 +133,7 @@ const SPEC = {
       vents: { n: 10, w: 215, h: 140, net: 6500, src: "Approved Doc C 1.12: ≥1500 mm²/m of wall or ≥500 mm²/m² of floor, whichever greater → ≈63,500 mm²; 10 No. 215x140 SS louvre + 3 mm mesh ASM" },
       hatch: { side: "N house wall", x0: 11700, x1: 12400, h: 650, src: "Omar 30 Nov: locked access door for Omar; steel, size/position ASM" },
       src: "Omar 30 Nov / 4 Dec: stone skirt from ground to underside of the deck/floor, set 175 in from the deck edge, replaces Tricoya fascia (fire safety, G-45)",
-      footSrc: "450x200 GEN1 shallow footing, top 100 below ground; non-loadbearing skirt ASM (Andy to confirm)", gap: "G-45" },
+      footSrc: "Omar, proposed (26 Dec): very basic footing, carries only a few courses of stone; paving slabs or a small 300x150 strip, laid after the house", gap: "G-45" },
     hangerPerJoistEnd: 1
   },
 
@@ -486,6 +486,19 @@ const SPEC = {
     airtight: "sub 0.6 ACH target",
     excludes: "cladding & battens, plasterboard, roof covering & battens, fascia/soffit, windows, stairs, decking, insect mesh, fire stops, scaffold, power, welfare"
   },
+
+  // OPEN QUESTIONS FOR ANDY (26 Dec): highlighted in the model; sel = parts to light up: { groups, near: [[x, y, radius]] }
+  questionsHighlightAtStart: false, // Omar 26 Dec: highlighting off at start, tick to turn on
+  openQuestions: [
+    { id: "S1", who: "Andy", text: "Two-bed layout (Omar, proposed): the Bedroom 1 / Bedroom 2 wall moves to about 5.6 m. Check the doubled joists under the stabilising walls and the wall bracing.",
+      sel: [ { groups: ["joist"], near: [[2182, 7160, 120], [6382, 7160, 120], [8840, 7160, 120]] }, { groups: ["partition"], near: [[5605, 7125, 300]] } ] },
+    { id: "S2", who: "Andy", text: "Second truss (Omar, proposed) at x 3444, and truss 2 moved to x 9030: Jengo's piers at x 3502 and 8843 sit 60 and 190 mm off the truss lines. Centre the piers under the trusses? Size the ridge in three lengths.",
+      sel: [ { groups: ["pier", "pad1200"], near: [[3502, 126, 400], [3502, 9151, 400], [8843, 126, 400], [8843, 9151, 400]] }, { groups: ["truss"] } ] },
+    { id: "S3", who: "Andy", text: "The single pad and pier near the WC (x 3491, y 3599): what does it carry, and can it help support truss 1?",
+      sel: [ { groups: ["pier", "pad1200"], near: [[3491, 3599, 400]] } ] },
+    { id: "S4", who: "Andy", text: "Brick for the piers is not specified: Class B engineering brick, or F2 frost-resistant facing brick?", sel: [ { groups: ["pier"] } ] },
+    { id: "S5", who: "Andy", text: "The ground report gives 140 kPa against the 75 assumed: can the 1200 pads be made smaller? Check pad depth against the felled poplar and nearby trees (NHBC 4.2), and any heave precautions.", sel: [ { groups: ["pad1200", "pad600"] } ] }
+  ],
 
   // MATERIALS & QUOTE LISTS (18 Dec): how buying lines are grouped on the page. Edit here, not in the viewer code.
   materials: {

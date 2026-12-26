@@ -56,11 +56,12 @@ const phaseOn = { A: true, Bf: true, B: true };
 document.getElementById("layers").innerHTML = LAYERS.map(l => `<label class="t"><input type="checkbox" data-l="${l.id}" ${l.none ? "disabled" : l.off ? "" : "checked"}><span>${esc(l.name)}</span><small class="r">${l.none ? "not yet" : esc(l.life)}</small></label>`).join("");
 const fOff = new Set(); // foundation parts switched off in the panel
 // drainage layer key: toggles per part (some start off) + the open questions, highlighted in the model
-const DK = SPEC.drainKey, DQ = (SPEC.siteDrain && SPEC.siteDrain.questions) || [];
+const DK = SPEC.drainKey, DQ = [...(SPEC.openQuestions || []), ...((SPEC.siteDrain && SPEC.siteDrain.questions) || [])];
 if (DK) { DK.parts.forEach(p => { if (p.off) p.groups.forEach(g => fOff.add(g)); });
   document.querySelector('#layers input[data-l="drain"]').closest("label").insertAdjacentHTML("afterend", `<details class="sub"><summary>Drainage parts &amp; open questions</summary><div class="fkey">${DK.parts.map((p, i) => `<label class="t"><input type="checkbox" data-dpart="${i}"${p.off ? "" : " checked"}><i style="background:${p.colour}"></i><span>${esc(p.name)}</span></label>`).join("")}`
-    + (DQ.length ? `<label class="t"><input type="checkbox" id="qHi" checked><i style="background:#c026d3"></i><span>Highlight open questions (${DQ.length})</span></label><details style="margin:2px 0 0 0"><summary>Open questions: click one to zoom to it</summary><div><ol id="qList" style="margin:4px 0 0 18px;padding:0;font-size:14px;line-height:1.4">${DQ.map(q => `<li data-q="${q.id}" style="cursor:pointer;margin-bottom:4px"><b>${esc(q.id)}</b> <span style="opacity:.7">(${esc(q.who)})</span> ${esc(q.text)}</li>`).join("")}</ol></div></details>` : "") + `</div></details>`); }
+    + `</div></details>`); }
 if (SPEC.foundationKey) document.getElementById("layers").insertAdjacentHTML("beforeend", `<div class="fkey"><label class="t"><input type="checkbox" id="fndOn"${SPEC.foundationKey.showAtStart ? " checked" : ""}><span><b>Foundations (below ground)</b></span></label><label class="t" style="margin-left:22px"><input type="checkbox" id="fndFaint" checked><span>Grass solid (orbit below ground to see them); untick to see through the ground</span></label><details class="sub"><summary>Foundation parts (${SPEC.foundationKey.parts.length})</summary><div>${SPEC.foundationKey.parts.map((p, i) => `<label class="t"><input type="checkbox" data-fpart="${i}" checked><i style="background:${p.colour}"></i><span>${esc(p.name)}</span></label>`).join("")}</div></details></div>`);
+if (DQ.length) document.getElementById("layers").insertAdjacentHTML("beforeend", `<details class="sub" id="qBlock"><summary>Open questions (${DQ.length}): Andy, H+H, Matt</summary><div class="fkey">` + `<label class="t"><input type="checkbox" id="qHi"${SPEC.questionsHighlightAtStart ? " checked" : ""}><i style="background:#c026d3"></i><span>Highlight open questions (${DQ.length})</span></label><details style="margin:2px 0 0 0"><summary>Open questions: click one to zoom to it</summary><div><ol id="qList" style="margin:4px 0 0 18px;padding:0;font-size:14px;line-height:1.4">${DQ.map(q => `<li data-q="${q.id}" style="cursor:pointer;margin-bottom:4px"><b>${esc(q.id)}</b> <span style="opacity:.7">(${esc(q.who)})</span> ${esc(q.text)}</li>`).join("")}</ol></div></details>`  + `</div></details>`);
 
 // ---- three.js ----
 const fig = document.getElementById("fig");
@@ -365,7 +366,7 @@ const setStage = v => { if (v === "custom") return; const st = { A: true, Bf: tr
 document.getElementById("ffoff").addEventListener("change", e => { ffOff = e.target.checked; layout(); });
 let qOnly = null; // a question picked in the list: only its items glow
 function qPaint() { const on = document.getElementById("qHi") && document.getElementById("qHi").checked;
-  meshes.forEach(m => { const q = m.userData.q; if (!q) return; const lit = on && (!qOnly || q.includes(qOnly)); m.userData.em = lit ? 0x8a1f8f : 0; if (m !== picked) m.material.emissive.setHex(m.userData.em); }); }
+  meshes.forEach(m => { const q = m.userData.q; if (!q) return; const lit = on && (!qOnly || q.includes(qOnly)); if (m.userData.em0 === undefined) m.userData.em0 = m.userData.em || 0; m.userData.em = lit ? 0x8a1f8f : m.userData.em0; if (m !== picked) m.material.emissive.setHex(m.userData.em); }); }
 qPaint();
 document.getElementById("layers").addEventListener("click", e => { const li = e.target.closest && e.target.closest("li[data-q]"); if (!li) return; const id = li.dataset.q; qOnly = qOnly === id ? null : id;
   document.querySelectorAll("#qList li").forEach(l => l.style.fontWeight = l.dataset.q === qOnly ? "600" : ""); const hb = document.getElementById("qHi"); if (hb) hb.checked = true; qPaint();
