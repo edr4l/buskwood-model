@@ -118,7 +118,7 @@ const SPEC = {
     southBay: { spacing: 400, xs: [97,497,897,1297,1697,2097,2497,2897,3297,3697,4097,4497,4897,5297,5697,6155,6555,6955,7355,7755,8155,8611,9011,9411,9811,10211,10611,11011,11411,11811,12211,12611,13010], src:"JV 1001 (33 No.) / JC p19" },
     northBay: { spacing: 600, xs: [354,954,1553,2154,2211,2753,3354,3953,4554,5153,5755,6354,6411,7011,7611,8211,8811,8868,9467,10068,10667,11268,11867,12469,13068], src:"JV 1001 (22 + 3 doubled under stabilising walls)" },
     noggins: { rule: "1 row at mid-span ≤4.5m; 2 rows at third points >4.5m", src: "Jengo note 27" },
-    insulation: { name: "Warmcel fully filled between joists", density: 45, src: "FA DD100 fully filled with Warmcel (density ASM)", gap: "G-06" },
+    insulation: { name: "Warmcel or mineral wool fill (TBC)", short: "Warmcel or mineral wool (TBC)", density: 45, src: "Omar 26 Dec, proposed: Warmcel or mineral wool (blown, e.g. Supafil Frame, or slabs), TBC on price; mineral wool doesn't take up water over the damp void (was FA DD100 Warmcel full fill)", gap: "G-06" },
     underside: { name: "12 cement-bonded particleboard (Viroc / Cembrit) under joists, non-combustible, + Solitex Plus above", t: 12, src: "Omar 30 Nov: non-combustible underside for fire safety (replaces FA DD100 unlabelled 13 board); product ASM", gap: "G-45" },
     plinth: { // Omar 30 Nov / 4 Dec: skirt round the Phase A platform, Herefordshire STONE (Omar 4 Dec: back to stone, works better / ties in with Phase B), 175 in from the deck edge; ground to underside of deck joists/floor; replaces the Tricoya fascia (fire risk)
       material: "stone", // "stone" | "earth blocks" (alternative kept below: earthSrc, block, baseAboveGL)
@@ -499,7 +499,9 @@ const SPEC = {
     { id: "S3", who: "Andy", text: "The single pad and pier near the WC (x 3491, y 3599): what does it carry, and can it help support truss 1?",
       sel: [ { groups: ["pier", "pad1200"], near: [[3491, 3599, 400]] } ] },
     { id: "S4", who: "Andy", text: "Brick for the piers is not specified: Class B engineering brick, or F2 frost-resistant facing brick?", sel: [ { groups: ["pier"] } ] },
-    { id: "S5", who: "Andy", text: "The ground report gives 140 kPa against the 75 assumed: can the 1200 pads be made smaller? Check pad depth against the felled poplar and nearby trees (NHBC 4.2), and any heave precautions.", sel: [ { groups: ["pad1200", "pad600"] } ] }
+    { id: "S5", who: "Andy", text: "The ground report gives 140 kPa against the 75 assumed: can the 1200 pads be made smaller? Check pad depth against the felled poplar and nearby trees (NHBC 4.2), and any heave precautions.", sel: [ { groups: ["pad1200", "pad600"] } ] },
+    { id: "S6", who: "Omar", text: "Phase A floor fill: Warmcel or mineral wool (TBC). Mineral wool doesn't take up water or slump if the floor gets damp from the void or a leak; get prices for blown (Supafil Frame) and slabs. Walls and roof stay Warmcel.",
+      sel: [ { groups: ["insul"] } ] },
   ],
 
   // MATERIALS & QUOTE LISTS (18 Dec): how buying lines are grouped on the page. Edit here, not in the viewer code.
@@ -554,7 +556,7 @@ const SPEC = {
  [/cladding battens/,/Cladding battens|black cladding/],[/service battens/,/service battens|Service battens|Airtight board|airtight board/],
  [/Joist hangers/,/Joist hangers/],[/I-joist/,/Floor joists/],[/Metal-web/,/First-floor joists/],[/Engineered rafter/,/rafters$/],[/ground beams/,/Ground beam/],[/ridge beam/,/ridge beam/],[/internal feature truss|truss plates/,/Internal feature truss/],[/Joist hangers/,/Joist hangers/],
  [/plywood 12 mm, BS/,/Plywood sheathing|plywood sheathing/],[/gussets/,/gussets/],[/Propassiv/,/Airtight|airtight/],[/OSB3/,/roof sheathing/],[/reveal linings/,/eveal linings/],[/Cement-bonded/,/Board under joists/],[/plinth|Plinth|access door|louvre vent|skirt|Skirt|rammed|Earth block|Block mix|Block press|for blocks|blend with site clay/,/Plinth/],[/skirt wall footing/,/Skirt wall footing/],[/22 mm T&G/,/First-floor deck/],
- [/Warmcel/,/insulation/i],[/EPS 120/,/EPS core/],[/EPS70/,/EPS70/],[/Fronta/,/reather membrane/],[/Solitex Plus/,/roof membrane|Board under joists/],[/Tescon/,/Airtight|airtight/],[/DPM/,/DPM/],[/DPC/,/DPC/],
+ [/Warmcel/,/^(Wall|B wall|A roof|B roof|.*roof) insulation/i],[/Floor fill/,/^Floor insulation/],[/EPS 120/,/EPS core/],[/EPS70/,/EPS70/],[/Fronta/,/reather membrane/],[/Solitex Plus/,/roof membrane|Board under joists/],[/Tescon/,/Airtight|airtight/],[/DPM/,/DPM/],[/DPC/,/DPC/],
  [/brick \(F2\)/,/Brick piers/],[/Celcon/,/Celcon/],[/Dense concrete block/,/Dense blockwork/],[/B east wall/,/East wall masonry/],[/Building sand|NHL 5/,/Brick piers|Celcon|Dense blockwork/],
  [/GEN1/,/^Pads|^Strip 750/],[/Gravel/,/Ground cover/],[/RC20/,/RC slab/],[/A193/,/RC slab/],[/screed \(/i,/^Concrete screed/],[/hardcore/i,/Hardcore/],[/blinding/,/Sand blinding/],
  [/Herefordshire stone|wall ties|mortar for stone/,/Herefordshire stone/],[/Larch/,/Larch cladding/],[/Decking/,/External decking/],[/Tricoya/,/Plinth fascia/],[/Black-finished/,/black cladding/],

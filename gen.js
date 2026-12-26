@@ -247,7 +247,7 @@ function generate(S) {
   const inX0 = 0, inX1 = S.frame.lengthX - S.frame.wall, inY0 = (S.frame.y0 || 0) + S.frame.wall, inY1 = S.frame.widthY - S.frame.wall;
   const bays = [[0, sIn, 13197, mS], [0, mN, 13197, nIn]];
   bays.forEach(([x0, y0, x1, y1], i) => {
-    add({ layer: "skin", group: "insul", label: `Floor insulation bay ${i ? "N" : "S"} (Warmcel)`, box: [x0, y0, joistBot, x1, y1, joistTop], src: F.insulation.src, status: "assumed" });
+    add({ layer: "skin", group: "insul", label: `Floor insulation bay ${i ? "N" : "S"} (${F.insulation.short})`, box: [x0, y0, joistBot, x1, y1, joistTop], src: F.insulation.src, status: "assumed" });
     add({ layer: "skin", group: "underside", label: `Underside closure board bay ${i ? "N" : "S"}`, box: [x0, y0, joistBot - F.underside.t, x1, y1, joistBot], src: F.underside.src, status: "assumed" });
   });
   // ---- Stone skirt round the Phase A platform edge (Omar 30 Nov, G-45) ----
@@ -1000,7 +1000,7 @@ function generate(S) {
   row("A", "Structure", "Deck beams", "200×100 C18", sum(by("deckbeam"), m => m.len) / 1000, "m", 5, D.beam.src, "drawn");
   row("A", "Structure", "Posts", "150×150 C18 / Douglas fir", sum(by("post"), m => m.len) / 1000, "m", 5, S.posts.src, "drawn", `${by("post").length} No., up to eaves beam / truss tie / cantilever arm`);
   const insVol = sum(by("insul"), vol) - sum(by("joist"), m => m.len * F.joistB * F.joistDepth / 1e9) * 0.55;
-  row("A", "Skin", "Floor insulation", "Warmcel dense-pack", insVol * F.insulation.density, "kg", 10, F.insulation.src, "assumed", `${r(insVol, 1)} m³ @ ${F.insulation.density} kg/m³`);
+  row("A", "Skin", "Floor insulation", F.insulation.short, insVol, "m³", 10, F.insulation.src, "assumed", `${r(insVol, 1)} m³ between the joists (fill TBC: Warmcel would be about ${Math.round(insVol * F.insulation.density)} kg at ${F.insulation.density} kg/m³)`);
   row("A", "Skin", "Board under joists", "12 cement-bonded particleboard + Solitex Plus", sum(by("underside"), area), "m²", 10, F.underside.src, "drawn", "membrane same area + laps");
   row("A", "Skin", "Airtight floor deck", "12 Propassiv, all joints taped", sum(by("deckboard"), area), "m²", 8, F.build[2].src, "drawn");
   row("A", "Space plan", "Floor service battens", "38x50 @400 (direction ASM)", sum(by("fbatten"), m => m.len) / 1000, "m", 10, F.build[1].src, "drawn-rule");

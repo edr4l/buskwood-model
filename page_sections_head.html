@@ -9,18 +9,22 @@ h1{font-size:16px;margin:0}.tools{margin-left:auto;display:flex;gap:6px;flex-wra
 .tb{font:inherit;font-size:14px;min-height:34px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}
 .tb[aria-current]{background:var(--ink);color:var(--panel)}
 #secNav{display:flex;flex-wrap:wrap;gap:6px;padding:12px max(1.5vw,10px) 0}#secNav a{font-size:14px;color:var(--ink);padding:4px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;background:var(--panel)}
-main{max-width:860px;padding:0 max(1.5vw,10px) 40px}
+main{max-width:1320px;padding:0 max(1.5vw,10px) 40px}
 .sec{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:16px 0;scroll-margin-top:70px}
 .sechead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}h2{font-size:19px;margin:0}
 .note{color:var(--mute);font-size:14px;margin:6px 0}
-.stack{list-style:none;margin:10px 0 0;padding:0}.stack li{display:grid;grid-template-columns:110px 1fr;gap:14px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
+.secbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:26px;align-items:start;margin-top:8px}
+.stack{list-style:none;margin:0;padding:0}.stack li{display:grid;grid-template-columns:24px 64px 1fr;gap:10px;align-items:center;border-top:1px solid var(--line);padding:6px 0}.stack li.tot{display:block;color:var(--mute);font-size:14px}
+.num{width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--panel);font-size:12px;font-weight:600;display:grid;place-items:center}
+.fig{margin:0;position:sticky;top:62px}.fig svg{display:block;width:100%;height:auto;max-height:calc(100vh - 150px);border-radius:6px}.fig figcaption{font-size:13px;color:var(--mute);margin-top:8px}.asm{color:light-dark(#8a5a00,#d9a441)}
+@media(max-width:900px){.secbody{grid-template-columns:1fr}.fig{position:static;order:-1}}
 .band{display:block;border:1px solid #0003;border-radius:2px}
 .k-timber{background:#e9c48b}.k-membrane{background:#5dcaa5}.k-insulation{background:#f0b8a0}.k-concrete{background:#b8b4ac}.k-masonry{background:#a39a8f}.k-metal{background:#4a4f55}.k-finish{background:#eee8dc}.k-void{background:repeating-linear-gradient(45deg,transparent 0 5px,#0002 5px 6px)}
 .txt{font-size:15px}.mm{color:var(--mute);font-size:13px}.meta{margin-top:3px;display:flex;gap:6px;flex-wrap:wrap}
 .org{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line)}.org-orig{background:light-dark(#e6f0e3,#22301f)}.org-upd{background:light-dark(#e7eefa,#1e2a3b)}.org-prop{background:light-dark(#fbe7f3,#3a1f33)}.org-asm{background:light-dark(#fff3d6,#3a2f15)}
 .qtag{font-size:12px;padding:1px 8px;border-radius:999px;background:#c026d3;color:#fff}
 .qs li{margin-bottom:6px;font-size:15px}
-@media print{.top{position:static}#secNav,.sechead .tb{display:none}.sec{break-inside:avoid}}
+@media print{.top{position:static}#secNav,.sechead .tb{display:none}.sec{break-inside:avoid}.fig{position:static}.secbody{grid-template-columns:1fr 1fr}}
 </style></head><body>
 <header class="top"><h1>House for Buskwood Farm</h1><nav class="tools" aria-label="Pages"><a class="tb" href="../">Model</a><a class="tb" href="../#materials">Buying list</a><a class="tb" href="../#workings">Workings</a><a class="tb" href="./" aria-current="page">Sections</a></nav></header>
 <nav id="secNav" aria-label="Sections"></nav>

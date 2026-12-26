@@ -63,8 +63,9 @@ for(const ph of ["A","B"]){
   if(ph==="A") sheets("Cement-bonded particleboard 12 mm (Viroc / Cembrit) – floor underside","2600x1250",tq(/Board under joists/,ph),"floor underside, non-combustible (fire)",3.25,10,"assumed");
   if(ph==="B") sheets("22 mm T&G deck (chipboard/ply)","2400x600",ar("ffdeck"),"first floor deck",1.44,10,"assumed");
   // insulation
-  const wc=T.filter(t=>/insulation/i.test(t.item)&&!/EPS/.test(t.item)&&(ph==="B"?t.phase==="B later":t.phase!=="B later")).reduce((s,t)=>s+t.qty,0);
-  add(ph,"Insulation","Warmcel cellulose","12.5 kg bags",Math.ceil(wc*1.1/12.5),"bags",Math.round(wc)+" kg","walls, roof"+(ph==="A"?", floor":""),"dense-pack; densities 45 floor / 55 walls & roof (ASM); usually installer-supplied","assumed");
+  const wc=T.filter(t=>/insulation/i.test(t.item)&&!/EPS/.test(t.item)&&t.unit==="kg"&&(ph==="B"?t.phase==="B later":t.phase!=="B later")).reduce((s,t)=>s+t.qty,0);
+  add(ph,"Insulation","Warmcel cellulose","12.5 kg bags",Math.ceil(wc*1.1/12.5),"bags",Math.round(wc)+" kg","walls, roof","dense-pack; density 55 (ASM); usually installer-supplied","assumed");
+  if(ph==="A"){ const fv=tq(/^Floor insulation/,ph); if(fv) add(ph,"Insulation","Floor fill: Warmcel or mineral wool (TBC)","blown or slabs",Math.round(fv*10)/10,"m³",r1(fv)+" m³","Phase A floor, between the I-joists","fill TBC (S6): blown Supafil Frame or mineral wool slabs, or Warmcel at 45 kg/m³","assumed"); }
   if(ph==="A"){ add(ph,"Insulation","EPS 120 mm (core between Celcon leaves)","2400x1200 boards",Math.ceil(tq(/EPS core/,ph)/0.12*1.1/2.88),"boards",r1(tq(/EPS core/,ph))+" m³","B substructure (cast with A)","m³ / 0.12 → m², +10%"); }
   if(ph==="B"){ const e=tq(/EPS70/,ph); add(ph,"Insulation","EPS70 250 mm (Jabfloor HP)","2400x1200 boards",Math.ceil(e*1.05/2.88),"boards",r1(e)+" m²","under B slab","+5%"); }
   // membranes & tapes

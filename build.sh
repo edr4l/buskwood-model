@@ -1,6 +1,5 @@
 #!/bin/sh
-# Rebuilds index.html (the one 3D model, built from these sources) and buy.json/buy.csv (its materials list) from spec.js.
-# The one model lives at the root (buskwood.com).
+# Rebuilds index.html (the 3D model) and buy.json/buy.csv (materials list) from spec.js
 set -e
 cd "$(dirname "$0")"
 node buy.js >/dev/null
@@ -17,6 +16,7 @@ mkdir -p sections
 { cat page_sections_head.html
   echo '<script>'
   sed 's/^if (typeof module.*$//' spec.js
+  sed 's/^if (typeof module.*$//' gen.js
   cat page_sections.js
   echo '</script></body></html>'
 } > sections/index.html
