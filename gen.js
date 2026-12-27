@@ -432,7 +432,7 @@ function generate(S) {
         fr(a, a1, zTop - F, zTop, "head"); fr(a, a1, z0, z0 + F, u.kind === "door" || u.kind === "slide" ? "threshold" : "sill");
         fr(a, a + F, z0 + F, zTop - F, "jamb"); fr(a1 - F, a1, z0 + F, zTop - F, "jamb");
         (u.mull || []).forEach(mo => fr(a + mo - 54, a + mo + 54, z0 + F, zTop - F, "mullion 108"));
-        if (u.bespoke) add({ layer: "skin", group: "doorLeaf", label: `${lbl} – solid timber leaf`, box: bx(a + F, a1 - F, fo + w.dir * 40, fo + w.dir * 108, z0 + F, zTop - F), src: "Omar 27 Dec: bespoke solid timber door (made or bought separately)", status: "assumed", unit: u });
+        if (u.bespoke) add({ layer: "skin", group: "doorLeaf", label: `${lbl} – solid hardwood leaf, matte black`, box: bx(a + F, a1 - F, fo + w.dir * 40, fo + w.dir * 108, z0 + F, zTop - F), src: "Omar 27 Dec: bespoke solid timber door (made or bought separately)", status: "assumed", unit: u });
         else add({ layer: "skin", group: "glass", label: `${lbl} – triple glazing`, box: bx(a + F, a1 - F, fo + w.dir * 60, fo + w.dir * 104, z0 + F, zTop - F), area: (u.w - 2 * F) * (u.h - 2 * F) / 1e6, src: "Idealcombi 562436-1", status: "drawn", unit: u });
         a = a1;
       });
@@ -538,7 +538,7 @@ function generate(S) {
         o.units.forEach(u => { const zb = zTop - u.h, a1 = a + u.w, F = 50, lbl = `${nm} ${o.ref}: pos ${u.pos} ${u.w}x${u.h} ${u.name}`;
           const fr = (aa0, aa1, zz0, zz1, part) => add({ phase: "B", layer: "skin", group: u.kind === "door" ? "door" : "window", label: `${lbl} – ${part}`, box: bx(aa0, aa1, fo, fi, zz0, zz1), src: "Idealcombi 562436-1 pos " + u.pos, status: "drawn", unit: u });
           fr(a, a1, zTop - F, zTop, "head"); fr(a, a1, zb, zb + F, u.kind === "door" ? "threshold" : "sill"); fr(a, a + F, zb + F, zTop - F, "jamb"); fr(a1 - F, a1, zb + F, zTop - F, "jamb");
-          if (u.bespoke) add({ phase: "B", layer: "skin", group: "doorLeaf", label: `${lbl} – solid timber leaf`, box: bx(a + F, a1 - F, fo + w.dir * 40, fo + w.dir * 108, zb + F, zTop - F), src: "Omar 27 Dec: bespoke solid timber door (made or bought separately)", status: "assumed", unit: u });
+          if (u.bespoke) add({ phase: "B", layer: "skin", group: "doorLeaf", label: `${lbl} – solid hardwood leaf, matte black`, box: bx(a + F, a1 - F, fo + w.dir * 40, fo + w.dir * 108, zb + F, zTop - F), src: "Omar 27 Dec: bespoke solid timber door (made or bought separately)", status: "assumed", unit: u });
           else add({ phase: "B", layer: "skin", group: "glass", label: `${lbl} – triple glazing`, box: bx(a + F, a1 - F, fo + w.dir * 60, fo + w.dir * 104, zb + F, zTop - F), area: (u.w - 2 * F) * (u.h - 2 * F) / 1e6, src: "Idealcombi 562436-1", status: "drawn", unit: u });
           a = a1; });
         const r0 = fi, r1 = w.outer + w.dir * WD, sz = o.sill || z0, d = Math.abs(r1 - r0);
