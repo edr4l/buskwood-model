@@ -454,7 +454,7 @@ const SPEC = {
 
     // Phase B: frame line per FA DD101 (inner face on Celcon inner face), 350 grown outward; openings along-wall from JV 1002 (GF) / 1004 (FF) lintels;
     // units from Idealcombi 562436-1 (W1–W7, W12–W15, W18, W19, D3); heads above FFL B scaled from GA600/GA601 (ASM)
-    Bmeta: { stoneTopRel: 2275, cladSrc: "Omar 29 Nov: Phase B cladding black (species and finish TBC)", stoneSrc: "Omar: Herefordshire stone; ground floor per Arbor PL200/PL201 + FA GA600/GA601: stone to ~first-floor level (scaled, ASM); 12 ply + 50 cavity behind (DD101)", ffDeck: 22,
+    Bmeta: { stoneTopRel: 2275, stoneOff: [161, 361] /* stone wall back and front faces from the frame's outer face: 12 ply + 76 battens + 22 cladding + 50 gap + 200 stone (Omar 27 Dec) */, cladSrc: "Omar 29 Nov: Phase B cladding black (species and finish TBC)", stoneSrc: "Omar 27 Dec: a separate stone wall outside the black cladding (cladding continues behind), 50 gap, metal flashing on top, tied back to the frame. Omar: Herefordshire stone; ground floor per Arbor PL200/PL201 + FA GA600/GA601: stone to ~first-floor level (scaled, ASM); 12 ply + 50 cavity behind (DD101)", ffDeck: 22,
       frameSrc: "FA DD101 frame line (JV 1002 lines sit 100 further in, G-36); balloon frame with FF ledger per DD110 (platform vs balloon TBC, G-37)" },
     B: {
       S: { axis: "X", from: -7242, to: 0, outer: -5150, dir: 1, stone: [-7504, 262], env: [-7353, 111], openings: [
@@ -564,7 +564,8 @@ const SPEC = {
     { id: "S6", who: "Omar", text: "Phase A floor fill: Warmcel or mineral wool (TBC). Mineral wool doesn't take up water or slump if the floor gets damp from the void or a leak; get prices for blown (Supafil Frame) and slabs. Walls and roof stay Warmcel.",
       sel: [ { groups: ["insul"] } ] },
     { id: "S7", who: "Omar / Andy", text: "Phase A alone, west side: the ground rises to the west (about 330 below Phase A's floor at the temporary wall, level with it about 3 m out), so water runs onto that wall. Regrade it gentler and lower next to the wall (falling away, at least 150 below the sole plate), put the cut-off drain in with the groundworks, a gravel strip or French drain at the wall foot, and no Phase B platform fill there yet. Phase B's east base stops at Phase A's level until Phase B. Andy: strip depth where the ground is lowered.",
-      sel: [ { groups: ["wplate", "wply", "wclad"], near: [[-200, 3300, 3600]] } ] },  ],
+      sel: [ { groups: ["wplate", "wply", "wclad"], near: [[-200, 3300, 3600]] } ] },
+    { id: "S8", who: "Andy", text: "Phase B stone wall: it stands outside the black cladding (50 gap), so its front face is ~360 from the frame instead of ~260 as drawn in DD101. Does the 750 strip still carry it, or widen the strip on the outside (cheap now, all poured together)? Which ties, fixed through the cladding into the studs, and should tie points go in while the frame is open?", sel: [ { groups: ["wstone", "flashing"], near: [[-7700, 0, 4000]] } ] },  ],
 
   // MATERIALS & QUOTE LISTS (18 Dec): how buying lines are grouped on the page. Edit here, not in the viewer code.
   materials: {
