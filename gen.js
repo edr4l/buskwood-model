@@ -17,9 +17,16 @@ function generate(S) {
   const F = S.floor, SB = S.substructure, PB = S.phaseB; let O_rooms = [], O_drain = null;
   // proposed ground: level platform round Phase B (west of Phase A's wall line), 1:n batters back to existing ground
   const PF = PB.platform, PR = { x0: PB.outer[0][0] - PF.apron, x1: 0, y0: PB.outer[0][1] - PF.apron, y1: PB.outer[1][1] + PF.apron };
+  // terrace (Omar 27 Dec, PF.terrace): on the uphill west and south sides the cut runs out at a gentle 1 in 'grade' to the cut-off drain,
+  // and the bank above the drain is steeper (1 in 'bank'); the drain divides the flatter cut ground from the slope. North side keeps the batter.
+  const TR = PF.terrace, CDR = S.siteDrain && S.siteDrain.cutoff, dX = CDR ? Math.max(...CDR.route.map(p => p[0]).filter(v => v < PR.x0)) : null, dY = CDR ? Math.max(...CDR.route.map(p => p[1]).filter(v => v < PR.y0)) : null;
+  const upZ = (x, y) => { const w = Math.max(PR.x0 - x, 0), s = Math.max(PR.y0 - y, 0), n = Math.max(y - PR.y1, 0);
+    if (!TR || !TR.on || dX === null) return PF.z + Math.hypot(Math.max(w, x - PR.x1, 0), Math.max(s, n)) / PF.batter;
+    const run = (v, lim) => Math.min(v, lim) / TR.grade + Math.max(0, v - lim) / TR.bank;
+    return PF.z + run(w, PR.x0 - dX) + run(s, PR.y0 - dY) + n / PF.batter; };
   const PGL = (x, y) => { const g = GL(x, y); if (x >= 0) return g;
     const dx = Math.max(PR.x0 - x, 0, x - PR.x1), dy = Math.max(PR.y0 - y, 0, y - PR.y1), d = Math.hypot(dx, dy);
-    if (d === 0) return PF.z; return g > PF.z ? Math.min(g, PF.z + d / PF.batter) : Math.max(g, PF.z - d / PF.batter); };
+    if (d === 0) return PF.z; return g > PF.z ? Math.min(g, upZ(x, y)) : Math.max(g, PF.z - d / PF.batter); };
   // survey ground (IDW over AIA topo spot levels), Z mm vs FFL A; used for the landscape beyond the site mesh
   // survey ground as a triangulated surface through the spot levels (honours every spot); IDW only outside the survey's hull
   const tin = (() => { const SV = G.survey; if (!SV || SV.method !== "tin") return null; const big = 1e7;
@@ -61,6 +68,16 @@ function generate(S) {
   const landEx = (x, y) => { const SV = G.survey, GM = G.mesh; if (!SV || !GM) return GL(x, y); // existing ground: sections near the house, survey further out
     const d = Math.hypot(Math.max(GM.x0 - x, 0, x - GM.x1), Math.max(GM.y0 - y, 0, y - GM.y1)), t = Math.min(Math.max((d - SV.fadeFrom) / SV.fadeOver, 0), 1), k = t * t * (3 - 2 * t);
     return k ? GL(x, y) * (1 - k) + surveyGL(x, y) * k : GL(x, y); };
+  // Phase A alone (Omar 27 Dec, S.walls.Atemp.regrade): existing ground west of Phase A (Phase B's platform not built yet), with a strip along the
+  // west face lowered to a level that follows the existing fall along the wall (never above maxZ), then a bank at 1 in 'bank' back up to the slope
+  const RG = S.walls.Atemp && S.walls.Atemp.regrade;
+  const landA = (x, y) => { const base = x < 0 ? Math.min(landEx(x, y), landGL(x, y)) : landGL(x, y); if (!RG || !RG.on) return base; // west of A: the platform/terrace cut is done with the foundations, its fill waits for Phase B
+    const d = RG.wallX - x; if (d < 0 || d > RG.reach) return base;
+    const yy = Math.max(RG.y0, Math.min(RG.y1, y)), dy = Math.max(RG.y0 - y, y - RG.y1, 0), zt = Math.min(RG.maxZ, landEx(RG.wallX - 100, yy));
+    return Math.min(base, zt + (Math.max(0, d - RG.apron) + dy) / RG.bank); };
+  const regradeCut = (() => { if (!RG || !RG.on) return 0; let v = 0; const st = 100;
+    for (let x = RG.wallX - RG.reach; x < RG.wallX; x += st) for (let y = RG.y0 - RG.reach; y < RG.y1 + RG.reach; y += st) { const px = x + st / 2, py = y + st / 2; v += Math.max(0, Math.min(landEx(px, py), landGL(px, py)) - landA(px, py)); } // only what the regrade takes below the platform/terrace cut (that is counted in the B cut row)
+    return v * st * st / 1e9; })();
   const digGL = (x, y) => Math.min(GL(x, y), PGL(x, y)); // ground you dig from after levelling (fill is never a bearing stratum)
   const finishT = F.build.reduce((a, b) => a + b.t, 0);
   const joistTop = -finishT, joistBot = joistTop - F.joistDepth;
@@ -203,7 +220,7 @@ function generate(S) {
 
   // ---- Levelling round Phase B + reduce-level under the slab, on a 250 grid ----
   let bCut = 0, bFill = 0, pCut = 0, pFill = 0; const bCells = [];
-  for (let x = PR.x0 - 6000; x < 0; x += 250) for (let y = PR.y0 - 4000; y < PR.y1 + 4000; y += 250) {
+  for (let x = Math.min(PR.x0 - 6000, (dX ?? 0) - 9000); x < 0; x += 250) for (let y = Math.min(PR.y0 - 4000, (dY ?? 0) - 9000); y < PR.y1 + 4000; y += 250) {
     const cx = x + 125, cy = y + 125, g0 = GL(cx, cy), inside = cx > iX0 && cx < iX1 && cy > iY0 && cy < iY1, a = 0.0625;
     const tgt = inside ? slabFormation : PGL(cx, cy), d = (g0 - tgt) / 1000 * a;
     if (inside) { if (d > 0) bCut += d; else bFill -= d; } else { if (d > 0) pCut += d; else pFill -= d; }
@@ -352,7 +369,9 @@ function generate(S) {
   const leafTop = (y) => topA(y) - rafD; // underside of rafter plane above that point
   const cut = []; // cutting list entries
   const C = (label, sec, len) => cut.push({ label, sec, len: Math.round(len) });
-  Object.entries(W.A).forEach(([side, w0]) => {
+  // Phase A walls, then the temporary west wall used while Phase A stands alone (W.Atemp, Omar 27 Dec): same build, flagged temp
+  [...Object.entries(W.A), ...Object.entries((W.Atemp && W.Atemp.walls) || {}).map(([k, v]) => [k, { ...v, temp: true }])].forEach(([side, w0]) => {
+    const nm = w0.name || side, INS = w0.temp ? W.Atemp.insulation : "Warmcel", m0 = M.length;
     // gable walls (Y axis) butt between the S and N walls: their frame runs between the S/N inner faces (follows the wall depth),
     // and their outer layers (ply, cladding) wrap the corner out to the S/N outer faces so the corners are closed
     const w = { ...w0 }; let cornerLo = null, cornerHi = null;
@@ -368,12 +387,12 @@ function generate(S) {
       const topAt = a => isX ? leafTop(cm) : leafTop(a); // long walls level; gables follow the roof
       const plateZ1 = wallZ0 + 38 * W.plates.bottom;
       // bottom plates
-      for (let k = 0; k < W.plates.bottom; k++) { add({ layer: "structure", group: "wplate", label: `${side} wall ${leaf} ${k ? "bottom binder" : "sole plate"} 90x38`, box: bx(w.from, w.to, c0, c1, wallZ0 + 38 * k, wallZ0 + 38 * (k + 1)), len: w.to - w.from, src: W.src, status: "drawn-rule" }); C(`${side} ${leaf} ${k ? "bottom binder" : "sole plate"}`, "90x38 C16", w.to - w.from); }
+      for (let k = 0; k < W.plates.bottom; k++) { add({ layer: "structure", group: "wplate", label: `${nm} wall ${leaf} ${k ? "bottom binder" : "sole plate"} 90x38`, box: bx(w.from, w.to, c0, c1, wallZ0 + 38 * k, wallZ0 + 38 * (k + 1)), len: w.to - w.from, src: W.src, status: "drawn-rule" }); C(`${nm} ${leaf} ${k ? "bottom binder" : "sole plate"}`, "90x38 C16", w.to - w.from); }
       // top plates (raking on gables)
       for (let k = 0; k < W.plates.top; k++) {
-        if (isX) { const z1 = topAt(0) - 38 * k; add({ layer: "structure", group: "wplate", label: `${side} wall ${leaf} ${k ? "head binder" : "head plate"} 90x38`, box: bx(w.from, w.to, c0, c1, z1 - 38, z1), len: w.to - w.from, src: W.src, status: "drawn-rule" }); C(`${side} ${leaf} head plate`, "90x38 C16", w.to - w.from); }
+        if (isX) { const z1 = topAt(0) - 38 * k; add({ layer: "structure", group: "wplate", label: `${nm} wall ${leaf} ${k ? "head binder" : "head plate"} 90x38`, box: bx(w.from, w.to, c0, c1, z1 - 38, z1), len: w.to - w.from, src: W.src, status: "drawn-rule" }); C(`${nm} ${leaf} head plate`, "90x38 C16", w.to - w.from); }
         else { const segs = RA.ridgeY > w.from && RA.ridgeY < w.to ? [[w.from, RA.ridgeY], [RA.ridgeY, w.to]] : [[w.from, w.to]];
-          segs.forEach(([a, b]) => { const o = seg({ layer: "structure", group: "wplate", label: `${side} gable ${leaf} raking ${k ? "binder" : "head plate"} 90x38`, p0: P(a, cm, topAt(a) - 38 * k), p1: P(b, cm, topAt(b) - 38 * k), b: 90, d: 38, src: W.src, status: "drawn-rule" }); C(`${side} ${leaf} raking head plate`, "90x38 C16", o.len); }); }
+          segs.forEach(([a, b]) => { const o = seg({ layer: "structure", group: "wplate", label: `${nm} gable ${leaf} raking ${k ? "binder" : "head plate"} 90x38`, p0: P(a, cm, topAt(a) - 38 * k), p1: P(b, cm, topAt(b) - 38 * k), b: 90, d: 38, src: W.src, status: "drawn-rule" }); C(`${nm} ${leaf} raking head plate`, "90x38 C16", o.len); }); }
       }
       // stud positions: regular grid, skip openings, add king+jack each side
       const inOp = a => ops.find(o => a > o.a0 - 76 - 19 && a < o.a1 + 76 + 19);
@@ -388,16 +407,16 @@ function generate(S) {
         const top = (isX ? topAt(0) : topAt(st.a)) - 38 * W.plates.top;
         let zt = top;
         if (st.kind === "jack") zt = W.headClear;
-        add({ layer: "structure", group: "wstud", label: `${side} wall ${leaf} ${st.kind} 90x38`, box: bx(st.a - 19, st.a + 19, c0, c1, plateZ1, zt), len: zt - plateZ1, src: W.src, status: "drawn-rule" });
-        C(`${side} ${leaf} ${st.kind}`, "90x38 C16", zt - plateZ1);
+        add({ layer: "structure", group: "wstud", label: `${nm} wall ${leaf} ${st.kind} 90x38`, box: bx(st.a - 19, st.a + 19, c0, c1, plateZ1, zt), len: zt - plateZ1, src: W.src, status: "drawn-rule" });
+        C(`${nm} ${leaf} ${st.kind}`, "90x38 C16", zt - plateZ1);
       });
       // lintels, cripples, sills
       ops.forEach((o, i) => {
         const lz0 = W.headClear, lz1 = lz0 + o.lint, L = o.w + 2 * 38;
-        for (let k = 0; k < 2; k++) { add({ layer: "structure", group: "wlintel", label: `${side} opening ${i + 1} ${leaf} lintel ${o.lint}x45 C24 (${o.ref})`, box: bx(o.a0 - 38, o.a1 + 38, c0 + (w.dir > 0 ? 45 * k : -45 * k), c0 + (w.dir > 0 ? 45 * (k + 1) : -45 * (k + 1)), lz0, lz1), len: L, src: "JV 1002 Lintel " + (o.lint === 100 ? "1: 4 No. 100x45" : "2: 4 No. 150x45") + " C24", status: "drawn" }); C(`${side} lintel ${i + 1}`, `${o.lint}x45 C24`, L); }
-        grid.filter(a => a > o.a0 && a < o.a1).forEach(a => { const top = (isX ? topAt(0) : topAt(a)) - 38 * W.plates.top; if (top - lz1 > 40) { add({ layer: "structure", group: "wstud", label: `${side} ${leaf} cripple over opening ${i + 1}`, box: bx(a - 19, a + 19, c0, c1, lz1, top), len: top - lz1, src: W.src, status: "drawn-rule" }); C(`${side} ${leaf} cripple (head)`, "90x38 C16", top - lz1); }
-          if (o.sill) { add({ layer: "structure", group: "wstud", label: `${side} ${leaf} cripple under sill ${i + 1}`, box: bx(a - 19, a + 19, c0, c1, plateZ1, o.sill - 38), len: o.sill - 38 - plateZ1, src: W.src, status: "drawn-rule" }); C(`${side} ${leaf} cripple (sill)`, "90x38 C16", o.sill - 38 - plateZ1); } });
-        if (o.sill) { add({ layer: "structure", group: "wplate", label: `${side} opening ${i + 1} ${leaf} sill trimmer 90x38`, box: bx(o.a0, o.a1, c0, c1, o.sill - 38, o.sill), len: o.w, src: W.src, status: "drawn-rule" }); C(`${side} sill trimmer ${i + 1}`, "90x38 C16", o.w); }
+        for (let k = 0; k < 2; k++) { add({ layer: "structure", group: "wlintel", label: `${nm} opening ${i + 1} ${leaf} lintel ${o.lint}x45 C24 (${o.ref})`, box: bx(o.a0 - 38, o.a1 + 38, c0 + (w.dir > 0 ? 45 * k : -45 * k), c0 + (w.dir > 0 ? 45 * (k + 1) : -45 * (k + 1)), lz0, lz1), len: L, src: "JV 1002 Lintel " + (o.lint === 100 ? "1: 4 No. 100x45" : "2: 4 No. 150x45") + " C24", status: "drawn" }); C(`${nm} lintel ${i + 1}`, `${o.lint}x45 C24`, L); }
+        grid.filter(a => a > o.a0 && a < o.a1).forEach(a => { const top = (isX ? topAt(0) : topAt(a)) - 38 * W.plates.top; if (top - lz1 > 40) { add({ layer: "structure", group: "wstud", label: `${nm} ${leaf} cripple over opening ${i + 1}`, box: bx(a - 19, a + 19, c0, c1, lz1, top), len: top - lz1, src: W.src, status: "drawn-rule" }); C(`${nm} ${leaf} cripple (head)`, "90x38 C16", top - lz1); }
+          if (o.sill) { add({ layer: "structure", group: "wstud", label: `${nm} ${leaf} cripple under sill ${i + 1}`, box: bx(a - 19, a + 19, c0, c1, plateZ1, o.sill - 38), len: o.sill - 38 - plateZ1, src: W.src, status: "drawn-rule" }); C(`${nm} ${leaf} cripple (sill)`, "90x38 C16", o.sill - 38 - plateZ1); } });
+        if (o.sill) { add({ layer: "structure", group: "wplate", label: `${nm} opening ${i + 1} ${leaf} sill trimmer 90x38`, box: bx(o.a0, o.a1, c0, c1, o.sill - 38, o.sill), len: o.w, src: W.src, status: "drawn-rule" }); C(`${nm} sill trimmer ${i + 1}`, "90x38 C16", o.w); }
       });
       w["_" + leaf] = { studs, grid, c0, c1 };
     });
@@ -408,20 +427,21 @@ function generate(S) {
       const fo = w.outer + w.dir * W.frameSet, fi = fo + w.dir * 149, zTop = W.headClear - 10;
       o.units.forEach(u => {
         const z0 = zTop - u.h, a1 = a + u.w, F = 50;
-        const lbl = `${side} opening ${i + 1}: pos ${u.pos} ${u.w}x${u.h} ${u.name}`;
+        const lbl = `${nm} opening ${i + 1}: pos ${u.pos} ${u.w}x${u.h} ${u.name}`;
         const fr = (aa0, aa1, zz0, zz1, part) => add({ layer: "skin", group: u.kind === "door" ? "door" : "window", label: `${lbl} – ${part}`, box: bx(aa0, aa1, fo, fi, zz0, zz1), src: "Idealcombi 562436-1 pos " + u.pos + (u.asm ? " (" + u.asm + ")" : ""), status: u.asm ? "assumed" : "drawn", unit: u });
         fr(a, a1, zTop - F, zTop, "head"); fr(a, a1, z0, z0 + F, u.kind === "door" || u.kind === "slide" ? "threshold" : "sill");
         fr(a, a + F, z0 + F, zTop - F, "jamb"); fr(a1 - F, a1, z0 + F, zTop - F, "jamb");
         (u.mull || []).forEach(mo => fr(a + mo - 54, a + mo + 54, z0 + F, zTop - F, "mullion 108"));
-        add({ layer: "skin", group: "glass", label: `${lbl} – triple glazing`, box: bx(a + F, a1 - F, fo + w.dir * 60, fo + w.dir * 104, z0 + F, zTop - F), area: (u.w - 2 * F) * (u.h - 2 * F) / 1e6, src: "Idealcombi 562436-1", status: "drawn", unit: u });
+        if (u.bespoke) add({ layer: "skin", group: "doorLeaf", label: `${lbl} – solid timber leaf`, box: bx(a + F, a1 - F, fo + w.dir * 40, fo + w.dir * 108, z0 + F, zTop - F), src: "Omar 27 Dec: bespoke solid timber door (made or bought separately)", status: "assumed", unit: u });
+        else add({ layer: "skin", group: "glass", label: `${lbl} – triple glazing`, box: bx(a + F, a1 - F, fo + w.dir * 60, fo + w.dir * 104, z0 + F, zTop - F), area: (u.w - 2 * F) * (u.h - 2 * F) / 1e6, src: "Idealcombi 562436-1", status: "drawn", unit: u });
         a = a1;
       });
       // reveal linings 12.5 ply, full wall depth, round the structural opening
       const r0 = fi, r1 = w.outer + w.dir * WD, sillZ = o.sill || wallZ0, headZ = W.headClear, d = Math.abs(r1 - r0);
-      { const e0 = w.outer - w.dir * 111, ext = (box, part) => add({ layer: "skin", group: "revealExtA", label: `${side} opening ${i + 1} external reveal ${part} (larch return + flashing)`, box, src: "detail ASM (window set 50 in from sheathing)", status: "assumed" });
+      { const e0 = w.outer - w.dir * 111, ext = (box, part) => add({ layer: "skin", group: "revealExtA", label: `${nm} opening ${i + 1} external reveal ${part} (larch return + flashing)`, box, src: "detail ASM (window set 50 in from sheathing)", status: "assumed" });
         ext(bx(o.a0, o.a0 + 22, e0, fo, sillZ, headZ), "jamb"); ext(bx(o.a1 - 22, o.a1, e0, fo, sillZ, headZ), "jamb"); ext(bx(o.a0, o.a1, e0, fo, headZ - 22, headZ), "head");
-        if (o.sill) add({ layer: "skin", group: "sillOut", label: `${side} opening ${i + 1} external sill, black aluminium`, box: bx(o.a0, o.a1, e0 - w.dir * 30, fo, sillZ, sillZ + 20), len: o.w, src: "ASM", status: "assumed" }); }
-      const lin = (box, part, ar) => add({ layer: "skin", group: "reveal", label: `${side} opening ${i + 1} 12.5 ply reveal ${part}`, box, area: ar, src: "Jengo note: openings lined with 12.5 plywood", status: "drawn" });
+        if (o.sill) add({ layer: "skin", group: "sillOut", label: `${nm} opening ${i + 1} external sill, black aluminium`, box: bx(o.a0, o.a1, e0 - w.dir * 30, fo, sillZ, sillZ + 20), len: o.w, src: "ASM", status: "assumed" }); }
+      const lin = (box, part, ar) => add({ layer: "skin", group: "reveal", label: `${nm} opening ${i + 1} 12.5 ply reveal ${part}`, box, area: ar, src: "Jengo note: openings lined with 12.5 plywood", status: "drawn" });
       lin(bx(o.a0, o.a0 + 12.5, r0, r1, sillZ, headZ), "jamb", d * (headZ - sillZ) / 1e6); lin(bx(o.a1 - 12.5, o.a1, r0, r1, sillZ, headZ), "jamb", d * (headZ - sillZ) / 1e6);
       lin(bx(o.a0, o.a1, r0, r1, headZ - 12.5, headZ), "head", d * o.w / 1e6);
       if (o.sill) lin(bx(o.a0, o.a1, r0, r1, sillZ, sillZ + 12.5), "sill", d * o.w / 1e6);
@@ -430,7 +450,7 @@ function generate(S) {
     const out = w._outer, inn = w._inner, Gs = W.gusset;
     if (!W.stagger) out.studs.filter(s => s.kind === "stud" || s.kind === "king").forEach(s => {
       const top = (isX ? leafTop(out.c0) : leafTop(s.a)) - 76;
-      for (let z = wallZ0 + 300; z < top - 100; z += Gs.vc) add({ layer: "structure", group: "gusset", label: `${side} gusset ${WD}x150x12 ply`, box: bx(s.a + 19, s.a + 19 + Gs.t, w.outer, w.outer + w.dir * Gs.w, z, z + Gs.h), len: Gs.w, src: Gs.src, status: "drawn-rule" });
+      for (let z = wallZ0 + 300; z < top - 100; z += Gs.vc) add({ layer: "structure", group: "gusset", label: `${nm} gusset ${WD}x150x12 ply`, box: bx(s.a + 19, s.a + 19 + Gs.t, w.outer, w.outer + w.dir * Gs.w, z, z + Gs.h), len: Gs.w, src: Gs.src, status: "drawn-rule" });
     });
     // envelope layers as strips per 600 bay (split at openings)
     const outerFace = w.outer, innerFace = w.outer + w.dir * WD;
@@ -441,17 +461,17 @@ function generate(S) {
       const spans = o ? [[wallZ0, o.sill ? o.sill : null], [W.headClear, top]].filter(([z0, z1]) => z1 !== null && z1 > z0) : [[wallZ0, top]];
       spans.forEach(([z0, z1]) => {
         const aP = a === w.from && cornerLo !== null ? cornerLo : a, bP = b === w.to && cornerHi !== null ? cornerHi : b, aC = aP === a ? (isX && a === w.from && xCornerLo ? a - 111 : a) : aP - 111, bC = bP === b ? (isX && b === w.to && xCornerHi ? b + 111 : b) : bP + 111; // X walls: cladding runs on past the gable outer face to cover its batten zone
-        add({ layer: "skin", group: "wply", label: `${side} wall 12 plywood sheathing`, box: bx(aP, bP, outerFace, outerFace - w.dir * 12, z0, z1), area: (bP - aP) * (z1 - z0) / 1e6, src: W.layersOut[0].src, status: "stated" });
-        add({ layer: "skin", group: "wclad", label: `${side} wall larch cladding (on 38+38 battens)`, box: bx(aC, bC, outerFace - w.dir * 89, outerFace - w.dir * 111, z0, z1), area: (bC - aC) * (z1 - z0) / 1e6, src: W.layersOut[4].src, status: "stated" });
+        add({ layer: "skin", group: "wply", label: `${nm} wall 12 plywood sheathing`, box: bx(aP, bP, outerFace, outerFace - w.dir * 12, z0, z1), area: (bP - aP) * (z1 - z0) / 1e6, src: W.layersOut[0].src, status: "stated" });
+        add({ layer: "skin", group: "wclad", label: `${nm} wall larch cladding (on 38+38 battens)`, box: bx(aC, bC, outerFace - w.dir * 89, outerFace - w.dir * 111, z0, z1), area: (bC - aC) * (z1 - z0) / 1e6, src: W.layersOut[4].src, status: "stated" });
         const rake = !isX && z1 === top, ta = leafTop(a), tb = leafTop(b), zi = rake ? Math.max(ta, tb) : z1, sl = rake ? { slope: ["y", ta, tb] } : {}; // gables: inner layers meet the vault line exactly (no steps, no gaps)
-        add({ layer: "skin", group: "wins", label: `${side} wall Warmcel ${WD}`, ...sl, box: bx(a, b, outerFace, innerFace, z0, zi), area: (b - a) * ((rake ? (ta + tb) / 2 : z1) - z0) / 1e6, src: "FA DD100 / BA", status: "drawn" });
-        add({ layer: "skin", group: "wpro", label: `${side} wall 12 Propassiv (airtight)`, ...sl, box: bx(a, b, innerFace, innerFace + w.dir * 12, z0, zi), area: (b - a) * ((rake ? (ta + tb) / 2 : z1) - z0) / 1e6, src: W.layersIn[0].src, status: "drawn" });
+        add({ layer: "skin", group: "wins", label: `${nm} wall ${INS} ${WD}`, ...sl, box: bx(a, b, outerFace, innerFace, z0, zi), area: (b - a) * ((rake ? (ta + tb) / 2 : z1) - z0) / 1e6, src: "FA DD100 / BA", status: "drawn" });
+        add({ layer: "skin", group: "wpro", label: `${nm} wall 12 Propassiv (airtight)`, ...sl, box: bx(a, b, innerFace, innerFace + w.dir * 12, z0, zi), area: (b - a) * ((rake ? (ta + tb) / 2 : z1) - z0) / 1e6, src: W.layersIn[0].src, status: "drawn" });
       });
     });
     // eaves walls: the vault rises across the wall thickness, so lift the Warmcel and Propassiv to the vault line at the inner face
     if (isX) bays.forEach(([a, b]) => { const t0 = leafTop(w.outer + w.dir * 45), t1 = leafTop(innerFace + w.dir * 12) + 2; if (t1 - t0 < 2) return;
-      add({ layer: "skin", group: "wins", label: `${side} wall Warmcel ${WD} (top, to the vault)`, box: bx(a, b, outerFace + w.dir * 45, innerFace, t0, t1), area: 0, src: "FA DD100 / BA", status: "drawn" });
-      add({ layer: "skin", group: "wpro", label: `${side} wall 12 Propassiv (top, to the vault)`, box: bx(a, b, innerFace, innerFace + w.dir * 12, t0, t1), area: (b - a) * (t1 - t0) / 1e6, src: W.layersIn[0].src, status: "drawn" }); });
+      add({ layer: "skin", group: "wins", label: `${nm} wall ${INS} ${WD} (top, to the vault)`, box: bx(a, b, outerFace + w.dir * 45, innerFace, t0, t1), area: 0, src: "FA DD100 / BA", status: "drawn" });
+      add({ layer: "skin", group: "wpro", label: `${nm} wall 12 Propassiv (top, to the vault)`, box: bx(a, b, innerFace, innerFace + w.dir * 12, t0, t1), area: (b - a) * (t1 - t0) / 1e6, src: W.layersIn[0].src, status: "drawn" }); });
     // gable tops: sloping bands that follow the roof, so every layer meets the roof with no gap
     // (cladding and ply up under the roof sheet, Warmcel up through the rafter zone, Propassiv up to the vault)
     if (!isX) { const sides = []; if (w.from < RA.ridgeY) sides.push([w.from, Math.min(RA.ridgeY, w.to)]); if (w.to > RA.ridgeY) sides.push([Math.max(RA.ridgeY, w.from), w.to]);
@@ -459,11 +479,12 @@ function generate(S) {
       sides.forEach(([s0, s1]) => {
         const c0 = s0 === w.from && cornerLo !== null ? cornerLo - 111 : s0, c1 = s1 === w.to && cornerHi !== null ? cornerHi + 111 : s1;
         const p0 = s0 === w.from && cornerLo !== null ? cornerLo : s0, p1 = s1 === w.to && cornerHi !== null ? cornerHi : s1;
-        const band = (grp, lab, off, b, from, to, zf, d, srcO) => seg({ layer: "skin", group: grp, label: `${side} gable ${lab} (raking, up to the roof)`, p0: [lx(off), from, zf(from)], p1: [lx(off), to, zf(to)], b, d, area: Math.abs(to - from) * ((zf(from) + zf(to) - leafTop(from) - leafTop(to)) / 2 + 55) / 1e6, src: srcO.src, status: srcO.status });
+        const band = (grp, lab, off, b, from, to, zf, d, srcO) => seg({ layer: "skin", group: grp, label: `${nm} gable ${lab} (raking, up to the roof)`, p0: [lx(off), from, zf(from)], p1: [lx(off), to, zf(to)], b, d, area: Math.abs(to - from) * ((zf(from) + zf(to) - leafTop(from) - leafTop(to)) / 2 + 55) / 1e6, src: srcO.src, status: srcO.status });
         band("wclad", "larch cladding", -100, 22, c0, c1, y => topA(y) + 60, 520, { src: W.layersOut[4].src, status: "stated" });
         band("wply", "12 plywood", -6, 12, p0, p1, y => topA(y) + 40, 520, { src: W.layersOut[0].src, status: "stated" });
-        band("wins", `Warmcel ${WD}`, WD / 2, WD - 2, s0, s1, y => topA(y), rafD + 150, { src: "FA DD100 / BA", status: "drawn" });
+        band("wins", `${INS} ${WD}`, WD / 2, WD - 2, s0, s1, y => topA(y), rafD + 150, { src: "FA DD100 / BA", status: "drawn" });
         /* Propassiv: the gable strips now run to the vault line with sloped tops, so no raking band */ }); }
+    if (w0.temp) M.slice(m0).forEach(m => { m.temp = true; if (m.group === "wins") m.src = W.Atemp.insSrc; });
   });
   // ---- Phase B roof ----
   const RB = S.roofB, tB = Math.tan(RB.pitch * Math.PI / 180), topB = x => RB.topAtRidge - tB * Math.abs(x - RB.ridgeX);
@@ -517,7 +538,8 @@ function generate(S) {
         o.units.forEach(u => { const zb = zTop - u.h, a1 = a + u.w, F = 50, lbl = `${nm} ${o.ref}: pos ${u.pos} ${u.w}x${u.h} ${u.name}`;
           const fr = (aa0, aa1, zz0, zz1, part) => add({ phase: "B", layer: "skin", group: u.kind === "door" ? "door" : "window", label: `${lbl} – ${part}`, box: bx(aa0, aa1, fo, fi, zz0, zz1), src: "Idealcombi 562436-1 pos " + u.pos, status: "drawn", unit: u });
           fr(a, a1, zTop - F, zTop, "head"); fr(a, a1, zb, zb + F, u.kind === "door" ? "threshold" : "sill"); fr(a, a + F, zb + F, zTop - F, "jamb"); fr(a1 - F, a1, zb + F, zTop - F, "jamb");
-          add({ phase: "B", layer: "skin", group: "glass", label: `${lbl} – triple glazing`, box: bx(a + F, a1 - F, fo + w.dir * 60, fo + w.dir * 104, zb + F, zTop - F), area: (u.w - 2 * F) * (u.h - 2 * F) / 1e6, src: "Idealcombi 562436-1", status: "drawn", unit: u });
+          if (u.bespoke) add({ phase: "B", layer: "skin", group: "doorLeaf", label: `${lbl} – solid timber leaf`, box: bx(a + F, a1 - F, fo + w.dir * 40, fo + w.dir * 108, zb + F, zTop - F), src: "Omar 27 Dec: bespoke solid timber door (made or bought separately)", status: "assumed", unit: u });
+          else add({ phase: "B", layer: "skin", group: "glass", label: `${lbl} – triple glazing`, box: bx(a + F, a1 - F, fo + w.dir * 60, fo + w.dir * 104, zb + F, zTop - F), area: (u.w - 2 * F) * (u.h - 2 * F) / 1e6, src: "Idealcombi 562436-1", status: "drawn", unit: u });
           a = a1; });
         const r0 = fi, r1 = w.outer + w.dir * WD, sz = o.sill || z0, d = Math.abs(r1 - r0);
         if (!o.opening) { const inStone = o.head <= stoneZ1 && o.c > w.stone[0] && o.c < w.stone[1], e0 = w.outer - w.dir * (inStone ? 262 : 111), grp = inStone ? "wstone" : "revealExtB", t = inStone ? 100 : 22;
@@ -786,7 +808,8 @@ function generate(S) {
     // plasterboard ceiling under the FF joists (B ground floor)
     [[fx0, fy0, fx1, hy0], [fx0, hy1, fx1, fy1], [T.xTop, hy0, fx1, hy1]].forEach(b => add({ phase: "B", layer: "space", group: "ceilingB", interior: true, label: "B ground-floor ceiling, lime plaster on carrier under FF joists", box: [b[0], b[1], FJ.topRel - FJ.depth - 12.5, b[2], b[3], FJ.topRel - FJ.depth], area: (b[2] - b[0]) * (b[3] - b[1]) / 1e6, src: "ASM", status: "assumed" }));
     // link steps down from B into Phase A entrance
-    const lk = S.walls.B.E.openings.find(o => o.opening); [[0, 280, 296], [280, 560, 148]].forEach(([a, b, zt], i) => add({ phase: "B", layer: "space", group: "stair", interior: true, label: `Link steps B→A, step ${i + 1}`, box: [a, lk.c - lk.w / 2, 0, b, lk.c + lk.w / 2, zt], src: IN.link.src, status: "assumed" }));
+    const lk = S.walls.B.E.openings.find(o => o.opening), nS = IN.link.steps || 3, gS = IN.link.going || 280, rS = PB.FFLrel / nS; // nS risers: nS - 1 treads inside Phase A
+    Array.from({ length: nS - 1 }, (_, k) => [k * gS, (k + 1) * gS, PB.FFLrel - (k + 1) * rS]).forEach(([a, b, zt], i) => add({ phase: "B", layer: "space", group: "stair", interior: true, label: `Link steps B→A, step ${i + 1}`, box: [a, lk.c - lk.w / 2, 0, b, lk.c + lk.w / 2, zt], src: IN.link.src, status: "assumed" }));
     O_rooms = IN.rooms.map(r => ({ ...r, z: r.lv === "A" ? 0 : r.lv === "BG" ? PB.FFLrel : ffl, phase: r.lv === "A" ? "A" : "B" }));
   }
 
@@ -822,6 +845,15 @@ function generate(S) {
         seg({ layer: "skin", group: "roofIns", label: `A roof ${sd} Warmcel ${RF.ins.t} between rafters`, p0: [xm, wy0, up(wy0, 0)], p1: [xm, wy1, up(wy1, 0)], b: bw, d: RF.ins.t, src: RF.ins.src, status: "drawn" });
         seg({ layer: "skin", group: "roofPro", label: `A roof ${sd} 12 Propassiv under rafters (airtight)`, p0: [xm, wy0, up(wy0, -RF.ins.t)], p1: [xm, wy1, up(wy1, -RF.ins.t)], b: bw, d: 12, src: RF.ins.src, status: "drawn" });
       });
+      // Phase A alone (Omar 27 Dec): roof carried out to the temporary west wall south of the NW corner (sheets, battens, OSB), flagged temp
+      if (S.walls.Atemp && S.walls.Atemp.roof) { const xT = S.walls.Atemp.roof.x0, yNW = R.northWestFromY, src = S.walls.Atemp.roof.src;
+        slopes.forEach(([ya, yb, sd]) => { const yE = sd === "S" ? yb : yNW; if (yE <= ya) return;
+          seg({ temp: true, layer: "skin", group: "roofSheet", label: `A roof ${sd} slope – black Sinus 18W sheet (temporary west end, Phase A alone)`, p0: [xT / 2, ya, up(ya, sh1)], p1: [xT / 2, yE, up(yE, sh1)], b: -xT, d: RF.sheet.t, src, status: "assumed" });
+          const oy0 = Math.max(ya, RA.rafters.y0), oy1 = Math.min(yE, RA.rafters.y1);
+          seg({ temp: true, layer: "skin", group: "roofOSB", label: `A roof ${sd} 15 OSB3 + Solitex Plus (temporary west end)`, p0: [xT / 2, oy0, up(oy0, lay.osb[1])], p1: [xT / 2, oy1, up(oy1, lay.osb[1])], b: -xT, d: RF.osb.t, src, status: "assumed" });
+          const Ls = (yb - ya) / cA, n = Math.ceil(Ls / RF.batten.at);
+          for (let k = 0; k <= n; k++) { const y = sd === "S" ? ya + 40 + Math.min(k * RF.batten.at * cA, yb - ya - 65) : yb - 40 - Math.min(k * RF.batten.at * cA, yb - ya - 65); if (y > yE) continue;
+            seg({ temp: true, layer: "skin", group: "roofBatten", label: `A roof ${sd} batten 25x50 @600 (temporary west end)`, p0: [xT, y, up(y, lay.bat[1])], p1: [R.x0, y, up(y, lay.bat[1])], b: RF.batten.b, d: RF.batten.d, src, status: "assumed" }); } }); }
       { const V = RF.pv, sa = Math.sin(RA.pitch * Math.PI / 180), yt = ry - V.fromRidge * cA, yb = yt - V.down * cA;
         seg({ layer: "services", group: "pv", label: "PV array, in-roof on A south slope (extent scaled from GA600/PL201)", p0: [(V.x0 + V.x1) / 2, yb, up(yb, sh1 + V.t)], p1: [(V.x0 + V.x1) / 2, yt, up(yt, sh1 + V.t)], b: V.x1 - V.x0, d: V.t, src: V.src, status: "assumed" }); }
       add({ layer: "skin", group: "ridgeCap", label: "A roof ridge cap + foam filler vent strip", box: [R.x0, ry - 150, up(ry, sh1), R.x1, ry + 150, up(ry, sh1) + 40], len: R.x1 - R.x0, src: RF.ridge.src, status: "drawn" });
@@ -854,26 +886,61 @@ function generate(S) {
     }
   }
 
+
+  // ---- landscape (garden layer, Omar 27 Dec): gravel drive, PLAN's planting, the existing barn as massing ----
+  const GD = S.garden || {}, gTop = (x, y, hw, nx, ny) => Math.max(landGL(x, y), landGL(x + nx * hw, y + ny * hw), landGL(x - nx * hw, y - ny * hw));
+  const gMin = (x, y, hw, nx, ny) => Math.min(landGL(x, y), landGL(x + nx * hw, y + ny * hw), landGL(x - nx * hw, y - ny * hw));
+  const inPoly = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
+  let driveArea = 0, bedArea = 0;
+  // drive, turning head and beds are smooth surfaces laid on the ground (drawn by the viewer from 'surf'); the box is only their extent
+  const bbOf = (P, z0, z1) => [Math.min(...P.map(p => p[0])), Math.min(...P.map(p => p[1])), z0, Math.max(...P.map(p => p[0])), Math.max(...P.map(p => p[1])), z1];
+  const polyArea = P => Math.abs(P.reduce((a, p, i) => { const q = P[(i + 1) % P.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2e6;
+  if (GD.drive && GD.drive.on) { const DV = GD.drive, gz = landGL(...DV.routes[0][DV.routes[0].length - 1]);
+    DV.routes.forEach((rt, i) => { const L = rt.slice(1).reduce((a, p, k) => a + Math.hypot(p[0] - rt[k][0], p[1] - rt[k][1]), 0);
+      add({ layer: "garden", group: "drive", label: `${DV.name}${i ? ` (spur ${i})` : ""}: ${DV.build}`, surf: { kind: "ribbon", line: rt, w: DV.width, lift: 45 + 10 * i }, box: bbOf(rt, gz - 500, gz + 500), src: DV.src, status: "assumed" });
+      driveArea += L * DV.width / 1e6; });
+    add({ layer: "garden", group: "drive", label: `${DV.name} turning head: ${DV.build}`, surf: { kind: "area", poly: DV.head, lift: 30, smooth: 2 }, box: bbOf(DV.head, gz - 500, gz + 500), src: DV.src, status: "assumed" });
+    driveArea += polyArea(DV.head); }
+  if (GD.planting && GD.planting.on) { const PT = GD.planting;
+    // young stock: a slim whip, a light wispy crown, in a deer shelter (fallow deer on site)
+    const tree = ([x, y], T, nm) => { const g = landGL(x, y), SH = PT.shelter; add({ layer: "garden", group: "treeTrunk", label: `${nm} (whip)`, box: box(x, y, 35, 35, g - 100, g + T.h * 0.85), src: PT.src, status: "assumed" });
+      add({ layer: "garden", group: nm.startsWith("Orchard") ? "fruitCanopy" : "treeCanopy", label: `${nm}: young tree, ~${(T.h / 1000).toFixed(1)} m`, box: box(x, y, T.d, T.d, g + T.h * 0.4, g + T.h), sphere: true, src: PT.src, status: "assumed" });
+      if (SH) add({ layer: "garden", group: "treeShelter", label: `Deer shelter ${SH.h / 1000} m (fallow deer)`, box: box(x, y, SH.d, SH.d, g, g + SH.h), round: true, src: PT.src, status: "assumed" }); };
+    PT.trees.forEach((p, i) => tree(p, PT.tree, `Proposed tree ${i + 1} (PLAN, species per SD 1001)`));
+    PT.orchard.forEach((p, i) => tree(p, PT.fruit, `Orchard tree ${i + 1} (PLAN new orchard)`));
+    PT.beds.forEach((P, i) => { const g = landGL(...P[0]); bedArea += polyArea(P);
+      add({ layer: "garden", group: "plantBed", label: `Planting bed ${i + 1}: ornamental shrubs, grasses and perennials (PLAN)`, surf: { kind: "mound", poly: P, h: 250, ramp: 700, smooth: 3 }, box: bbOf(P, g - 500, g + 500), src: PT.src, status: "assumed" }); }); }
+  if (GD.barn && GD.barn.on) { const BN = GD.barn, r = BN.rot * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r), [cx, cy] = BN.c;
+    const at = (a, b) => [cx + a * BN.L / 2 * cs - b * BN.W / 2 * sn, cy + a * BN.L / 2 * sn + b * BN.W / 2 * cs];
+    const gE = (landEx(...at(1, 1)) + landEx(...at(1, -1))) / 2, z0 = Math.min(...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(p => landEx(...at(...p)))) - 100, ez = gE + BN.eaves, rz = gE + BN.ridge;
+    const xs = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(p => at(...p)), bb = [Math.min(...xs.map(p => p[0])), Math.min(...xs.map(p => p[1])), z0, Math.max(...xs.map(p => p[0])), Math.max(...xs.map(p => p[1])), rz];
+    add({ layer: "garden", group: "barnWall", label: `${BN.name}: ${BN.L / 1000} x ${BN.W / 1000} m, eaves ${(S.datum.FFL_A + ez / 1000).toFixed(2)}, ridge ${(S.datum.FFL_A + rz / 1000).toFixed(2)} m AOD`, box: bb, prism: { c: [cx, cy, z0], rot: r, L: BN.L, profile: [[-BN.W / 2, 0], [BN.W / 2, 0], [BN.W / 2, ez - z0], [0, rz - z0], [-BN.W / 2, ez - z0]] }, src: BN.src, status: "stated" });
+    const o = BN.overhang, sl = (rz - ez) / (BN.W / 2), e2 = ez - o * sl;
+    add({ layer: "garden", group: "barnRoof", label: `${BN.name}: roof`, box: bb, prism: { c: [cx, cy, z0], rot: r, L: BN.L + 2 * o, profile: [[-BN.W / 2 - o, e2 - z0], [0, rz - z0], [BN.W / 2 + o, e2 - z0], [BN.W / 2 + o, e2 - z0 + 60], [0, rz - z0 + 60], [-BN.W / 2 - o, e2 - z0 + 60]] }, src: BN.src, status: "stated" }); }
   // ---- Takeoff ----
   const vol = m => (m.box[3] - m.box[0]) * (m.box[4] - m.box[1]) * (m.box[5] - m.box[2]) / 1e9;
   const area = m => (m.box[3] - m.box[0]) * (m.box[4] - m.box[1]) / 1e6;
   // ---- site drainage: cut-off drain uphill of the house, carrier, junction chamber, pipe to the pond, pond ----
-  const SDR = S.siteDrain; let drainInfo = null;
+  const SDR = S.siteDrain; let drainInfo = null, rillInfo = null;
   if (SDR) { const FFLmm = v => (v - S.datum.FFL_A) * 1000, step = 1000, Q = o => o.q ? { q: o.q } : {};
     const walk = (route, f) => { for (let i = 0; i < route.length - 1; i++) { const [ax, ay] = route[i], [bx, by2] = route[i + 1], L = Math.hypot(bx - ax, by2 - ay), n = Math.max(1, Math.ceil(L / step));
-      for (let k = 0; k < n; k++) f(ax + (bx - ax) * k / n, ay + (by2 - ay) * k / n, ax + (bx - ax) * (k + 1) / n, ay + (by2 - ay) * (k + 1) / n, L / n); } };
+      for (let k = 0; k < n; k++) f(ax + (bx - ax) * k / n, ay + (by2 - ay) * k / n, ax + (bx - ax) * (k + 1) / n, ay + (by2 - ay) * (k + 1) / n, L / n, i, (k + 1) / n); } };
     const BS = SDR.basin, bGL = BS ? landGL(...BS.c) : 0, bFloor = bGL - BS.depth; // basin floor (grassed, after the topsoil goes back)
     const prof = [], ends = {}; // ends[id] = invert at the end of each run
     // gravity: start invert, then fall ≥ minFall and keep ≥ cover (+pipe) below ground; never below `floor`. pumped: follow the ground at cover.
-    const lay = (R, i0) => { let inv = i0; walk(R.route, (x0, y0, x1, y1, L) => { const g0 = landGL(x0, y0), g1 = landGL(x1, y1), dep = (R.depth || (R.cover + R.pipe));
+    const lay = (R, i0) => { let inv = i0; walk(R.route, (x0, y0, x1, y1, L, li, lt) => { const g0 = landGL(x0, y0), g1 = landGL(x1, y1), dep = R.depthAt ? R.depthAt(li, lt) : (R.depth || (R.cover + R.pipe));
       const fl = R.floor === "basin" ? bFloor : R.floor === "field" ? landGL(...SDR.field.chamber) - SDR.field.pipeBelowGL : -Infinity, a = inv, bI = R.pumped ? g1 - dep : Math.max(fl, Math.min(a - L * (R.minFall || 0), g1 - dep));
       prof.push({ kind: R.id, x0, y0, x1, y1, L, g0, g1, i0: R.pumped ? g0 - dep : a, i1: bI }); inv = bI; }); ends[R.id] = inv; return inv; };
-    const C = SDR.cutoff; lay({ ...C, id: "cutoff" }, landGL(...C.route[0]) - C.depth);
+    const C = SDR.cutoff, nC = C.route.length; lay({ ...C, id: "cutoff", depthAt: C.endDepth ? (li, lt) => li === nC - 2 ? C.depth + (C.endDepth - C.depth) * lt : C.depth : null }, landGL(...C.route[0]) - C.depth);
+    // stone rill (S.garden.rill): bed starts feedDrop below the cut-off drain's feed pipe and falls to its outlet, where the carrier picks it up
+    const RL = S.garden && S.garden.rill && S.garden.rill.on ? S.garden.rill : null;
+    const mkRill = () => { const [a, b] = RL.route, L = Math.hypot(b[0] - a[0], b[1] - a[1]), wl = ends.rillFeed - RL.spout, bed1 = wl - RL.water; return { a, b, L, wl, bed1, bed0: bed1 + L * RL.fall }; }; // water level held by the outlet lip; the feed pipe spouts just above it
     // the plant: inlet invert = the foul drain's arrival (a riser if deeper than standard); outlet 75 lower
     const PL = SDR.plant, plantRun = SDR.runs.find(r => r.id === "foul");
     SDR.runs.forEach(R => { let i0;
       if (R.from) { if (R.from[0] === "plant") { const pg = landGL(...PL.at); i0 = Math.min(ends.foul, pg - PL.inlet) - (PL.outlet - PL.inlet); ends.plantInlet = Math.min(ends.foul, pg - PL.inlet); }
-        else i0 = Math.min(...R.from.map(k => ends[k])) - (R.drop === "phosLite" ? SDR.phosLite.drop : (R.drop || 0)); }
+        else { if (R.from.includes("rill") && ends.rill === undefined) { rillInfo = RL ? mkRill() : null; ends.rill = rillInfo ? rillInfo.wl : ends.rillFeed; }
+          i0 = Math.min(...R.from.map(k => ends[k])) - (R.drop === "phosLite" ? SDR.phosLite.drop : (R.drop || 0)); } }
       else if (R.start && R.start.basin !== undefined) i0 = bFloor - R.start.basin;
       else i0 = landGL(...R.route[0]) - R.start.below;
       lay(R, i0); });
@@ -882,7 +949,29 @@ function generate(S) {
       seg({ layer: "drain", group: p.kind === "cutoff" ? "drainPipe" : grp(R), label: R.name, p0: [p.x0, p.y0, p.i0 + pipe], p1: [p.x1, p.y1, p.i1 + pipe], b: Math.max(pipe, 60), d: Math.max(pipe, 60), run: p.kind, src: R.src, status: "assumed", ...Q(R) });
       if (p.kind === "cutoff") seg({ layer: "drain", group: "drainStone", label: C.name, p0: [p.x0, p.y0, p.g0 - C.cap], p1: [p.x1, p.y1, p.g1 - C.cap], b: C.trench, d: Math.max(p.g0, p.g1) - C.cap - Math.min(p.i0, p.i1) + C.bed, dig: ((p.g0 + p.g1) / 2 - (p.i0 + p.i1) / 2 + C.bed), src: C.src, status: "assumed", ...Q(C) }); });
     if (C.crossing) { const X = C.crossing, [x, y] = X.at, g = landGL(x, y); add({ layer: "drain", group: "crossing", label: X.name, box: box(x, y, X.len, C.trench + 600, g - C.cap, g - C.cap + 150), src: X.src, status: "assumed", crossing: true, q: C.q }); }
-    C.route.forEach(([x, y], i) => add({ layer: "drain", group: "rodEye", label: `Rodding eye ${i + 1} (cut-off drain)`, box: box(x, y, 150, 150, landGL(x, y) - C.depth, landGL(x, y)), src: C.src, status: "assumed" }));
+    C.route.forEach(([x, y], i) => add({ layer: "drain", group: "rodEye", label: `Rodding eye ${i + 1} (cut-off drain)`, box: box(x, y, 150, 150, landGL(x, y) - (i === nC - 1 && C.endDepth ? C.endDepth : C.depth), landGL(x, y)), src: C.src, status: "assumed" }));
+    // ---- stone rill (garden layer): level water, a level sitting wall on the courtyard (north) side, a low edge on the planting (south) side ----
+    if (rillInfo) { const RI = rillInfo, [ax, ay] = RI.a, ux = (RI.b[0] - ax) / RI.L, uy = (RI.b[1] - ay) / RI.L, nx = -uy, ny = ux, n = Math.ceil(RI.L / 1000), Qr = RL.q ? { q: RL.q } : {}, NS = RL.north, SS = RL.south;
+      const off = (x, y, d) => [x + nx * d, y + ny * d], hi = Math.max(...Array.from({ length: n + 1 }, (_, k) => landGL(ax + ux * RI.L * k / n, ay + uy * RI.L * k / n)));
+      const seatZ = hi + NS.top, kerbZ = hi + SS.top, bedAt = sv => RI.bed0 - sv * RL.fall, foot = sv => bedAt(sv) - RL.bed - RL.footing; // level datum lines from the highest courtyard point
+      RI.seatZ = seatZ; RI.kerbZ = kerbZ;
+      for (let k = 0; k < n; k++) { const s0 = RI.L * k / n, s1 = RI.L * (k + 1) / n, sm = (s0 + s1) / 2, p0 = [ax + ux * s0, ay + uy * s0], p1 = [ax + ux * s1, ay + uy * s1], bz = bedAt(sm);
+        const piece = (d, top, dz, b2, group, label) => seg({ layer: "garden", group, label, p0: [...off(...p0, d), top], p1: [...off(...p1, d), top], b: b2, d: dz, src: RL.src, status: "assumed", ...Qr });
+        piece(0, bz, RL.bed, RL.inner, "rillBed", `Rill bed: ${RL.bed} lime concrete with bedded flat stones, falls 1:${Math.round(1 / RL.fall)} to a plugged drain-down`);
+        piece(0, RI.wl, RI.wl - bz, RL.inner - 4, "rillWater", `Rill water: one level sheet at ${(S.datum.FFL_A + RI.wl / 1000).toFixed(2)} m AOD, set by the outlet lip`);
+        [[1, NS], [-1, SS]].forEach(([sd, W]) => { const top = sd > 0 ? seatZ : kerbZ, wd = W.wall;
+          piece(sd * (RL.inner / 2 + wd / 2), top - W.cap.t, top - W.cap.t - foot(sm), wd, "rillStone", `Rill ${W.name}: Herefordshire stone, ${wd} thick, on a ${RL.footing} lime-concrete footing`);
+          piece(sd * (RL.inner / 2 - W.cap.over + W.cap.w / 2), top, W.cap.t, W.cap.w, "rillCoping", `Rill ${W.name} cap: sawn Herefordshire stone ${W.cap.w} x ${W.cap.t}, level, ${W.cap.over} over the water${sd > 0 ? ` (seat ${NS.top} above the courtyard)` : ""}`); }); }
+      // end walls (level, at seat height) with their caps; the drain water spouts through the west end, the outlet lip is in the east end
+      [[-RL.ends.wall / 2, "west, the drain water drops through it as a small cascade"], [RI.L + RL.ends.wall / 2, "east, with the sawn stone outlet lip that holds the water level"]].forEach(([sv, nm]) => { const [x, y] = [ax + ux * sv, ay + uy * sv], svc = Math.max(0, Math.min(RI.L, sv));
+        seg({ layer: "garden", group: "rillStone", label: `Rill end wall (${nm}): Herefordshire stone`, p0: [...off(x, y, -(RL.inner / 2 + SS.wall)), seatZ - NS.cap.t], p1: [...off(x, y, RL.inner / 2 + NS.wall), seatZ - NS.cap.t], b: RL.ends.wall, d: seatZ - NS.cap.t - foot(svc), src: RL.src, status: "assumed", ...Qr });
+        seg({ layer: "garden", group: "rillCoping", label: `Rill end cap (${nm.split(",")[0]}): sawn stone`, p0: [...off(x, y, -(RL.inner / 2 + SS.wall)), seatZ], p1: [...off(x, y, RL.inner / 2 + NS.wall), seatZ], b: RL.ends.wall + 60, d: NS.cap.t, src: RL.src, status: "assumed", ...Qr }); });
+      { const [x, y] = off(ax + ux * 40, ay + uy * 40, 0); add({ layer: "garden", group: "rillSpout", label: "Drain water spout: stone lip through the west end wall, 30 above the water (a small cascade)", box: box(x, y, 160, 260, RI.wl + RL.spout, RI.wl + RL.spout + 80), src: RL.src, status: "assumed", ...Qr }); }
+      { const sm = RI.L * RL.springAt, [x, y] = off(ax + ux * sm, ay + uy * sm, -(RL.inner / 2 + SS.wall / 2));
+        add({ layer: "garden", group: "rillSpout", label: "Spring water inlet into the rill (pipe from the spouts by the barn: route and level TBC, D12)", box: box(x, y, 300, SS.wall + 200, RI.wl + 60, RI.wl + 200), src: RL.src, status: "assumed", q: ["D12"] }); }
+      RI.dip = (x, y) => { const t = (x - ax) * ux + (y - ay) * uy, d = (x - ax) * nx + (y - ay) * ny; return t < -RL.ends.wall + 30 || t > RI.L + RL.ends.wall - 30 || d > RL.inner / 2 + NS.wall - 30 || d < -(RL.inner / 2 + SS.wall - 30) ? null : RI.wl; };
+      RI.g0 = landGL(ax, ay); RI.g1 = landGL(...RI.b);
+      { const xs = [ax, RI.b[0]], ys = [ay, RI.b[1]], m = 1500, sn = (v, up) => (up ? Math.ceil : Math.floor)(v / 500) * 500; RI.box = [sn(Math.min(...xs) - m), sn(Math.min(...ys) - m), sn(Math.max(...xs) + m, 1), sn(Math.max(...ys) + m, 1)]; } }
     const invAt = (x, y) => Math.min(...prof.filter(p => Math.hypot(p.x1 - x, p.y1 - y) < 700 || Math.hypot(p.x0 - x, p.y0 - y) < 700).map(p => Math.min(p.i0, p.i1)));
     const chamber = (o, size, grp2) => { const [x, y] = o.at, g = landGL(x, y), dpt = g - invAt(x, y);
       add({ layer: "drain", group: grp2 || "chamber", label: `${o.name}, ${Math.round(dpt)} deep`, box: box(x, y, size, size, g - dpt - 100, g + 30), h: dpt, src: o.src || "ASM", status: "assumed", ...Q(o) }); };
@@ -927,6 +1016,7 @@ function generate(S) {
   const faceArea = gr => sum(by(gr), m => m.len * m.h / 1e6);
 
   // ---- Phase A ----
+  if (regradeCut > 0.05) row("A", "Site", "Regrade west of Phase A (Phase A alone)", `strip along the west wall lowered to ≤ ${RG.maxZ} (150+ below the sole plate), ${RG.apron} wide, bank 1:${RG.bank}`, regradeCut, "m³ (solid)", 25, RG.src, "assumed", `${regradeCut.toFixed(1)} m³ cut from the existing ground; spoil reused on site`);
   if (by("pad1200").length + by("pad600").length) row("A", "Site", "Excavation – Phase A pads", `to ${SB.formationBelowGL}mm below existing GL`, exA, "m³ (solid)", 25, "GI 1.0m min", "assumed", "Bulking 25% in order qty");
   row("A", "Site", "Reduce level under Phase A floor", `to ${-voidZ}mm below FFL A (min ${SB.minVoid} void)`, digVol, "m³", 25, "GA801 'pad to be lowered'", "assumed", `${r(digArea, 1)} m² of footprint`);
   row("A", "Site", "Pads 1200×1200×450", "GEN1 mass concrete", sum(by("pad1200"), vol), "m³", 5, SB.pad1200.src, "drawn", `${by("pad1200").length} No.`);
@@ -968,17 +1058,28 @@ function generate(S) {
   }
   if (SDR && drainInfo) { const C = SDR.cutoff, pr = drainInfo.prof, len = k => pr.filter(p => p.kind === k).reduce((t, p) => t + p.L, 0) / 1000;
     const st = by("drainStone"), digV = sum(st, m => m.len / 1000 * C.trench / 1000 * m.dig / 1000), stoneV = sum(st, m => m.len / 1000 * C.trench / 1000 * (m.dig - C.cap) / 1000), fallTxt = `invert ${(S.datum.FFL_A + drainInfo.startInv / 1000).toFixed(2)} → ${(S.datum.FFL_A + drainInfo.ends.cutoff / 1000).toFixed(2)} m AOD, then the carrier`;
-    row("A", "Drainage", "Excavation – cut-off drain trench", `${C.trench} wide, ${C.depth} min deep, ≥ 1:${Math.round(1 / C.minFall)} fall`, digV, "m³ (solid)", 25, C.src, "assumed", `${r(len("cutoff"), 1)} m; ${fallTxt}`);
+    row("A", "Drainage", "Excavation – cut-off drain trench", `${C.trench} wide, ${C.depth} min deep${C.endDepth ? ` (${C.endDepth} at the rill end)` : ""}, ≥ 1:${Math.round(1 / C.minFall)} fall`, digV, "m³ (solid)", 25, C.src, "assumed", `${r(len("cutoff"), 1)} m; ${fallTxt}`);
     row("A", "Drainage", "Perforated drain pipe 110 (cut-off drain)", "110 twinwall perforated, on 50 stone bed", len("cutoff"), "m", 5, C.src, "assumed", "");
     row("A", "Drainage", "Clean stone 20-40 (cut-off drain)", "single-size washed, to 150 below ground", stoneV, "m³", 10, C.src, "assumed", `≈ ${r(stoneV * 1.6, 1)} t`);
     row("A", "Drainage", "Geotextile wrap (cut-off drain)", "non-woven filter fabric, lapped 300 at the top", len("cutoff") * (2 * (C.depth + C.bed) / 1000 + C.trench / 1000 + 0.3), "m²", 15, C.src, "assumed", "");
     const runLen = id => len(id), R = id => SDR.runs.find(q => q.id === id), trenchV = ids => sum(pr.filter(p => ids.includes(p.kind)), p => p.L / 1000 * 0.45 * Math.max(0, (p.g0 + p.g1 - p.i0 - p.i1) / 2 + 100) / 1000);
     if (SDR.cutoff.crossing) row("A", "Drainage", "Trafficked crossing slab over the cut-off drain", SDR.cutoff.crossing.name, SDR.cutoff.crossing.len / 1000 * (C.trench + 600) / 1000 * 0.15, "m³", 5, SDR.cutoff.crossing.src, "assumed", "C25/30 + A142, under the drive (D7)");
+    if (rillInfo) { const RI = rillInfo, RLs = S.garden.rill, NS = RLs.north, SS = RLs.south, L = RI.L / 1000, gm = (RI.g0 + RI.g1) / 2, footZ = (RI.bed0 + RI.bed1) / 2 - RLs.bed - RLs.footing, AOD = v => (S.datum.FFL_A + v / 1000).toFixed(2);
+      const wide = RLs.inner + NS.wall + SS.wall + 400, hN = (RI.seatZ - NS.cap.t - footZ) / 1000, hS = (RI.kerbZ - SS.cap.t - footZ) / 1000, hE = (RI.seatZ - NS.cap.t - footZ) / 1000, wE = (RLs.inner + NS.wall + SS.wall) / 1000;
+      row("A", "Landscape", "Stone rill: excavation", `${wide} wide (200 working room each side)`, L * wide / 1000 * (gm - footZ) / 1000, "m³ (solid)", 25, RLs.src, "assumed", `${r(L, 1)} m long; water ${AOD(RI.wl)} m AOD, ${Math.round(gm - RI.wl)} below the courtyard and ${Math.round(RI.seatZ - RI.wl)} below the seat (D12)`);
+      row("A", "Landscape", "Stone rill: Herefordshire stone walling", `${NS.name} ${NS.wall} thick, ${SS.name} ${SS.wall} thick, ends ${RLs.ends.wall}; lime mortar`, L * (hN * NS.wall + hS * SS.wall) / 1000 + 2 * wE * hE * RLs.ends.wall / 1000, "m³", 10, RLs.src, "assumed", `seat ${AOD(RI.seatZ)} m AOD (level), kerb ${AOD(RI.kerbZ)}`);
+      row("A", "Landscape", "Stone rill: sawn stone caps", `seat ${NS.cap.w} x ${NS.cap.t}; kerb ${SS.cap.w} x ${SS.cap.t}; ends`, 2 * L + 2 * wE, "m", 10, RLs.src, "assumed", "long sawn lengths, level");
+      row("A", "Landscape", "Stone rill: lime-concrete bed and footings", `${RLs.bed} bed + ${RLs.footing} footings`, L * ((RLs.inner * RLs.bed) + (NS.wall + SS.wall + 200) * RLs.footing) / 1e6, "m³", 5, RLs.src, "assumed", "bed laid with flat stones; plugged drain-down");
+      row("A", "Drainage", "Solid drain pipe 110 (cut-off drain into the rill)", R("rillFeed").name, runLen("rillFeed"), "m", 5, R("rillFeed").src, "assumed", ""); }
+    if (driveArea) row("A", "Landscape", "Gravel drive and turning head", S.garden.drive.build, driveArea, "m²", 10, S.garden.drive.src, "assumed", `${r(driveArea * 0.15, 1)} m³ Type 1 + ${r(driveArea * 0.02 * 1.6, 1)} t chippings (20 mm)`);
+    if (S.garden && S.garden.planting && S.garden.planting.on) { const PT = S.garden.planting; row("A+B", "Landscape", "Trees (PLAN proposed, round the house)", "young whips (grown on or bought small), species per PLAN SD 1001", PT.trees.length, "No.", 0, PT.src, "assumed", "deer protection (1.5 m+ shelters)");
+      row("A+B", "Landscape", "Orchard trees (PLAN new orchard)", "maiden fruit trees per PLAN SD 1001", PT.orchard.length, "No.", 0, PT.src, "assumed", "deer protection");
+      row("A+B", "Landscape", "Planting beds (shrubs, grasses, perennials)", "per PLAN SD 1001", bedArea, "m²", 0, PT.src, "assumed", ""); }
     row("A", "Drainage", "Rodding eyes (cut-off drain)", "110 rodding eye with cover", by("rodEye").length, "No.", 0, C.src, "assumed", "ends and corner");
-    row("A", "Drainage", "Solid drain pipe 110 (cut-off drain to the outfall)", R("carrier").name, runLen("carrier"), "m", 5, R("carrier").src, "assumed", "joins below the flow control (D6)");
+    row("A", "Drainage", (rillInfo ? "Solid drain pipe 110 (rill outlet to the outfall)" : "Solid drain pipe 110 (cut-off drain to the outfall)"), R("carrier").name, runLen("carrier"), "m", 5, R("carrier").src, "assumed", "joins below the flow control (D6)");
     row("A", "Drainage", "uPVC 110 roof-water collector", R("roof").name, runLen("roof"), "m", 5, R("roof").src, "assumed", "plus gullies and branches from each downpipe (not drawn)");
     row("A", "Drainage", "Solid pipe 150 (flow control to outfall headwall)", R("outfall").name, runLen("orifice") + runLen("outfall"), "m", 5, R("outfall").src, "assumed", `outfall invert ${r(drainInfo.endInv / 1000 + S.datum.FFL_A)} m AOD (D5)`);
-    row("A", "Drainage", "Excavation – surface-water pipe trenches", "450 wide, backfilled", trenchV(["carrier", "roof", "orifice", "outfall"]), "m³ (solid)", 25, "ASM", "assumed", "");
+    row("A", "Drainage", "Excavation – surface-water pipe trenches", "450 wide, backfilled", trenchV(["rillFeed", "carrier", "roof", "orifice", "outfall"]), "m³ (solid)", 25, "ASM", "assumed", "");
     { const BS = SDR.basin; row("A", "Drainage", "Attenuation basin: excavation", `${BS.l / 1000} x ${BS.w / 1000} m x ${BS.dig} deep, topsoil kept and ${BS.topsoil} put back, seeded`, BS.l * BS.w * BS.dig / 1e9, "m³ (solid)", 25, BS.src, "stated", `${r(BS.l * BS.w * BS.depth / 1e9, 1)} m³ working volume (H+H counts the full 0.5 m; ≥23.95)`); }
     row("A", "Drainage", "Protected orifice flow-control chamber 2 l/s", SDR.orificeCh.name, 1, "No.", 0, SDR.orificeCh.src, "stated", "manufacturer-designed");
     row("A", "Drainage", "Mitred concrete headwalls", "basin inlet and ditch outfall", (SDR.headwalls || []).length, "No.", 0, "H+H", "stated", "");
@@ -1025,8 +1126,8 @@ function generate(S) {
   row("B now", "Site", "EPS core between Celcon leaves", "120 EPS (grade TBC)", vB("bcore"), "m³", 10, PB.dd101.src, "drawn");
   row("B now", "Site", "Dense blockwork below ground (outer leaf)", "200 dense concrete block, frost-resistant mortar", faceArea("bstone"), "m² face", 5, PB.dd101.src + "; Omar: no stone below ground", "stated", "Herefordshire stone starts at ground level (wall stage)");
   row("B now", "Site", "East wall masonry (shared with A)", "365 outer skin + 100 thermal block (Jengo)", faceArea("bskin") + faceArea("bblock"), "m² face", 5, PB.blockSrc, "drawn", "incl. internal 100 blocks (G-22) and A's west wall block");
-  row("B now", "Site", "Level platform round Phase B – cut", `to ${(S.datum.FFL_A + PF.z / 1000).toFixed(3)} m AOD, ${PF.apron / 1000} m apron W/S/N, 1:${PF.batter} batters`, pCut, "m³ (solid)", 25, PF.src, "assumed", "mostly west of B; no retaining wall assumed (G-25)");
-  row("B now", "Site", "Level platform round Phase B – fill", "site-won from the cut, compacted in layers", pFill, "m³", 10, PF.src, "assumed", "mostly east and south of B; net cut/fill " + r(pCut - pFill, 1) + " m³");
+  row("B now", "Site", "Level platform round Phase B – cut", `to ${(S.datum.FFL_A + PF.z / 1000).toFixed(3)} m AOD, ${PF.apron / 1000} m apron W/S/N, ${PF.terrace && PF.terrace.on ? `then 1 in ${PF.terrace.grade} out to the cut-off drain W and S, 1:${PF.terrace.bank} bank above it, 1:${PF.batter} batter N` : `1:${PF.batter} batters`}`, pCut, "m³ (solid)", 25, PF.src, "assumed", "mostly west of B; no retaining wall assumed (G-25)");
+  row("B later", "Site", "Level platform round Phase B – fill", "site-won from the cut, compacted in layers", pFill, "m³", 10, PF.src, "assumed", "mostly east and south of B; held back while Phase A stands alone so no fill sits against its temporary west wall (Omar 27 Dec); net cut/fill " + r(pCut - pFill, 1) + " m³");
   row("B now", "Site", "Reduce level inside Phase B footprint", "to slab formation (under hardcore)", bCut, "m³ (solid)", 25, "FA DD101", "assumed", bFill > 0.05 ? `${r(bFill, 1)} m³ fill where ground is below formation` : "");
   row("B later", "Space plan", "Concrete screed, ground floor B", `${PB.screed.t} sand-cement on slab, UFH pipes cast in (ASM)`, vB("bscreed"), "m³", 5, PB.screed.src, "stated", `${r(aB("bscreed"), 1)} m²`);
   row("B later", "Site", "Hardcore 150", "to SE spec", vB("bhardcore"), "m³", 10, PB.slab.src, "later");
@@ -1045,7 +1146,9 @@ function generate(S) {
     row("A", "Skin", "Breather membrane", "Solitex Fronta, taped", ar("wply") * 1.1, "m²", 10, Wl.layersOut[1].src, "drawn");
     row("A", "Skin", "Cladding battens + counter battens", "38x50 + 38x50 treated? (untreated larch: battens TBC)", ar("wclad") / 0.6 * 2, "m", 10, Wl.layersOut[2].src, "drawn-rule", "both layers @600");
     row("A", "Skin", "Larch cladding", "untreated larch, vertical", ar("wclad"), "m²", 15, Wl.layersOut[4].src, "stated", "net of openings");
-    row("A", "Skin", "Wall insulation", `Warmcel ${WD}`, ar("wins") * WD / 1000 * Wl.warmcelDensity * 0.93, "kg", 10, "Folia DD100 / BA", "drawn", `${r(ar("wins") * WD / 1000 * 0.93, 1)} m³ (7% timber) @ ${Wl.warmcelDensity} kg/m³ (density assumed)`);
+    { const arW = sum(byA("wins").filter(m => !m.temp), m => m.area || 0), arT = sum(byA("wins").filter(m => m.temp), m => m.area || 0);
+      row("A", "Skin", "Wall insulation", `Warmcel ${WD}`, arW * WD / 1000 * Wl.warmcelDensity * 0.93, "kg", 10, "Folia DD100 / BA", "drawn", `${r(arW * WD / 1000 * 0.93, 1)} m³ (7% timber) @ ${Wl.warmcelDensity} kg/m³ (density assumed)`);
+      if (arT) row("A", "Skin", "Temporary west wall insulation", `${Wl.Atemp.insulation}, ${WD} (e.g. 140 + 140 + 40)`, arT, "m²", 10, Wl.Atemp.insSrc, "assumed", `${r(arT, 1)} m² of wall at ${WD} deep, ${r(arT * WD / 1000 * 0.93, 1)} m³; Phase A alone only, reused in Phase B`); }
     row("A", "Skin", "Airtight board inside", "12 Smartply Propassiv, taped", ar("wpro"), "m²", 10, Wl.layersIn[0].src, "drawn", `≈${Math.ceil(ar("wpro") * 1.1 / 2.977)} sheets`);
     row("A", "Space plan", "Service battens inside", "50 batten zone @600", ar("wpro") / 0.6, "m", 10, Wl.layersIn[1].src, "drawn-rule"); }
     { const units = []; Object.values(S.walls.A).forEach(w => w.openings.forEach(o => o.units.forEach(u => units.push(u))));
@@ -1156,6 +1259,6 @@ function generate(S) {
     const cx = (m.box[0] + m.box[3]) / 2, cy = (m.box[1] + m.box[4]) / 2;
     if (sl.near && !sl.near.some(([x, y, r]) => Math.hypot(cx - x, cy - y) <= r)) return;
     m.q = [].concat(m.q || [], Qn.id); })));
-  return { rooms: O_rooms, drain: O_drain, PGL, surveyGL, landGL, landEx, FGL, finCorr, finSpots, pCut, pFill, cut, stripSteps, bCut, bFill, wCut, bCells, members: M, takeoff: T, levels: { finishT, joistTop, joistBot, beamSoffit, pierTop, voidZ }, GL, digCells, digArea, digVol, pierList };
+  return { rillDip: rillInfo && rillInfo.dip, rillBox: rillInfo && rillInfo.box, rooms: O_rooms, drain: O_drain, PGL, surveyGL, landGL, landEx, landA, regradeCut, FGL, finCorr, finSpots, pCut, pFill, cut, stripSteps, bCut, bFill, wCut, bCells, members: M, takeoff: T, levels: { finishT, joistTop, joistBot, beamSoffit, pierTop, voidZ }, GL, digCells, digArea, digVol, pierList };
 }
 if (typeof module !== "undefined") module.exports = generate;

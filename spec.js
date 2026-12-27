@@ -169,7 +169,7 @@ const SPEC = {
     internalBlocks: [ { y0:-302, y1:-203 }, { y0:1870, y1:1969 } ], internalSrc: "JV 1000/1001: 100 thermal block under internal loadbearing stud walls (no foundation drawn)", internalGap: "G-22",
     dpcBelowFFL: 150,
     screed: { t: 75, src: "Omar 29 Nov: concrete screed finished floor in B (overrides DD101 power-floated slab); 75 sand-cement with UFH pipes ASM" },
-    platform: { z: 135, apron: 1500, batter: 3, src: "FA DD101 external level 148.645 (FFL B −309); 1:3 batter as GA600; 1.5 m apron W/S/N ASM; Omar: level the ground under B" },
+    platform: { z: 135, apron: 1500, batter: 3, terrace: { on: true, grade: 6, bank: 3, src: "Omar 27 Dec: uphill (west and south) the cut runs out at a gentle 1 in 6 to the cut-off drain, 3 m off B; the bank above the drain is steeper (1 in 3). Cut with the foundations" }, src: "FA DD101 external level 148.645 (FFL B −309); 1:3 batter as GA600; 1.5 m apron W/S/N ASM; Omar: level the ground under B" },
     slab: { // FA DD101: 150 slab top = FFL B, DPM, 250 EPS70, sand blinding, hardcore; strip top FFL B -705
       rc: 150, eps: 250, sand: 50, hardcore: 150, stripTopBelowFFL: 780, // DD101 705 + 75 screed (slab dropped for screed)
       src: "FA DD101 (slab finish = FFL, DPM, 250 EPS70 Jabfloor HP, sand, hardcore); JC p22 (150 RC20/25 A193)",
@@ -218,17 +218,36 @@ const SPEC = {
   // site drainage (Omar 10 Dec). One drainage layer: cut-off drain, roof water to the attenuation basin and out to the ditch, foul water to the treatment plant and drainage field.
   // Sources: H+H Drainage strategy 4 Jun 2025 (system, sizes, rules); Arbor PL051 Service Plan (Feb 2025: positions; registered on the DGA survey levels to ~0.01 m); OS refs of H+H's test holes (via survey stations IG1/IG2).
   // Levels: laid on the survey ground (triangulated). Where a decision was taken that the sources leave open, the item carries a question (q) and shows highlighted.
+  // landscape and garden features (Omar 27 Dec): own layer, on by default
+  garden: {
+    rill: { on: true, route: [[11388, -6806], [20465, -7455]], inner: 700, bed: 100, footing: 150, water: 100, fall: 1 / 200, spout: 30, springAt: 0.6,
+      // Omar 27 Dec (option 2): moved ~5 m east onto the flat, lower part of the courtyard so the water sits ~0.3 m below it; wider; edges raised, water stays where gravity puts it
+      north: { wall: 450, top: 450, cap: { w: 480, t: 100, over: 30 }, name: "sitting wall" },   // courtyard side: a level seat 450 above the courtyard, facing south into the sun
+      south: { wall: 250, top: 150, cap: { w: 300, t: 75, over: 30 }, name: "low edge" },        // planting side: a low kerb the planting runs up to
+      ends: { wall: 300 },
+      name: "Stone rill: one still sheet of water held level by a sawn stone lip at the east end; drain water drops in at the west end (a small cascade), the spring part-way along. Courtyard side a level stone sitting wall, planting side a low edge",
+      src: "Omar 27 Dec: water channel where PLAN's corten trough was, in Herefordshire stone (no corten); fed by the cut-off drain and the spring; then option 2: wider, raised edges, ~5 m further east where the courtyard is lower. Alexander (sitting wall at the water's edge, sound of water) meets Ando (one level water plane, level datum lines)", q: ["D12"] },
+    drive: { on: true, width: 3200, routes: [[[28510,-59840],[25640,-55840],[21920,-51070],[18330,-46060],[14740,-41050],[11280,-35800],[8180,-31050],[6280,-27560],[4510,-23820],[2770,-21220],[1050,-18570],[-850,-15080],[-2260,-11840],[-3320,-9720]], [[4740,-24570],[4940,-21240],[5740,-18550],[7510,-16360]], [[6180,-26570],[10060,-26310],[14320,-26500]]], head: [[-4820,-4880],[-430,-7190],[-630,-10520],[-3490,-11810],[-6530,-9900],[-6840,-6930]], build: "20 natural stone chippings (pink/grey) on 150 Type 1 sub-base",
+      name: "Gravel drive", src: "PLAN SD 100: 20mm natural stone chippings to the driveway; line traced from the plan (registered on the house and the proposed levels, about ±1 m)" },
+    planting: { on: true, trees: [[3570,-3380],[160,-6070],[1830,-11190],[19880,-3880],[24550,-9460],[7200,-20500]], orchard: [[-12790,-20000],[-7840,-21480],[-16940,-23730],[-11550,-25320],[-6270,-26550],[-15470,-28860],[-10320,-30330],[-4980,-31780],[-19470,-32670],[-14130,-34120],[-8980,-35590],[-3780,-36590],[-22950,-36320],[-18000,-37810],[-12810,-39300],[-7710,-40740],[-2470,-42140],[-21810,-41600],[-16360,-42730],[-11440,-44380],[-6290,-45850]], beds: [[[9630,-9380],[26520,-12810],[26300,-13300],[9500,-10300]],[[1810,-1500],[5480,-1900],[5770,-5480],[3290,-6040],[750,-3770]],[[-7830,-6100],[-7900,-10730],[-4800,-15480],[-2130,-17510],[-1720,-15550],[-4500,-13150],[-6400,-9650],[-6820,-6320]]], tree: { h: 2400, d: 900 }, fruit: { h: 1800, d: 700 }, shelter: { h: 1500, d: 110 }, // Omar 27 Dec: young whips and maidens (grown or bought small), not big stock; in deer shelters
+      src: "PLAN SD 100: proposed trees round the house and courtyard, new orchard, ornamental shrub/grass/perennial beds (traced, about ±1 m); planting per PLAN SD 1001 (condition 7: first planting season)" },
+    barn: { on: true, c: [19782, -19144], L: 18300, W: 12100, rot: -3, eaves: 3100, ridge: 5670, overhang: 150,
+      name: "Existing agricultural barn (kept as it is): steel portal frame, corrugated metal sides, cement-fibre roof",
+      src: "Omar 27 Dec: barn stays exactly as it is, in agricultural use (none of the outbuilding proposals done, so Class Q stays open). Massing only. Size and heights from Arbor PL102/PL605/PL607 (18.3 x 12.1 m, eaves ~3.1 m, ridge ~5.7 m above the east-end ground); position from PLAN SD 100" } },
+
   siteDrain: {
     src: "Omar 10 Dec: drainage layer from H+H strategy + PL051, worked through against the current house and survey levels; questions D1-D11 open",
-    cutoff: { route: [[-17500, 6918], [-17500, -15000], [5000, -15000]], crossing: { at: [2548, -15000], len: 4500, name: "Trafficked crossing where the drive meets the cut-off drain: 150 concrete slab with A142 mesh over the trench, 4.5 m", src: "Omar, proposed: the drive runs south from the tanker stand (PL051 track)" }, depth: 1000, minFall: 0.01, trench: 600, bed: 50, cap: 150, pipe: 110,
+    cutoff: { route: [[-10354, 6918], [-10354, -8262], [5000, -8262]], endDepth: 500 /* Omar 27 Dec: the south leg comes up to 500 deep at its east end so it can run into the stone rill (the west leg stays ≥ 1.0 m) */, crossing: null /* Omar 27 Dec: south leg now runs inside the tanker stands and the drive head, so the drive no longer crosses it (was a 4.5 m slab at [2548, -15000]) */, depth: 1000, minFall: 0.01, trench: 600, bed: 50, cap: 150, pipe: 110,
       name: "Cut-off French drain: 110 perforated pipe on 50 bed, 20-40 clean stone, geotextile wrap, 150 topsoil/gravel cap",
-      src: "Omar 10 Dec: moved off the drive: west leg 10 m off Phase B, south leg 9.7 m off, so both PL051 tanker stands and the drive head sit inside it; 1.0 m min below ground, ≥ 1:100 fall; rodding eye at each end and corner", q: ["D7"] },
-    chamber: { at: [15200, -8300], name: "450 inspection chamber: cut-off drain (and spring water, if piped) on its way to the outfall", src: "ASM" },
+      src: "Omar 27 Dec: both legs brought in close, 3 m off Phase B's outer walls (were 10 m west and 9.7 m south), so the cut west of B stays small; invert stays near or above B's formation (1.0 m below ground), Andy to confirm. Was (Omar 10 Dec): moved off the drive, so both PL051 tanker stands and the drive head sit inside it; 1.0 m min below ground, ≥ 1:100 fall; rodding eye at each end and corner", q: ["D7"] },
+    chamber: { at: [21100, -7900], name: "450 inspection chamber: rill outlet (cut-off drain + spring water) on its way to the outfall", src: "ASM" },
     // gravity and pumped runs, laid in this order. start: { below } = depth of invert below ground at the first point; from = start at the end invert of earlier run(s) (minus drop)
     runs: [
-      { id: "carrier", from: ["cutoff"], route: [[5000, -15000], [15200, -8300], [30000, -13500], [47000, -19800], [51100, -15400]], pipe: 110, cover: 600, minFall: 0.01, kind: "sw",
-        name: "110 solid pipe: cut-off drain to the outfall, joining below the flow control", src: "Omar, proposed: groundwater bypasses the basin's storage (it is not new run-off)", q: ["D6"] },
-      { id: "roof", start: { below: 600 }, route: [[500, -6600], [14000, -6600], [33900, -350]], pipe: 110, cover: 450, minFall: 1 / 60, kind: "sw", floor: "basin",
+      { id: "rillFeed", from: ["cutoff"], route: [[5000, -8262], [11388, -6806]], pipe: 110, cover: 200 /* under the courtyard, slab-protected, so the water can sit as high as the drain allows */, minFall: 0.01, kind: "sw",
+        name: "110 solid pipe: cut-off drain into the head of the stone rill", src: "Omar 27 Dec: the cut-off drain and the spring both feed the rill" },
+      { id: "carrier", from: ["rill"], route: [[20465, -7455], [21100, -7900], [31000, -12500], [47000, -19800], [51100, -15400]], pipe: 110, cover: 600, minFall: 0.01, kind: "sw",
+        name: "110 solid pipe: rill outlet (cut-off drain + spring water) to the outfall, joining below the flow control", src: "Omar 27 Dec: from the rill outlet. Omar, proposed: groundwater bypasses the basin's storage (it is not new run-off)", q: ["D6"] },
+      { id: "roof", start: { below: 600 }, route: [[500, -4500], [14000, -4500], /* Omar 27 Dec: moved north from -6600 to clear the stone rill */ [33900, -350]], pipe: 110, cover: 450, minFall: 1 / 60, kind: "sw", floor: "basin",
         name: "110 uPVC roof-water collector to the basin inlet (gullies and branches from downpipes not drawn)", src: "H+H: roof water via roddable gullies to the basin, 110 uPVC BS EN 1401; route after PL051 (house to basin)" },
       { id: "orifice", start: { basin: 150 }, route: [[51470, -16920], [51100, -15400]], pipe: 150, cover: 300, minFall: 0.01, kind: "sw",
         name: "150 pipe from the flow-control chamber", src: "H+H: 2 l/s protected orifice chamber at the basin outlet" },
@@ -258,10 +277,11 @@ const SPEC = {
       { id: "D4", who: "H+H / Matt", text: "PL051 shows a long blue dashed line along the north-east boundary, from the drainage field's corner past the basin to the watercourse. Is it the seasonal ditch or a pipe? If it is the ditch, the field is about 1 m from it (Natural England asks 40 m)." },
       { id: "D5", who: "H+H", text: "Outfall: PL051 sends it south-east to the watercourse, but the ground there (~147.7) is higher than the basin (~145.5). Drawn instead to the boundary ditch at the low north-east side (~143.8). Which ditch, and how deep is its bed at the headwall?" },
       { id: "D6", who: "H+H", text: "The cut-off drain joins the outfall below the 2 l/s flow control, so groundwater does not use the basin's storage. Acceptable for the planning condition?" },
-      { id: "D7", who: "Omar", text: "Cut-off drain moved off the drive (Omar 10 Dec): west leg 10 m off Phase B, south leg 9.7 m off, so the drive head and both tanker stands sit inside it. It still crosses the drive once where the track runs south: a 4.5 m trafficked crossing (slab over the trench) drawn there. Is that where the drive goes?" },
+      { id: "D7", who: "Omar", text: "Cut-off drain: both legs brought in to 3 m off Phase B (Omar 27 Dec; were 10 m west and 9.7 m south) to keep the cut west of B small. The tanker stands and the drive head now sit outside it, so the drive no longer crosses it and the crossing slab is gone. Does the drive stop at the tanker stands, or run on up to the house (then it needs a crossing again)?" },
       { id: "D8", who: "Omar / network operator", text: "An overhead power line crosses the site between the house and the basin (PL051, OHL). Clearances for the digger, tanker and plant install." },
       { id: "D9", who: "Omar", text: "Basin built now as H+H's grassed strip. A pond later can only replace it with ≥24 m³ of space above its top water and the 2 l/s control, and must stay 40 m from the drainage field." },
       { id: "D11", who: "Omar", text: "Ground levels: 36 spot levels on PL051 were missing from the model (the drainage-field area and the east). Now added; the field area is ~4.5 m below the house, not level with it. Worth a few site levels along the field and outfall before digging." },
+      { id: "D12", who: "Omar", text: "Stone rill in the courtyard (PLAN's trough position, in Herefordshire stone, no corten): fed by the cut-off drain at its west end and by the spring part-way along. The spring pipe's route from the spouts by the barn, and its level, are still to be worked out (it must arrive above the rill's water). The rill sits ~0.5 m below the courtyard: coping and a crossing where people walk." },
       { id: "D10", who: "Omar", text: "Plant needs a 230 V supply and a clean water tap at it (H+H maintenance terms); plus annual desludge and service contract." } ],
     pond: { water: 145.000, depth: 1500, bank: 3, outline: [[39651, 1116], [45200, -900], [50373, -2186], [51451, -9760], [44277, -9336], [39991, -4902]], future: true, name: "Pond (future, location TBC; not built with Phase A)", src: "PLAN Design SD 101 R01: water level 145.000; depth and 1:3 banks ASM. Omar 10 Dec: Phase A first, pond later and maybe elsewhere" } },
   view: { home: { pos: [-12, 15, 24], target: [3.5, -0.3, -2.5] } }, // viewer start / "Reset view" camera (three.js metres: x east, y up, z = -north)
@@ -297,7 +317,7 @@ const SPEC = {
     ceilingZoneA: 377, ceilingZoneB: 443, /* 300 rafters + 12 Propassiv + 50 battens + plaster (Omar 1 Dec: was 350 rafters) */ ffDeck: { t: 22, src: "22 T&G chipboard/ply deck on FF joists ASM" },
     stair: { x0: -6881, xTop: -4268, xStart1: -4481, landingX: -5981, yS: [-194, 806], yN: [860, 1860], risers: 15, landingAfter: 7, width: 1000,
       src: "FA GA100: half-turn stair, up westward on the north side, landing at the west wall (lit by W2), up eastward to the FF landing; going/rise ASM (15 x 191)" },
-    link: { src: "FA GA100: opening in the B/A party wall, Entrance (Upper) down to Entrance (Lower); 3 steps down 444 ASM" },
+    link: { src: "FA GA100: opening in the B/A party wall, Entrance (Upper) down to Entrance (Lower); Omar 27 Dec: 3 shallow, long steps (148 rise; going 380: 2R+G 676, Part K 550-700)", steps: 3, going: 380 },
     walls: [{"lv": "A", "box": [1959, 6286, 2124, 8916], "name": "En-suite / Bedroom 1", "kind": "partition"}, {"lv": "A", "box": [5524, 5334, 5686, 8916], "name": "Bedroom 1 / Bedroom 2", "kind": "partition", "src": "Omar 6 Dec 2-bed proposal: moved ~0.7 m west (was 6208-6370)"}, {"lv": "A", "box": [8948, 5174, 9113, 8916], "name": "Bedroom 2 / Kitchen (full height, acoustic)", "kind": "partition", "src": "Omar 6 Dec 2-bed proposal: full height under truss 2 (was stub 8708-8873, to y 7210)"}, {"lv": "A", "box": [62, 5174, 3666, 5334], "name": "Corridor wall west (En-suite, Plant)", "kind": "partition"}, {"lv": "A", "box": [4530, 5174, 7900, 5334], "name": "Corridor wall east (Bedroom 1, Bedroom 2)", "kind": "partition"}, {"lv": "A", "box": [8800, 5174, 8948, 5334], "name": "Bedroom 2 door nib (door 7900-8800 off the living room)", "kind": "partition", "src": "Omar 6 Dec 2-bed proposal"}, {"lv": "A", "box": [969, 3517, 3329, 3677], "name": "Plant & utility / Shower room", "kind": "partition"}, {"lv": "A", "box": [1278, 1542, 3329, 1701], "name": "Shower room / Entrance", "kind": "partition", "src": "Omar 6 Dec 2-bed proposal: 400 further south (was 1942-2101)"}, {"lv": "A", "box": [3329, 1542, 3494, 5174], "name": "Utility & shower room / Living", "kind": "partition", "src": "Omar 6 Dec 2-bed proposal: extended 400 south"}, {"lv": "A", "box": [1278, 3202, 1439, 3517], "name": "Shower room west (by door)", "kind": "partition"}, {"lv": "A", "box": [1278, 1701, 1439, 2424], "name": "Shower room west (by door)", "kind": "partition"}, {"lv": "BG", "box": [-6954, 1860, -1908, 2026], "name": "Snug / Stair", "kind": "partition"}, {"lv": "BG", "box": [-1908, 1911, -456, 1975], "name": "Snug / Entrance glazed sliding screen", "kind": "screen"}, {"lv": "BG", "box": [-6954, -356, -1828, -194], "name": "Stair / Study & Cloaks", "kind": "partition"}, {"lv": "BG", "box": [-3564, -3755, -3397, -356], "name": "Study / Cloaks & Entrance", "kind": "partition"}, {"lv": "BG", "box": [-1992, -742, -1828, -356], "name": "Cloaks east (by door)", "kind": "partition"}, {"lv": "BG", "box": [-1992, -2003, -1828, -1607], "name": "Cloaks east (by curve)", "kind": "partition"}, {"lv": "BG", "box": [-2816, -2166, -1908, -2003], "name": "Cloaks curved wall (faceted)", "kind": "partition"}, {"lv": "BG", "box": [-3397, -2670, -2743, -2508], "name": "Cloaks curved wall (faceted)", "kind": "partition"}, {"lv": "BG", "box": [-2907, -2670, -2743, -2003], "name": "Cloaks curved wall (faceted)", "kind": "partition"}, {"lv": "BF", "box": [-5201, 5100, -5056, 6398], "name": "En-suite 2 / Bedroom 2", "kind": "partition"}, {"lv": "BF", "box": [-5201, 2145, -5056, 4019], "name": "En-suite 2 / Bedroom 2", "kind": "partition"}, {"lv": "BF", "box": [-6961, 1819, -4275, 1998], "name": "En-suite 2 / Stair – ridge support wall", "kind": "structural"}, {"lv": "BF", "box": [-6961, -340, -4275, -161], "name": "Stair / En-suite 1 – ridge support wall", "kind": "structural"}, {"lv": "BF", "box": [-5201, -2739, -5056, -468], "name": "En-suite 1 / Bedroom 1", "kind": "partition"}, {"lv": "BF", "box": [-5201, -4721, -5056, -3820], "name": "En-suite 1 / Bedroom 1", "kind": "partition"}, {"lv": "BF", "box": [-3277, 3208, -427, 3352], "name": "Bedroom 2 / Dressing 2", "kind": "partition"}, {"lv": "BF", "box": [-3277, -522, -3113, 2217], "name": "Landing / Dressing rooms", "kind": "partition"}, {"lv": "BF", "box": [-3113, 739, -427, 920], "name": "Dressing 2 / Dressing 1", "kind": "partition"}, {"lv": "BF", "box": [-3277, -1693, -427, -1531], "name": "Dressing 1 / Bedroom 1", "kind": "partition"}],
     finishes: { walls: "lime plaster", ceilings: "lime plaster", bathrooms: "clay plaster", src: "Omar 29 Nov: lime plaster to all walls and ceilings, clay plaster in bathrooms; timber boarding only to close the void above the internal truss tie; Omar 6 Dec: timber-boarded wall panels where they help wood and plaster read as one (truss 2 wall, service core)", panels: [
       { name: "Kitchen face of the Bedroom 2 / kitchen wall, floor to vault (continues the truss 2 gable down to the floor)", lv: "A", face: [9113, 5174, 9113, 8916], side: "E" },
@@ -439,7 +459,7 @@ const SPEC = {
     B: {
       S: { axis: "X", from: -7242, to: 0, outer: -5150, dir: 1, stone: [-7504, 262], env: [-7353, 111], openings: [
         { c: -5587, w: 1452, head: 2120, ref: "W15 (pos 13) GF", units: [ { pos: 13, w: 1100, h: 1100, kind: "top", name: "Top-guided Futura+" } ] },
-        { c: -1283.5, w: 1507, head: 2120, door: true, ref: "D3 (pos 14) GF", units: [ { pos: 14, w: 1100, h: 2100, kind: "door", name: "Entrance door NATION IC, PAS24" } ] },
+        { c: -1283.5, w: 1507, head: 2120, door: true, ref: "D3 GF", units: [ { pos: "–", w: 1100, h: 2100, kind: "door", bespoke: true, name: "Bespoke (Omar): solid timber door" } ] },
         { c: -5480, w: 832, head: 3900, ref: "W18 (pos 18) FF, bath window", src: "FA GA101: opening ends on the En-suite 1 / Bedroom 1 partition, over the bath (Omar: designed to look out from the bath); head re-scaled from GA600 against W15 so the glass starts just above the bath rim. JV 1004 lintel centre -5276.5 runs into the partition (G-54)", units: [ { pos: 18, w: 500, h: 500, kind: "fixed", name: "Fixed Futura+" } ] },
         { c: -2621, w: 1516, head: 5270, ref: "W19 (pos 19) FF", units: [ { pos: 19, w: 1100, h: 1900, kind: "fixed", name: "Fixed Futura+" } ] } ] },
       N: { axis: "X", from: -7242, to: 0, outer: 6806, dir: -1, stone: [-7504, 0], env: [-7353, 0], openings: [
@@ -469,9 +489,26 @@ const SPEC = {
         { c: 10172, w: 1279, sill: 890, lint: 100, ref: "1200x1200 (pos 9)", units: [ { pos: 9, w: 1200, h: 1200, kind: "top", name: "Top-guided Futura+" } ] } ] },
       E: { axis: "Y", from: 300, to: 8978, outer: 13547, dir: -1, gable: true, openings: [
         { c: 2630, w: 2435, sill: null, lint: 150, ref: "2300x2100 sliding (pos 7)", units: [ { pos: 7, w: 2300, h: 2100, kind: "slide", mull: [1150], name: "IC sliding door, alu cover" } ] },
-        { c: 6640, w: 2417, sill: null, lint: 150, ref: "2300x2100 fixed (pos 8)", units: [ { pos: 8, w: 2300, h: 2100, kind: "fixed", mull: [1150], name: "Fixed Futura+, mullion 108" } ] } ] },
+        { c: 6640, w: 2417, sill: null, lint: 150, ref: "2300x2100 sliding (pos 8, was fixed; Omar 27 Dec: sliding door like A-E1)", units: [ { pos: 8, w: 2300, h: 2100, kind: "slide", mull: [1150], name: "Sliding door (was Fixed Futura+)" } ] } ] },
       W: { axis: "Y", from: 6655, to: 8978, outer: -350, dir: 1, gable: true, openings: [] }
-    }
+    },
+    // Phase A built alone (Omar 27 Dec): the west face that Phase B's east wall closes is built as a temporary wall and gable,
+    // to the same standard as the rest, made to come down and be reused when Phase B goes up (could be years).
+    // Shown only while Phase B is off. Sits on Phase B's east strip (all foundations cast at once).
+    Atemp: {
+      note: "Temporary west wall, Phase A built alone (Omar 27 Dec): built properly, screwed to Phase A at the corners and head, own sole plate on DPC, airtight tape joint that can be cut and re-taped, larch and battens on stainless screws, no services. Insulated with mineral wool batts (comes out whole for reuse); Warmcel everywhere else.",
+      insulation: "mineral wool batts", insSrc: "Omar 27 Dec: batts in the temporary wall so it can be taken down and reused",
+      foundSrc: "Omar 27 Dec: sits on Phase B's east strip, cast with all the foundations (Andy to confirm)",
+      walls: {
+        S: { name: "S temp", axis: "X", from: -350, to: 0, outer: -50, dir: 1, openings: [] },
+        W: { name: "W temp", axis: "Y", from: -50, to: 6655, outer: -350, dir: 1, gable: true,
+          openings: [ { c: 2530, w: 1279, sill: 890, lint: 100, ref: "W6 (Phase A alone; moved from Phase B's east wall, lights the hall by the shower room and coat rail)", moved: "W6", units: [ { pos: 6, w: 1200, h: 1200, kind: "top", name: "Top-guided Futura+" } ] } ] } },
+      roof: { x0: -371, src: "Omar 27 Dec: Phase A roof carried out to the temporary west wall (as at the NW corner), with a verge" },
+      // ground west of Phase A while it stands alone (Omar 27 Dec): existing ground (no Phase B platform yet), regraded along the west face.
+      // A level strip ('apron') beside the wall at or below 'maxZ' (150+ below the sole plate), following the existing fall along the wall,
+      // then a gentle bank (1 in 'bank') back up to the existing slope. Set on: false to go back to the plain existing ground.
+      regrade: { on: true, wallX: -461, y0: -50, y1: 9328, maxZ: -270, apron: 1500, bank: 4, reach: 9000,
+        src: "Omar 27 Dec: flatter, lower ground west of Phase A so water isn't directed onto the wall; drain at the foot (cut-off drain uphill); Andy to confirm strip depths" } }
   },
 
   // ---------------- BROADAXE quotes (BA) — proposals, not design ----------------
@@ -505,6 +542,10 @@ const SPEC = {
     escape: { rule: "Escape window (Approved Document B) if it serves a habitable room upstairs: clear opening at least 0.33 m², 450 wide and high, bottom at most 1100 above the floor", src: "ADB vol 1" },
     inward: { walls: ["S"], rule: "Opens inward: external shutters on the south side (Omar)" },
     vents: "MVHR: no trickle vents expected (Approved Document F), to confirm",
+    bespokeDoor: [ ["Ud ≤ 1.6", "Building regs limit for doors (ADL1 2021). A plain 54 mm hardwood door is about 2-3; aim for 68-80 mm laminated timber of a lighter species"],
+      ["Part Q", "Bespoke timber doorset route (Approved Document Q, Appendix B): solid or laminated timber, density at least 600 kg/m³, multipoint lock or BS 3621 mortice lock"],
+      ["Seals", "Rebated frame with two lines of compression seals (weather and airtight), multipoint lock pulling the leaf onto them, drop-down seal or proper threshold, frame taped into the membranes"],
+      ["Doorset", "Built as a complete doorset (leaf, frame, threshold), sealed and taped into the wall like the windows"] ],
     kinds: { door: "Door", fixed: "Fixed", side: "Side-hung", top: "Top-guided", slide: "Sliding door", tilt: "Tilt-turn" } },
   // Labour: its own section on the model page, a reminder that labour still has to be estimated (Omar 27 Dec: not at that stage yet).
   // Rows, when added: { stage: "F" | "A" | "B", task, who (e.g. "Omar", "carpenter", "Kevin", "installer"), days, rate (£/day, 0 for Omar's own time), src }
@@ -522,7 +563,8 @@ const SPEC = {
     { id: "S5", who: "Andy", text: "The ground report gives 140 kPa against the 75 assumed: can the 1200 pads be made smaller? Check pad depth against the felled poplar and nearby trees (NHBC 4.2), and any heave precautions.", sel: [ { groups: ["pad1200", "pad600"] } ] },
     { id: "S6", who: "Omar", text: "Phase A floor fill: Warmcel or mineral wool (TBC). Mineral wool doesn't take up water or slump if the floor gets damp from the void or a leak; get prices for blown (Supafil Frame) and slabs. Walls and roof stay Warmcel.",
       sel: [ { groups: ["insul"] } ] },
-  ],
+    { id: "S7", who: "Omar / Andy", text: "Phase A alone, west side: the ground rises to the west (about 330 below Phase A's floor at the temporary wall, level with it about 3 m out), so water runs onto that wall. Regrade it gentler and lower next to the wall (falling away, at least 150 below the sole plate), put the cut-off drain in with the groundworks, a gravel strip or French drain at the wall foot, and no Phase B platform fill there yet. Phase B's east base stops at Phase A's level until Phase B. Andy: strip depth where the ground is lowered.",
+      sel: [ { groups: ["wplate", "wply", "wclad"], near: [[-200, 3300, 3600]] } ] },  ],
 
   // MATERIALS & QUOTE LISTS (18 Dec): how buying lines are grouped on the page. Edit here, not in the viewer code.
   materials: {

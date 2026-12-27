@@ -138,7 +138,7 @@ header.top{position:fixed;top:0;left:0;right:0;background:var(--bg);z-index:40} 
 #matPrintBox{display:none}.mlink{font:inherit;border:0;background:none;color:var(--ok);text-decoration:underline;cursor:pointer;padding:0;text-align:left}.mbought{font-size:12px;color:var(--mute);margin-top:3px}.mnone{font-size:12px;color:var(--mute);margin:3px 0 0 18px}.wkhead{margin-top:36px;border-top:1px solid var(--line);padding-top:16px}.opall{margin:6px 0 4px;padding-left:20px;max-width:900px;font-size:14px}.opall li{margin:2px 0}
 .opsort{all:unset;cursor:pointer;font-weight:600}.opsort:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .optag{display:inline-block;border:1px solid light-dark(#b9b0a0,#5a5348);border-radius:999px;padding:0 7px;margin:1px 0;font-size:12px;white-space:nowrap;cursor:help}
-.opref{white-space:nowrap}.opq{font-size:12px;color:light-dark(#6b6357,#a89f91)}table.optab tfoot td{font-weight:600}
+.oph3{margin:18px 0 2px;font-size:17px}.opref{white-space:nowrap}.opq{font-size:12px;color:light-dark(#6b6357,#a89f91)}table.optab tfoot td{font-weight:600}
 .labtodo{border:1.5px dashed var(--line,#cfc8bb);border-radius:8px;padding:12px 14px;margin:8px 0 18px;color:inherit;max-width:760px}
 .matbanner[hidden],.matTo[hidden]{display:none!important}
 table.mat tr.msel td{background:light-dark(#e6f0e3,#22301f)}.matTo{margin:8px 0;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -177,6 +177,7 @@ table.mat tr.msel td{background:light-dark(#e6f0e3,#22301f)}.matTo{margin:8px 0;
         <label class="t" style="padding-left:28px"><input type="checkbox" data-ph="B" checked>B slab, walls, floor &amp; roof <small>later</small></label>
         <label class="t">Ground <select id="gnd" style="font:inherit;margin-left:6px"><option value="pr" selected>proposed (levelled)</option><option value="ex">existing</option><option value="fin">finished (PLAN Design SD 100)</option><option value="off">off</option></select></label>
         <div id="finSrc" hidden style="font-size:12px;opacity:.8;margin:2px 0 6px 22px"></div>
+        <label class="t"><input type="checkbox" id="tempW" checked>Temporary west wall <small>Phase A built alone; hidden whenever Phase B shows</small></label>
         <label class="t"><input type="checkbox" id="skirt" checked><span id="skirtLbl">Stone skirt round A platform </span><small>option, G-45</small></label>
       </div></details>
       <details open><summary>Look inside</summary><div>

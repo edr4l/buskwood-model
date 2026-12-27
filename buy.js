@@ -66,6 +66,7 @@ for(const ph of ["A","B"]){
   const wc=T.filter(t=>/insulation/i.test(t.item)&&!/EPS/.test(t.item)&&t.unit==="kg"&&(ph==="B"?t.phase==="B later":t.phase!=="B later")).reduce((s,t)=>s+t.qty,0);
   add(ph,"Insulation","Warmcel cellulose","12.5 kg bags",Math.ceil(wc*1.1/12.5),"bags",Math.round(wc)+" kg","walls, roof","dense-pack; density 55 (ASM); usually installer-supplied","assumed");
   if(ph==="A"){ const fv=tq(/^Floor insulation/,ph); if(fv) add(ph,"Insulation","Floor fill: Warmcel or mineral wool (TBC)","blown or slabs",Math.round(fv*10)/10,"m³",r1(fv)+" m³","Phase A floor, between the I-joists","fill TBC (S6): blown Supafil Frame or mineral wool slabs, or Warmcel at 45 kg/m³","assumed"); }
+  if(ph==="A"){ const tw=tq(/^Temporary west wall insulation/,ph); if(tw) add(ph,"Insulation","Mineral wool batts, temporary west wall","320 total (e.g. 140 + 140 + 40), friction-fit",Math.round(tw*1.1*10)/10,"m² of wall",r1(tw)+" m² + 10%","Phase A alone: temporary west wall and gable","batts so the wall comes down and its insulation is reused in Phase B (Omar 27 Dec)","assumed"); }
   if(ph==="A"){ add(ph,"Insulation","EPS 120 mm (core between Celcon leaves)","2400x1200 boards",Math.ceil(tq(/EPS core/,ph)/0.12*1.1/2.88),"boards",r1(tq(/EPS core/,ph))+" m³","B substructure (cast with A)","m³ / 0.12 → m², +10%"); }
   if(ph==="B"){ const e=tq(/EPS70/,ph); add(ph,"Insulation","EPS70 250 mm (Jabfloor HP)","2400x1200 boards",Math.ceil(e*1.05/2.88),"boards",r1(e)+" m²","under B slab","+5%"); }
   // membranes & tapes
