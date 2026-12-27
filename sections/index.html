@@ -26,7 +26,7 @@ main{max-width:1320px;padding:0 max(1.5vw,10px) 40px}
 .qs li{margin-bottom:6px;font-size:15px}
 @media print{.top{position:static}#secNav,.sechead .tb{display:none}.sec{break-inside:avoid}.fig{position:static}.secbody{grid-template-columns:1fr 1fr}}
 </style></head><body>
-<header class="top"><h1>House for Buskwood Farm</h1><nav class="tools" aria-label="Pages"><a class="tb" href="../">Model</a><a class="tb" href="../#materials">Buying list</a><a class="tb" href="../#workings">Workings</a><a class="tb" href="./" aria-current="page">Sections</a></nav></header>
+<header class="top"><h1>House for Buskwood Farm</h1><nav class="tools" aria-label="Pages"><a class="tb" href="../">Model</a><a class="tb" href="../#materials">Buying list</a><a class="tb" href="../#labour">Labour</a><a class="tb" href="../#workings">Workings</a><a class="tb" href="./" aria-current="page">Sections</a></nav></header>
 <nav id="secNav" aria-label="Sections"></nav>
 <main id="secMain"></main>
 <script>
@@ -523,6 +523,11 @@ const SPEC = {
   // SECTION CUT (26 Dec): slide a plane through the model to see every layer edge-on; also opened from /sections (?cut=ns&at=6000)
   sectionCut: { ns: { min: -7600, max: 16200, start: 6000, label: "Across the house (north–south), at x" }, ew: { min: -5600, max: 10600, start: 4600, label: "Along the house (east–west), at y" }, viewDist: 11 },
   questionsHighlightAtStart: false, // Omar 26 Dec: highlighting off at start, tick to turn on
+  // Labour: its own section on the model page, a reminder that labour still has to be estimated (Omar 27 Dec: not at that stage yet).
+  // Rows, when added: { stage: "F" | "A" | "B", task, who (e.g. "Omar", "carpenter", "Kevin", "installer"), days, rate (£/day, 0 for Omar's own time), src }
+  labour: {
+    note: "Not estimated yet. Still to decide: which work to cover, who does it (Omar, a carpenter, a labourer, contractors), day rates, and whether Broadaxe supply-and-erect or fabricate-only sit alongside the self-build figures.",
+    rows: [] },
   openQuestions: [
     { id: "S1", who: "Andy", text: "Two-bed layout (Omar, proposed): the Bedroom 1 / Bedroom 2 wall moves to about 5.6 m. Check the doubled joists under the stabilising walls and the wall bracing.",
       sel: [ { groups: ["joist"], near: [[2182, 7160, 120], [6382, 7160, 120], [8840, 7160, 120]] }, { groups: ["partition"], near: [[5605, 7125, 300]] } ] },

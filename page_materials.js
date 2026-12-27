@@ -193,11 +193,18 @@
   const tl = document.querySelector('.tools a[href="#tables"]');
   const toBlock = toTable && (toTable.closest(".scroll") || toTable).parentElement;
   if (toBlock) { const w = document.createElement("div"); w.id = "workings"; w.className = "wkhead";
-    w.innerHTML = `<h2>Workings</h2><p class="sub">How each quantity in the buying list was measured: every element, with its spec, waste, origin and source. "Bought as" names the buying-list line it goes into.</p>`; toBlock.before(w); }
+    w.innerHTML = `<h2>Workings</h2><p class="sub">How each quantity in the buying list was measured: every element, with its spec, waste, origin and source. "Bought as" names the buying-list line it goes into.</p>`; toBlock.before(w);
+    // labour: own section between the buying list and the workings; empty until rows are added in SPEC.labour
+    const LB = SPEC.labour || { rows: [] }, lb = document.createElement("div"); lb.id = "labour"; lb.className = "wkhead";
+    const lr = LB.rows || [], lt = lr.reduce((s, r) => s + (r.days || 0) * (r.rate || 0), 0);
+    lb.innerHTML = `<h2>Labour</h2>` + (lr.length ? `<div class="scroll"><table class="mtab"><thead><tr><th>Stage</th><th>Task</th><th>Who</th><th>Days</th><th>£/day</th><th>Cost</th><th>Source</th></tr></thead><tbody>${lr.map(r => `<tr><td>${E(r.stage)}</td><td>${E(r.task)}</td><td>${E(r.who)}</td><td>${r.days ?? ""}</td><td>${r.rate ?? ""}</td><td>${r.days && r.rate ? "£" + Math.round(r.days * r.rate).toLocaleString() : ""}</td><td>${E(r.src)}</td></tr>`).join("")}</tbody></table></div><p class="sub">Total £${Math.round(lt).toLocaleString()}</p>`
+      : `<p class="labtodo">${E(LB.note || "Not estimated yet.")}</p>`);
+    w.before(lb); }
   if (tl) { tl.textContent = "Workings"; tl.href = "#workings";
     const a = document.createElement("a"); a.className = "tb"; a.href = "#materials"; a.textContent = "Buying list"; tl.before(a);
     const m = document.createElement("a"); m.className = "tb"; m.href = "#top"; m.textContent = "Model"; a.before(m);
     const sx = document.createElement("a"); sx.className = "tb"; sx.href = "sections/"; sx.textContent = "Sections"; tl.after(sx);
+    const lk = document.createElement("a"); lk.className = "tb"; lk.href = "#labour"; lk.textContent = "Labour"; a.after(lk);
     m.addEventListener("click", e => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }); }
   function goTo(el) { const sd = $("sideDone"); if (sd) sd.click(); const top = el.getBoundingClientRect().top + window.scrollY - (document.querySelector("header.top")?.offsetHeight || 0) - 8; window.scrollTo({ top, behavior: "smooth" }); }
   document.querySelector(".tools")?.addEventListener("click", e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; const el = document.querySelector(a.getAttribute("href")); if (el) { e.preventDefault(); goTo(el); } });
