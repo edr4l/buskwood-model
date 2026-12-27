@@ -343,6 +343,7 @@ const showDeps = () => DEPS.forEach(([id, miss]) => {
   d.textContent = !m.length ? "" : `(needs ${m.length === layers.length ? m.join(" and ") + (m.length > 1 ? " layers" : " layer") : m.join(" and ")} on)`;
   lab.classList.toggle("blocked", m.length > 0);
 });
+let opLblSync = () => {}; // set by the windows & doors schedule (labels in the model)
 const layout = () => {
   const ex = +document.getElementById("explode").value / 1000;
   const order = { site: 0, drain: 0, structure: 1, skin: 2, services: 3, mep: 3, space: 4, stuff: 5 };
@@ -351,6 +352,7 @@ const layout = () => {
   meshes.forEach(m => m.visible = !fOff.has(m.userData.group) && (fndOn || !FBG.has(m.userData.group)) && !!phaseOn[m.userData.phase] && !(window.__walking && m.userData.inVault) && (!m.userData.curtain || m.userData.curtain === (curtainOn ? "closed" : "open")) && (!m.userData.interior || intOn) && (skirtOn || !/^(pstrip|pstone|pbase|pvent|hatch)$/.test(m.userData.group)) && (mvhrOn || !/^mvhr/.test(m.userData.group)) && (pvOn || !/^(pv|gutter|downpipe)$/.test(m.userData.group)) && (plbOn || !/^plb(?!cyl)/.test(m.userData.group)) && (elOn || !/^el/.test(m.userData.group)) && (!roofOff || !/^(rafterA|rafterB|ridgeA|ridgeB|canopyRafter|purlin|brace|roofSheet|roofBatten|roofCounter|roofOSB|roofIns|roofPro|pv|ridgeCap|gutter|boardInfill|mvhrceil)$/.test(m.userData.group)) && !(window.__walking && /^(elscab|ellcab|elccab|elrcab|eltails|plbhot|plbcold|plbprim|ufhprim)$/.test(m.userData.group)) && (ufhOn || !/^ufh/.test(m.userData.group))); roomsGrp.visible = roomsOn && roomsShown() && !window.__walking; dimsGrp.visible = dimsOn; dimsGrp.children.forEach(d => d.visible = !!phaseOn[d.userData.phase] && !(d.userData.lv === "BF" && ffOff)); roomsGrp.children.forEach(s => s.visible = !!phaseOn[s.userData.phase] && !(s.userData.lv === "BF" && ffOff)); marks.forEach(m => m.visible = !!phaseOn[m.userData.phase]);
   cutB.constant = ffOff && !+document.getElementById("explode").value ? CUT_B_Z / 1000 : 1e6; 
   ctx.visible = ctxOn && phaseOn.A; ctxB.visible = ctxOn && (phaseOn.B || phaseOn.Bf);
+  opLblSync();
   showDeps();
 };
 document.getElementById("layers").addEventListener("change", e => { const dp = e.target.dataset.dpart; if (dp !== undefined) { DK.parts[+dp].groups.forEach(g => e.target.checked ? fOff.delete(g) : fOff.add(g)); return layout(); } if (e.target.id === "qHi") return qPaint(); const fp = e.target.dataset.fpart; if (fp !== undefined) { SPEC.foundationKey.parts[+fp].groups.forEach(g => e.target.checked ? fOff.delete(g) : fOff.add(g)); return layout(); } on[e.target.dataset.l] = e.target.checked; layout(); });

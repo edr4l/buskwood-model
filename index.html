@@ -184,6 +184,7 @@ table.mat tr.msel td{background:light-dark(#e6f0e3,#22301f)}.matTo{margin:8px 0;
         <label class="t"><input type="checkbox" id="roofoff">Take the roof off <small>rafters, ridge, roof build-up and vault ceilings hidden, to look in from above</small></label>
         <label class="t"><input type="checkbox" id="intw" checked>Internal walls, stair &amp; FF deck <small>GA100/101</small></label>
         <label class="t"><input type="checkbox" id="rooms">Room names</label>
+        <label class="t"><input type="checkbox" id="oplbl">Window &amp; door refs <small>as in the Windows &amp; doors schedule</small></label>
         <label class="t"><input type="checkbox" id="dims">Room dimensions <small>inside sizes, wall to wall, on each floor</small></label>
         <label class="t"><input type="checkbox" id="person">Person for scale <small>6 ft; stands across the room you face (walk) or where the view is centred. Untick and tick to move</small></label>
         <label class="t"><input type="checkbox" id="curtain">Curtain drawn <small>closes the living room off from kitchen &amp; dining</small></label>
@@ -2325,6 +2326,7 @@ const showDeps = () => DEPS.forEach(([id, miss]) => {
   d.textContent = !m.length ? "" : `(needs ${m.length === layers.length ? m.join(" and ") + (m.length > 1 ? " layers" : " layer") : m.join(" and ")} on)`;
   lab.classList.toggle("blocked", m.length > 0);
 });
+let opLblSync = () => {}; // set by the windows & doors schedule (labels in the model)
 const layout = () => {
   const ex = +document.getElementById("explode").value / 1000;
   const order = { site: 0, drain: 0, structure: 1, skin: 2, services: 3, mep: 3, space: 4, stuff: 5 };
@@ -2333,6 +2335,7 @@ const layout = () => {
   meshes.forEach(m => m.visible = !fOff.has(m.userData.group) && (fndOn || !FBG.has(m.userData.group)) && !!phaseOn[m.userData.phase] && !(window.__walking && m.userData.inVault) && (!m.userData.curtain || m.userData.curtain === (curtainOn ? "closed" : "open")) && (!m.userData.interior || intOn) && (skirtOn || !/^(pstrip|pstone|pbase|pvent|hatch)$/.test(m.userData.group)) && (mvhrOn || !/^mvhr/.test(m.userData.group)) && (pvOn || !/^(pv|gutter|downpipe)$/.test(m.userData.group)) && (plbOn || !/^plb(?!cyl)/.test(m.userData.group)) && (elOn || !/^el/.test(m.userData.group)) && (!roofOff || !/^(rafterA|rafterB|ridgeA|ridgeB|canopyRafter|purlin|brace|roofSheet|roofBatten|roofCounter|roofOSB|roofIns|roofPro|pv|ridgeCap|gutter|boardInfill|mvhrceil)$/.test(m.userData.group)) && !(window.__walking && /^(elscab|ellcab|elccab|elrcab|eltails|plbhot|plbcold|plbprim|ufhprim)$/.test(m.userData.group)) && (ufhOn || !/^ufh/.test(m.userData.group))); roomsGrp.visible = roomsOn && roomsShown() && !window.__walking; dimsGrp.visible = dimsOn; dimsGrp.children.forEach(d => d.visible = !!phaseOn[d.userData.phase] && !(d.userData.lv === "BF" && ffOff)); roomsGrp.children.forEach(s => s.visible = !!phaseOn[s.userData.phase] && !(s.userData.lv === "BF" && ffOff)); marks.forEach(m => m.visible = !!phaseOn[m.userData.phase]);
   cutB.constant = ffOff && !+document.getElementById("explode").value ? CUT_B_Z / 1000 : 1e6; 
   ctx.visible = ctxOn && phaseOn.A; ctxB.visible = ctxOn && (phaseOn.B || phaseOn.Bf);
+  opLblSync();
   showDeps();
 };
 document.getElementById("layers").addEventListener("change", e => { const dp = e.target.dataset.dpart; if (dp !== undefined) { DK.parts[+dp].groups.forEach(g => e.target.checked ? fOff.delete(g) : fOff.add(g)); return layout(); } if (e.target.id === "qHi") return qPaint(); const fp = e.target.dataset.fpart; if (fp !== undefined) { SPEC.foundationKey.parts[+fp].groups.forEach(g => e.target.checked ? fOff.delete(g) : fOff.add(g)); return layout(); } on[e.target.dataset.l] = e.target.checked; layout(); });
@@ -2755,7 +2758,8 @@ const BUY = {"rows":{"A":[{"cat":"Sawn timber","item":"CLS / C16 89x38 (Jengo 90
       if (floor === "Stair" && opens) req.push(["Guarding", "Stair window: check guarding and safety glass against the stair and landing (Approved Document K)"]);
       if (opens && !isDoor && OS.inward.walls.includes(side)) req.push(["Opens in", OS.inward.rule]);
       U.push({ ref: code ? code[0] + (o.units.length > 1 ? String.fromCharCode(97 + k) : "") : `A-${side}${i + 1}${o.units.length > 1 ? String.fromCharCode(97 + k) : ""}`,
-        ph, side, floor, type, door: isDoor, w: u.w, h: u.h, area: u.w * u.h / 1e6, sill: isDoor ? 0 : sill, uw, req, note: [note, u.asm].filter(Boolean).join("; "), quoted: `Idealcombi pos ${u.pos}: ${u.name}` });
+        ph, side, floor, type, door: isDoor, w: u.w, h: u.h, area: u.w * u.h / 1e6, sill: isDoor ? 0 : sill, uw, req, note: [note, u.asm].filter(Boolean).join("; "), quoted: `Idealcombi pos ${u.pos}: ${u.name}`,
+        find: m => m.group === "glass" && m.phase === ph && m.label.startsWith(ph === "A" ? `${side} opening ${i + 1}: pos ${u.pos} ${u.w}x${u.h}` : `B ${side} ${o.ref}: pos ${u.pos} ${u.w}x${u.h}`) });
     });
   })));
 
@@ -2792,6 +2796,21 @@ const BUY = {"rows":{"A":[{"cat":"Sawn timber","item":"CLS / C16 89x38 (Jengo 90
   render();
   const bl = document.querySelector('.tools a[href="#materials"]');
   if (bl) { const a = document.createElement("a"); a.className = "tb"; a.href = "#openings"; a.textContent = "Windows & doors"; bl.after(a); }
+
+  // refs on the model (Omar 27 Dec): one tag per unit on its outside face, off until "Window & door refs" is ticked
+  const opGrp = new THREE.Group(); opGrp.visible = false; scene.add(opGrp);
+  const mid = { A: [6800, 4600], B: [-3700, 800] };
+  U.forEach(u => { const m = O.members.find(u.find); if (!m) return; const b = m.box;
+    const c = [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2], thinX = b[3] - b[0] < b[4] - b[1], [mx, my] = mid[u.ph];
+    if (thinX) c[0] += Math.sign(c[0] - mx) * 260; else c[1] += Math.sign(c[1] - my) * 260;
+    const cv = document.createElement("canvas"); cv.width = 256; cv.height = 96; const k = cv.getContext("2d");
+    k.fillStyle = "rgba(255,255,255,0.95)"; k.fillRect(0, 0, 256, 96); k.strokeStyle = "#1f4e8c"; k.lineWidth = 5; k.strokeRect(3, 3, 250, 90);
+    k.font = "700 54px Schibsted Grotesk, sans-serif"; k.fillStyle = "#1f4e8c"; k.textAlign = "center"; k.textBaseline = "middle"; k.fillText(u.ref, 128, 50);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv) })); sp.scale.set(1.1, 0.41, 1);
+    sp.position.copy(toW(...c)); sp.userData = { phase: u.ph, ff: u.floor === "FF" }; opGrp.add(sp); });
+  let opOn = false;
+  opLblSync = () => { opGrp.visible = opOn && !window.__walking; opGrp.children.forEach(s => s.visible = !!phaseOn[s.userData.phase] && !(s.userData.ff && ffOff)); };
+  document.getElementById("oplbl").addEventListener("change", e => { opOn = e.target.checked; layout(); });
 }
 }
 

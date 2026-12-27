@@ -25,7 +25,8 @@
       if (floor === "Stair" && opens) req.push(["Guarding", "Stair window: check guarding and safety glass against the stair and landing (Approved Document K)"]);
       if (opens && !isDoor && OS.inward.walls.includes(side)) req.push(["Opens in", OS.inward.rule]);
       U.push({ ref: code ? code[0] + (o.units.length > 1 ? String.fromCharCode(97 + k) : "") : `A-${side}${i + 1}${o.units.length > 1 ? String.fromCharCode(97 + k) : ""}`,
-        ph, side, floor, type, door: isDoor, w: u.w, h: u.h, area: u.w * u.h / 1e6, sill: isDoor ? 0 : sill, uw, req, note: [note, u.asm].filter(Boolean).join("; "), quoted: `Idealcombi pos ${u.pos}: ${u.name}` });
+        ph, side, floor, type, door: isDoor, w: u.w, h: u.h, area: u.w * u.h / 1e6, sill: isDoor ? 0 : sill, uw, req, note: [note, u.asm].filter(Boolean).join("; "), quoted: `Idealcombi pos ${u.pos}: ${u.name}`,
+        find: m => m.group === "glass" && m.phase === ph && m.label.startsWith(ph === "A" ? `${side} opening ${i + 1}: pos ${u.pos} ${u.w}x${u.h}` : `B ${side} ${o.ref}: pos ${u.pos} ${u.w}x${u.h}`) });
     });
   })));
 
@@ -62,4 +63,19 @@
   render();
   const bl = document.querySelector('.tools a[href="#materials"]');
   if (bl) { const a = document.createElement("a"); a.className = "tb"; a.href = "#openings"; a.textContent = "Windows & doors"; bl.after(a); }
+
+  // refs on the model (Omar 27 Dec): one tag per unit on its outside face, off until "Window & door refs" is ticked
+  const opGrp = new THREE.Group(); opGrp.visible = false; scene.add(opGrp);
+  const mid = { A: [6800, 4600], B: [-3700, 800] };
+  U.forEach(u => { const m = O.members.find(u.find); if (!m) return; const b = m.box;
+    const c = [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2], thinX = b[3] - b[0] < b[4] - b[1], [mx, my] = mid[u.ph];
+    if (thinX) c[0] += Math.sign(c[0] - mx) * 260; else c[1] += Math.sign(c[1] - my) * 260;
+    const cv = document.createElement("canvas"); cv.width = 256; cv.height = 96; const k = cv.getContext("2d");
+    k.fillStyle = "rgba(255,255,255,0.95)"; k.fillRect(0, 0, 256, 96); k.strokeStyle = "#1f4e8c"; k.lineWidth = 5; k.strokeRect(3, 3, 250, 90);
+    k.font = "700 54px Schibsted Grotesk, sans-serif"; k.fillStyle = "#1f4e8c"; k.textAlign = "center"; k.textBaseline = "middle"; k.fillText(u.ref, 128, 50);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv) })); sp.scale.set(1.1, 0.41, 1);
+    sp.position.copy(toW(...c)); sp.userData = { phase: u.ph, ff: u.floor === "FF" }; opGrp.add(sp); });
+  let opOn = false;
+  opLblSync = () => { opGrp.visible = opOn && !window.__walking; opGrp.children.forEach(s => s.visible = !!phaseOn[s.userData.phase] && !(s.userData.ff && ffOff)); };
+  document.getElementById("oplbl").addEventListener("change", e => { opOn = e.target.checked; layout(); });
 }
