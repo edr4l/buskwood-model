@@ -26,7 +26,7 @@ main{max-width:1320px;padding:0 max(1.5vw,10px) 40px}
 .qs li{margin-bottom:6px;font-size:15px}
 @media print{.top{position:static}#secNav,.sechead .tb{display:none}.sec{break-inside:avoid}.fig{position:static}.secbody{grid-template-columns:1fr 1fr}}
 </style></head><body>
-<header class="top"><h1>House for Buskwood Farm</h1><nav class="tools" aria-label="Pages"><a class="tb" href="../">Model</a><a class="tb" href="../#materials">Buying list</a><a class="tb" href="../#labour">Labour</a><a class="tb" href="../#workings">Workings</a><a class="tb" href="./" aria-current="page">Sections</a></nav></header>
+<header class="top"><h1>House for Buskwood Farm</h1><nav class="tools" aria-label="Pages"><a class="tb" href="../">Model</a><a class="tb" href="../#materials">Buying list</a><a class="tb" href="../#openings">Windows &amp; doors</a><a class="tb" href="../#labour">Labour</a><a class="tb" href="../#workings">Workings</a><a class="tb" href="./" aria-current="page">Sections</a></nav></header>
 <nav id="secNav" aria-label="Sections"></nav>
 <main id="secMain"></main>
 <script>
@@ -523,6 +523,21 @@ const SPEC = {
   // SECTION CUT (26 Dec): slide a plane through the model to see every layer edge-on; also opened from /sections (?cut=ns&at=6000)
   sectionCut: { ns: { min: -7600, max: 16200, start: 6000, label: "Across the house (north–south), at x" }, ew: { min: -5600, max: 10600, start: 4600, label: "Along the house (east–west), at y" }, viewDist: 11 },
   questionsHighlightAtStart: false, // Omar 26 Dec: highlighting off at start, tick to turn on
+  // Windows & doors schedule (Omar 27 Dec): supplier-neutral spec for every unit. Sizes come from the walls' openings; these are the
+  // spec lines and the rules the schedule checks each unit against. Idealcombi positions are kept only as "quoted as" references.
+  openingsSpec: {
+    glazing: "Triple glazed, low-e, warm-edge spacers, argon", glazingSrc: "Assumed: what the U-value targets below need",
+    uw: { window: [0.7, 0.9], door: [0.8, 1.0], slide: [0.8, 1.0] }, uwSrc: "Target ranges, Omar to confirm (good triple glazing; was Idealcombi Futura+)",
+    regs: { limit: 1.6, notionalWindow: 1.2, notionalDoor: 1.0, src: "ADL1 2021 (2023 amd): limiting Uw/Ud 1.6; notional dwelling 1.2 windows and glazed doors over 60% glass, 1.0 doors under 60%" },
+    frame: "Timber or timber-alu; inside natural timber, clear lacquer (Omar); outside colour TBC",
+    install: "Set 50 in from the sheathing; taped airtight to the Propassiv inside, breather tape outside",
+    security: { rule: "PAS 24 (Approved Document Q): all external doors and ground-floor opening windows", src: "ADQ" },
+    safety: { sill: 800, rule: "Safety glass (Approved Document K): glass within 800 of the floor, and doors and their side panels", src: "ADK" },
+    guarding: { sill: 800, rule: "Guarding or opening restrictor (Approved Document K): first-floor opening windows with the sill under 800", src: "ADK" },
+    escape: { rule: "Escape window (Approved Document B) if it serves a habitable room upstairs: clear opening at least 0.33 m², 450 wide and high, bottom at most 1100 above the floor", src: "ADB vol 1" },
+    inward: { walls: ["S"], rule: "Opens inward: external shutters on the south side (Omar)" },
+    vents: "MVHR: no trickle vents expected (Approved Document F), to confirm",
+    kinds: { door: "Door", fixed: "Fixed", side: "Side-hung", top: "Top-guided", slide: "Sliding door", tilt: "Tilt-turn" } },
   // Labour: its own section on the model page, a reminder that labour still has to be estimated (Omar 27 Dec: not at that stage yet).
   // Rows, when added: { stage: "F" | "A" | "B", task, who (e.g. "Omar", "carpenter", "Kevin", "installer"), days, rate (£/day, 0 for Omar's own time), src }
   labour: {

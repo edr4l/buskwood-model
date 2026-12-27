@@ -9,7 +9,7 @@ node buy.js >/dev/null
   echo '<script>'
   sed 's/^if (typeof module.*$//' spec.js
   sed 's/^if (typeof module.*$//' gen.js
-  awk '/^\/\*MATERIALS\*\/$/{printf "const BUY = "; system("cat buy.json"); print ";"; system("cat page_materials.js"); next} 1' page_app.js
+  awk '/^\/\*MATERIALS\*\/$/{printf "const BUY = "; system("cat buy.json"); print ";"; system("cat page_materials.js"); system("cat page_openings.js"); next} 1' page_app.js
   echo '</script></body></html>'
 } > index.html
 mkdir -p sections

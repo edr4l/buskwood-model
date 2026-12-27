@@ -135,7 +135,11 @@ header.top{position:fixed;top:0;left:0;right:0;background:var(--bg);z-index:40} 
 .mdet td{background:light-dark(#f7f5f1,#1c1a17)}.mline{margin:4px 0 8px;font-size:12.5px}.mline ul{margin:3px 0 0 18px;padding:0}
 .matbanner{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:5;background:var(--panel);border:1px solid var(--ok);border-radius:999px;padding:5px 6px 5px 14px;display:flex;gap:10px;align-items:center;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.15);max-width:calc(100% - 24px)}
 .matbanner button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:3px 11px;cursor:pointer}
-#matPrintBox{display:none}.mlink{font:inherit;border:0;background:none;color:var(--ok);text-decoration:underline;cursor:pointer;padding:0;text-align:left}.mbought{font-size:12px;color:var(--mute);margin-top:3px}.mnone{font-size:12px;color:var(--mute);margin:3px 0 0 18px}.wkhead{margin-top:36px;border-top:1px solid var(--line);padding-top:16px}.labtodo{border:1.5px dashed var(--line,#cfc8bb);border-radius:8px;padding:12px 14px;margin:8px 0 18px;color:inherit;max-width:760px}
+#matPrintBox{display:none}.mlink{font:inherit;border:0;background:none;color:var(--ok);text-decoration:underline;cursor:pointer;padding:0;text-align:left}.mbought{font-size:12px;color:var(--mute);margin-top:3px}.mnone{font-size:12px;color:var(--mute);margin:3px 0 0 18px}.wkhead{margin-top:36px;border-top:1px solid var(--line);padding-top:16px}.opall{margin:6px 0 4px;padding-left:20px;max-width:900px;font-size:14px}.opall li{margin:2px 0}
+.opsort{all:unset;cursor:pointer;font-weight:600}.opsort:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.optag{display:inline-block;border:1px solid light-dark(#b9b0a0,#5a5348);border-radius:999px;padding:0 7px;margin:1px 0;font-size:12px;white-space:nowrap;cursor:help}
+.opref{white-space:nowrap}.opq{font-size:12px;color:light-dark(#6b6357,#a89f91)}table.optab tfoot td{font-weight:600}
+.labtodo{border:1.5px dashed var(--line,#cfc8bb);border-radius:8px;padding:12px 14px;margin:8px 0 18px;color:inherit;max-width:760px}
 .matbanner[hidden],.matTo[hidden]{display:none!important}
 table.mat tr.msel td{background:light-dark(#e6f0e3,#22301f)}.matTo{margin:8px 0;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 @media print{body.mprinting>*:not(#matPrintBox){display:none!important}body.mprinting #matPrintBox{display:block}
@@ -710,6 +714,21 @@ const SPEC = {
   // SECTION CUT (26 Dec): slide a plane through the model to see every layer edge-on; also opened from /sections (?cut=ns&at=6000)
   sectionCut: { ns: { min: -7600, max: 16200, start: 6000, label: "Across the house (north–south), at x" }, ew: { min: -5600, max: 10600, start: 4600, label: "Along the house (east–west), at y" }, viewDist: 11 },
   questionsHighlightAtStart: false, // Omar 26 Dec: highlighting off at start, tick to turn on
+  // Windows & doors schedule (Omar 27 Dec): supplier-neutral spec for every unit. Sizes come from the walls' openings; these are the
+  // spec lines and the rules the schedule checks each unit against. Idealcombi positions are kept only as "quoted as" references.
+  openingsSpec: {
+    glazing: "Triple glazed, low-e, warm-edge spacers, argon", glazingSrc: "Assumed: what the U-value targets below need",
+    uw: { window: [0.7, 0.9], door: [0.8, 1.0], slide: [0.8, 1.0] }, uwSrc: "Target ranges, Omar to confirm (good triple glazing; was Idealcombi Futura+)",
+    regs: { limit: 1.6, notionalWindow: 1.2, notionalDoor: 1.0, src: "ADL1 2021 (2023 amd): limiting Uw/Ud 1.6; notional dwelling 1.2 windows and glazed doors over 60% glass, 1.0 doors under 60%" },
+    frame: "Timber or timber-alu; inside natural timber, clear lacquer (Omar); outside colour TBC",
+    install: "Set 50 in from the sheathing; taped airtight to the Propassiv inside, breather tape outside",
+    security: { rule: "PAS 24 (Approved Document Q): all external doors and ground-floor opening windows", src: "ADQ" },
+    safety: { sill: 800, rule: "Safety glass (Approved Document K): glass within 800 of the floor, and doors and their side panels", src: "ADK" },
+    guarding: { sill: 800, rule: "Guarding or opening restrictor (Approved Document K): first-floor opening windows with the sill under 800", src: "ADK" },
+    escape: { rule: "Escape window (Approved Document B) if it serves a habitable room upstairs: clear opening at least 0.33 m², 450 wide and high, bottom at most 1100 above the floor", src: "ADB vol 1" },
+    inward: { walls: ["S"], rule: "Opens inward: external shutters on the south side (Omar)" },
+    vents: "MVHR: no trickle vents expected (Approved Document F), to confirm",
+    kinds: { door: "Door", fixed: "Fixed", side: "Side-hung", top: "Top-guided", slide: "Sliding door", tilt: "Tilt-turn" } },
   // Labour: its own section on the model page, a reminder that labour still has to be estimated (Omar 27 Dec: not at that stage yet).
   // Rows, when added: { stage: "F" | "A" | "B", task, who (e.g. "Omar", "carpenter", "Kevin", "installer"), days, rate (£/day, 0 for Omar's own time), src }
   labour: {
@@ -2709,6 +2728,71 @@ const BUY = {"rows":{"A":[{"cat":"Sawn timber","item":"CLS / C16 89x38 (Jengo 90
     view = "mat"; setState({ stage: b.dataset.bs, sel: "p" + b.dataset.bk }); goTo(sec); });
   setState({ stage, sel: "" }, "model");
 })();
+
+// WINDOWS & DOORS (Omar 27 Dec): a supplier-neutral schedule of every unit, read from the walls' openings in SPEC so it stays in
+// step with the model. The spec lines and rule thresholds live in SPEC.openingsSpec. Filter by phase and type; click a heading to sort.
+{
+  const OS = SPEC.openingsSpec, W = SPEC.walls, PB = SPEC.phaseB, E2 = s => esc(s == null ? "" : String(s));
+  const ffRel = PB.ffJoists.topRel + SPEC.interior.ffDeck.t - PB.FFLrel; // Phase B first-floor finish above Phase B's floor
+  const U = [];
+  [["A", W.A], ["B", W.B]].forEach(([ph, walls]) => Object.entries(walls).forEach(([side, w]) => (w.openings || []).forEach((o, i) => {
+    const code = (o.ref || "").match(/^[WD]\d+/), note = (o.ref || "").replace(/^[WD]\d+\s*/, "").replace(/\(pos [\d, ]+,\s*([A-Za-z][^)]*)\)/g, "$1").replace(/\(pos [\d, ]+\)/g, "").trim().replace(/^(GF|FF)\b,?\s*/, "")
+      .replace(/\b(door\s+)?\d+x\d+(\s+(fixed|sliding))?/g, "").replace(/^[\s+,]*(fixed|sliding)?[\s+,]*$/, "").replace(/^[\s+,]+|[\s+,]+$/g, "").trim();
+    const head = (ph === "A" ? W.headClear : o.head) - 10, hasDoor = o.units.some(u => u.kind === "door" || u.kind === "slide");
+    o.units.forEach((u, k) => {
+      // first floor if the frame sits mostly above the FF level; a window whose bottom is below the FF finish but whose head is above it lights the stair
+      let floor = ph === "B" && head - u.h > ffRel - 200 ? "FF" : "GF"; if (floor === "FF" && head - u.h < ffRel) floor = "Stair";
+      const base = floor === "FF" ? ffRel : 0, sill = Math.round(head - u.h - base);
+      const opens = !["fixed"].includes(u.kind), isDoor = u.kind === "door" || u.kind === "slide";
+      const hand = (u.name.match(/Side-hung (L|R)/) || [])[1], type = (OS.kinds[u.kind] || u.kind) + (hand ? " " + hand : "") + (u.kind === "side" && /fixed/i.test(u.name) ? " + fixed" : "");
+      const uw = OS.uw[isDoor ? (u.kind === "slide" ? "slide" : "door") : "window"];
+      const req = [];
+      if (isDoor || (floor === "GF" && opens)) req.push(["PAS 24", OS.security.rule]);
+      if (isDoor || hasDoor || sill < OS.safety.sill) req.push(["Safety glass", OS.safety.rule]);
+      if (floor !== "GF" && opens && sill < OS.guarding.sill) req.push(["Guarding", OS.guarding.rule]);
+      if (/escape/i.test(u.name)) req.push(["Escape", "Escape casement (as drawn)"]);
+      else if (floor === "FF" && opens) req.push(["Escape?", OS.escape.rule]);
+      if (floor === "Stair" && opens) req.push(["Guarding", "Stair window: check guarding and safety glass against the stair and landing (Approved Document K)"]);
+      if (opens && !isDoor && OS.inward.walls.includes(side)) req.push(["Opens in", OS.inward.rule]);
+      U.push({ ref: code ? code[0] + (o.units.length > 1 ? String.fromCharCode(97 + k) : "") : `A-${side}${i + 1}${o.units.length > 1 ? String.fromCharCode(97 + k) : ""}`,
+        ph, side, floor, type, door: isDoor, w: u.w, h: u.h, area: u.w * u.h / 1e6, sill: isDoor ? 0 : sill, uw, req, note: [note, u.asm].filter(Boolean).join("; "), quoted: `Idealcombi pos ${u.pos}: ${u.name}` });
+    });
+  })));
+
+  const sec = document.createElement("div"); sec.id = "openings"; sec.className = "matsec";
+  sec.innerHTML = `<h2>Windows &amp; doors</h2>
+    <p class="sub">Every window and door in the model, with the spec it needs. Supplier not chosen; "Quoted as" is only the Idealcombi reference.</p>
+    <ul class="opall"><li><b>Glazing:</b> ${E2(OS.glazing)}</li><li><b>U-value targets (Uw):</b> windows ${OS.uw.window.map(v => v.toFixed(1)).join("–")}, doors ${OS.uw.door.map(v => v.toFixed(1)).join("–")} W/m²K. Building regs: no worse than ${OS.regs.limit}; the notional dwelling uses ${OS.regs.notionalWindow} for windows and glazed doors, ${OS.regs.notionalDoor.toFixed(1)} for doors under 60% glass</li>
+      <li><b>Frames:</b> ${E2(OS.frame)}</li><li><b>Fitting:</b> ${E2(OS.install)}</li><li><b>Ventilation:</b> ${E2(OS.vents)}</li></ul>
+    <div class="matbar"><div class="seg" role="group" aria-label="Phase">${[["all", "Whole house"], ["A", "Phase A"], ["B", "Phase B"]].map(([k, t]) => `<button type="button" data-oph="${k}" aria-pressed="${k === "all"}">${t}</button>`).join("")}</div>
+      <div class="seg" role="group" aria-label="Type">${[["all", "All"], ["win", "Windows"], ["door", "Doors"]].map(([k, t]) => `<button type="button" data-oty="${k}" aria-pressed="${k === "all"}">${t}</button>`).join("")}</div></div>
+    <div class="mscroll"><table class="mat optab"><thead><tr></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+    <p class="sub">Tags: hover or tap for the rule. Sills are measured from the frame bottom to that floor's finished level; "Stair" windows from the ground floor.</p>`;
+  const after = document.getElementById("materials"); if (after) after.after(sec); else document.getElementById("tables").prepend(sec);
+  const COLS = [["ref", "Ref"], ["ph", "Phase"], ["side", "Wall"], ["floor", "Floor"], ["type", "Type"], ["w", "Frame w×h", "n"], ["area", "Area m²", "n"], ["sill", "Sill", "n"], ["uw", "Uw target", "n"], ["req", "Needs"], ["note", "Notes"], ["quoted", "Quoted as"]];
+  let ph = "all", ty = "all", sortK = "ref", dir = 1;
+  const rows = () => U.filter(u => (ph === "all" || u.ph === ph) && (ty === "all" || (ty === "door") === u.door));
+  const cmp = (a, b) => { const x = sortK === "uw" ? a.uw[0] : sortK === "req" ? a.req.length : a[sortK], y = sortK === "uw" ? b.uw[0] : sortK === "req" ? b.req.length : b[sortK];
+    return (typeof x === "number" ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true })) * dir; };
+  const render = () => {
+    const t = sec.querySelector(".optab"), R = rows().sort(cmp);
+    t.tHead.rows[0].innerHTML = COLS.map(([k, l, n]) => `<th${n ? ` class="n"` : ""} aria-sort="${sortK === k ? (dir > 0 ? "ascending" : "descending") : "none"}"><button type="button" class="opsort" data-k="${k}">${l}${sortK === k ? (dir > 0 ? " ▲" : " ▼") : ""}</button></th>`).join("");
+    t.tBodies[0].innerHTML = R.map(u => `<tr><td class="opref"><b>${E2(u.ref)}</b></td><td>${u.ph}</td><td>${u.side}</td><td>${u.floor}</td><td>${E2(u.type)}</td><td class="n">${u.w}×${u.h}</td><td class="n">${u.area.toFixed(2)}</td><td class="n">${u.door ? "–" : u.sill}</td>
+      <td class="n">${u.uw.map(v => v.toFixed(1)).join("–")}</td><td>${u.req.map(([tg, r]) => `<span class="optag" title="${E2(r)}" tabindex="0">${E2(tg)}</span>`).join(" ")}</td><td>${E2(u.note)}</td><td class="opq">${E2(u.quoted)}</td></tr>`).join("");
+    const a = R.reduce((s, u) => s + u.area, 0), nd = R.filter(u => u.door).length;
+    t.tFoot.innerHTML = `<tr><td colspan="${COLS.length}">${R.length} unit${R.length === 1 ? "" : "s"}: ${R.length - nd} window${R.length - nd === 1 ? "" : "s"}, ${nd} door${nd === 1 ? "" : "s"}. Frame area ${a.toFixed(1)} m².</td></tr>`;
+  };
+  sec.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.oph) { ph = b.dataset.oph; sec.querySelectorAll("[data-oph]").forEach(x => x.setAttribute("aria-pressed", x === b)); }
+    else if (b.dataset.oty) { ty = b.dataset.oty; sec.querySelectorAll("[data-oty]").forEach(x => x.setAttribute("aria-pressed", x === b)); }
+    else if (b.dataset.k) { if (sortK === b.dataset.k) dir = -dir; else { sortK = b.dataset.k; dir = 1; } }
+    else return;
+    render(); });
+  render();
+  const bl = document.querySelector('.tools a[href="#materials"]');
+  if (bl) { const a = document.createElement("a"); a.className = "tb"; a.href = "#openings"; a.textContent = "Windows & doors"; bl.after(a); }
+}
 }
 
 // touch devices: touch wording for the hint
