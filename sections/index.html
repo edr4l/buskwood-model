@@ -1215,8 +1215,10 @@ function generate(S) {
           a = a1; });
         const r0 = fi, r1 = w.outer + w.dir * WD, sz = o.sill || z0, d = Math.abs(r1 - r0);
         if (!o.opening) { const inStone = o.head <= stoneZ1 && o.c > w.stone[0] && o.c < w.stone[1], e0 = w.outer - w.dir * (inStone ? 262 : 111), grp = inStone ? "wstone" : "revealExtB", t = inStone ? 100 : 22;
-          const ext = (box, part) => add({ phase: "B", layer: "skin", group: grp, label: `${nm} ${o.ref} external reveal ${part} (${inStone ? "Herefordshire stone return" : "black cladding return + flashing"})`, box, src: "detail ASM", status: "assumed" });
+          const ext = (box, part) => add({ phase: "B", layer: "skin", group: grp, label: `${nm} ${o.ref} external reveal ${part} (${inStone ? "Herefordshire stone return" : "black cladding return + flashing"})`, box, src: "detail ASM", status: "assumed", ...(inStone ? { stoneLeaf: true } : {}) });
           ext(bx(o.a0, o.a0 + t, e0, fo, sz, o.head), "jamb"); ext(bx(o.a1 - t, o.a1, e0, fo, sz, o.head), "jamb"); ext(bx(o.a0, o.a1, e0, fo, o.head - (inStone ? 22 : t), o.head), "head");
+          if (inStone) { const e1 = w.outer - w.dir * 111, ext2 = (box, part) => add({ phase: "B", layer: "skin", group: "revealExtB", label: `${nm} ${o.ref} external reveal ${part} (black cladding return + flashing, while the stone waits)`, box, src: "detail ASM", status: "assumed", noStone: true });
+            ext2(bx(o.a0, o.a0 + 22, e1, fo, sz, o.head), "jamb"); ext2(bx(o.a1 - 22, o.a1, e1, fo, sz, o.head), "jamb"); ext2(bx(o.a0, o.a1, e1, fo, o.head - 22, o.head), "head"); }
           if (o.sill) add({ phase: "B", layer: "skin", group: "sillOut", label: `${nm} ${o.ref} external sill, black aluminium`, box: bx(o.a0, o.a1, e0 - w.dir * 30, fo, sz, sz + 20), len: o.w, src: "ASM", status: "assumed" }); }
         const lin = (box, part, ar) => add({ phase: "B", layer: "skin", group: "reveal", label: `${nm} ${o.ref} 12.5 ply reveal ${part}`, box, area: ar, src: "Jengo note: openings lined with 12.5 plywood", status: "drawn" });
         lin(bx(o.a0, o.a0 + 12.5, r0, r1, sz, o.head), "jamb", d * (o.head - sz) / 1e6); lin(bx(o.a1 - 12.5, o.a1, r0, r1, sz, o.head), "jamb", d * (o.head - sz) / 1e6);
@@ -1243,7 +1245,11 @@ function generate(S) {
         if (pTop > base) minus(base, pTop, hs).forEach(([za, zb]) => add({ phase: "B", layer: "skin", group: "wply", label: `${nm} wall 12 plywood sheathing`, box: bx(a, b, outerFace, outerFace - w.dir * 12, za, zb), area: A(a, b, za, zb), src: W.layersOut[0].src, status: "stated" }));
         const ar = (isX ? null : aRoofTop(m)), cl0 = Math.max(upper ? lo : (m > w.stone[0] && m < w.stone[1] ? stoneZ1 : z0), side === "E" && ar ? ar : -1e9);
         if (cTop > cl0) minus(cl0, cTop, hs).forEach(([za, zb]) => add({ phase: "B", layer: "skin", group: "wcladBk", label: `${nm} wall black cladding (on 38+38 battens)`, box: bx(a, b, outerFace - w.dir * 89, outerFace - w.dir * 111, za, zb), area: A(a, b, za, zb), src: BM.cladSrc, status: "stated" })); }));
-      strip(w.stone[0], w.stone[1], (a, b, m) => minus(Math.min(stoneZ0, (([gx, gy]) => Math.min(PGL(gx, gy), PGL(...P(a, outerFace - w.dir * 162, 0)), PGL(...P(b, outerFace - w.dir * 162, 0))))(P((a + b) / 2, outerFace - w.dir * 162, 0)) - 150), stoneZ1, holes(m)).forEach(([za, zb]) => add({ phase: "B", layer: "skin", group: "wstone", label: `${nm} wall 200 Herefordshire stone leaf`, box: bx(a, b, outerFace - w.dir * 62, outerFace - w.dir * 262, za, zb), area: A(a, b, za, zb), src: BM.stoneSrc, status: "assumed" })));
+      // while the stone waits (Omar 27 Dec): the black cladding carries on down behind where the stone goes, to a dense-block plinth 150 above ground on the same footing
+      strip(w.stone[0], w.stone[1], (a, b, m) => { const gq = [a, m, b].map(t => PGL(...P(t, outerFace - w.dir * 162, 0))), pTop = Math.max(...gq) + 150, sBot = Math.min(stoneZ0, Math.min(...gq) - 150);
+        minus(pTop, stoneZ1, holes(m)).forEach(([za, zb]) => add({ phase: "B", layer: "skin", group: "wcladBk", label: `${nm} wall black cladding (on 38+38 battens), down to the plinth while the stone waits`, box: bx(a, b, outerFace - w.dir * 89, outerFace - w.dir * 111, za, zb), area: A(a, b, za, zb), src: BM.cladSrc, status: "assumed", noStone: true }));
+        add({ phase: "B", layer: "skin", group: "bplinth", label: `${nm} plinth: 200 dense block to 150 above ground (the stone goes on the same footing later)`, box: bx(a, b, outerFace - w.dir * 62, outerFace - w.dir * 262, sBot, pTop), area: A(a, b, sBot, pTop), src: "Omar 27 Dec: stone may wait; ASM", status: "assumed", noStone: true }); });
+      strip(w.stone[0], w.stone[1], (a, b, m) => minus(Math.min(stoneZ0, (([gx, gy]) => Math.min(PGL(gx, gy), PGL(...P(a, outerFace - w.dir * 162, 0)), PGL(...P(b, outerFace - w.dir * 162, 0))))(P((a + b) / 2, outerFace - w.dir * 162, 0)) - 150), stoneZ1, holes(m)).forEach(([za, zb]) => add({ phase: "B", layer: "skin", group: "wstone", label: `${nm} wall 200 Herefordshire stone leaf`, box: bx(a, b, outerFace - w.dir * 62, outerFace - w.dir * 262, za, zb), area: A(a, b, za, zb), src: BM.stoneSrc, status: "assumed", stoneLeaf: true })));
       strip(w.from, w.to, (a, b, m) => { const cm = (outerFace + innerFace) / 2, ta = topAt(a, cm), tb = topAt(b, cm), top = Math.max(ta, tb);
         minus(z0, top, holes(m)).forEach(([za, zb]) => { const rake = zb === top && Math.abs(ta - tb) > 1, sl = rake ? { slope: [isX ? "x" : "y", ta, tb] } : {}, ar = rake ? (b - a) * ((ta + tb) / 2 - za) / 1e6 : A(a, b, za, zb); // sloped tops: no steps under the roof
           add({ phase: "B", layer: "skin", group: "wins", label: `${nm} wall Warmcel ${WD}`, ...sl, box: bx(a, b, outerFace, innerFace, za, zb), area: ar, src: "FA DD101 / Omar wall depth", status: "drawn" });
@@ -1676,7 +1682,7 @@ function generate(S) {
     if (SDR.tanker) { const T = SDR.tanker, [x, y] = T.at, g = landGL(x, y); add({ layer: "drain", group: "tanker", label: `${T.name}; plant ${PL ? (Math.hypot(PL.at[0] - x, PL.at[1] - y) / 1000).toFixed(1) : "?"} m away`, box: box(x, y, 3000, 8000, g, g + 60), src: T.src, status: "assumed", ...Q(T) }); }
     const last = prof.filter(p => p.kind === "outfall").pop() || prof[prof.length - 1];
     drainInfo = { prof, ends, plant: plantInfo, bFloor, startInv: prof[0].i0, endInv: last.i1, outlet: last.i1 }; O_drain = drainInfo; }
-  let touched = new Set(); const by = g => { touched.add(g); return M.filter(m => m.group === g); };
+  let touched = new Set(); const by = g => { touched.add(g); return M.filter(m => m.group === g && !m.noStone); }; // noStone: the no-stone alternative, shown in the viewer only
   const sum = (a, f) => a.reduce((s, m) => s + f(m), 0);
   const r = (v, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
   const exA = sum(by("pad1200"), m => 1.44 * SB.formationBelowGL / 1000) + sum(by("pad600"), m => 0.36 * SB.formationBelowGL / 1000);
@@ -1856,6 +1862,7 @@ function generate(S) {
     row("B later", "Skin", "B plywood sheathing 12", "structural ply BS EN 636-2S", arB("wply"), "m²", 10, Wl.layersOut[0].src, "stated", `≈${Math.ceil(arB("wply") * 1.1 / 2.977)} sheets`);
     row("B later", "Skin", "B breather membrane", "Solitex Fronta, taped", arB("wply") * 1.1, "m²", 10, Wl.layersOut[1].src, "drawn");
     row("B later", "Skin", "B Herefordshire stone leaf 200", "to ~first floor, W/S/N + exposed E; wall ties + Surecav cavity", arB("wstone"), "m² face", 10, Wl.Bmeta.stoneSrc, "assumed", `≈${r(arB("wstone") * 0.2, 1)} m³ stone`);
+    { const alt = (g) => sum(M.filter(m => m.noStone && m.group === g && m.phase === "B"), m => m.area || 0); row("B later", "Skin", "If the stone waits: black cladding down to the plinth + 200 dense block plinth", "cladding on 38+38 battens to 150 above ground; plinth on the stone's footing (comes off / stays as the stone's base later)", alt("wcladBk"), "m² extra cladding", 10, "Omar 27 Dec", "assumed", `${r(alt("bplinth"), 1)} m² plinth face; shown when 'Phase B stone' is off`); }
     row("B later", "Skin", "B black cladding above stone", "vertical boards, black finish (species/finish TBC), on 38+38 battens", arB("wcladBk"), "m²", 15, Wl.Bmeta.cladSrc, "stated", `battens ≈${Math.round(arB("wcladBk") / 0.6 * 2)} m`);
     row("B later", "Skin", "B wall insulation", `Warmcel ${WD}`, arB("wins") * WD / 1000 * Wl.warmcelDensity * 0.93, "kg", 10, "FA DD101 / Omar", "drawn", `${r(arB("wins") * WD / 1000 * 0.93, 1)} m³`);
     row("B later", "Skin", "B airtight board inside", "12 Propassiv, taped", arB("wpro"), "m²", 10, Wl.layersIn[0].src, "drawn", `≈${Math.ceil(arB("wpro") * 1.1 / 2.977)} sheets`);
@@ -1941,7 +1948,7 @@ function generate(S) {
 (() => {
   const S = SPEC, E = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const F = S.floor, B = S.phaseB, W = S.walls, R = S.roofFinish, FIN = (S.interior && S.interior.finishes) || { walls: "lime plaster", ceilings: "lime plaster", src: "" };
-  const O = generate(S), MM = O.members;
+  const O = generate(S), MM = O.members.filter(m => !m.noStone);
   const gbSrc = S.groundBeams[0].src, wallT = W.stud.d * 2 + W.gap;
   const L = (name, t, purpose, src, kind, q) => ({ name, t, purpose, src, kind, q });
   const piers = MM.filter(m => m.group === "pier"), pH = piers.map(m => m.h);

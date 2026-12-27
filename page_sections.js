@@ -5,7 +5,7 @@
 (() => {
   const S = SPEC, E = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const F = S.floor, B = S.phaseB, W = S.walls, R = S.roofFinish, FIN = (S.interior && S.interior.finishes) || { walls: "lime plaster", ceilings: "lime plaster", src: "" };
-  const O = generate(S), MM = O.members;
+  const O = generate(S), MM = O.members.filter(m => !m.noStone);
   const gbSrc = S.groundBeams[0].src, wallT = W.stud.d * 2 + W.gap;
   const L = (name, t, purpose, src, kind, q) => ({ name, t, purpose, src, kind, q });
   const piers = MM.filter(m => m.group === "pier"), pH = piers.map(m => m.h);
