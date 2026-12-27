@@ -122,6 +122,14 @@ const SPEC = {
     underside: { name: "12 cement-bonded particleboard (Viroc / Cembrit) under joists, non-combustible, + Solitex Plus above", t: 12, src: "Omar 30 Nov: non-combustible underside for fire safety (replaces FA DD100 unlabelled 13 board); product ASM", gap: "G-45" },
     plinth: { // Omar 30 Nov / 4 Dec: skirt round the Phase A platform, Herefordshire STONE (Omar 4 Dec: back to stone, works better / ties in with Phase B), 175 in from the deck edge; ground to underside of deck joists/floor; replaces the Tricoya fascia (fire risk)
       material: "stone", // "stone" | "earth blocks" (alternative kept below: earthSrc, block, baseAboveGL)
+      layout: "proud", // Omar 27 Dec: "proud" = the skirt stands out past the deck edge like the Phase B stone (deck beam sits on it, metal flashing on top); "setback" = the earlier runs, 175 in under the deck
+      proudRuns: [ // Omar 27 Dec: proud of the deck, OUTSIDE the deck posts (they stay on their own pads, clear of the stone): 200 thick, 25 gap to the post piers; top at the deck-beam soffit; the flashing runs back over the gap to the deck beam (notched round the posts); flashTo = where it stops
+        { side: "S, outside the posts", ax: "X", at: -1380, t: 200, from: 361, to: 16323, top: "deck", flashTo: -1197 },
+        { side: "E, outside the posts", ax: "Y", at: 16223, t: 200, from: -1480, to: 9884, top: "deck", flashTo: 16040 },
+        { side: "N house wall", ax: "X", at: 9784, t: 200, from: -200, to: 16323, top: "deck", flashTo: 9328 }, // Omar 27 Dec: same as the other sides, outside the north posts too (no deck there doesn't matter); shelf back to the house wall
+        { side: "W end, north of Phase B", ax: "Y", at: -100, t: 200, from: 7167, to: 9884, top: "deck", flashTo: 0 } ],
+      flashing: { over: 25, t: 20, src: "Omar 27 Dec: metal flashing on top, as Phase B's stone; drip on the outside" },
+      cap: { t: 45, fall: 1 / 30, src: "Omar 27 Dec: the shelf over the skirt is the same deck boards as the deck (not black flashing), sloping slightly outwards so water runs off; boards on battens over a hidden flashing/DPC so the timber stays off the stone" },
       stoneSrc: "Omar 4 Dec: Herefordshire rubble stone, 300 thick, NHL lime mortar, from footing to underside of the deck joists/floor; DPC 150 above ground",
       baseAboveGL: 200, earthSrc: "Omar 2 Dec: Omar-made stabilised compressed/rammed earth blocks (site soil + sharp sand, ~7% cement or NHL), about 290x140x90, two blocks wide, earth-lime mortar, built after the house on a stone base course 200 above ground with DPC; mix to be tested", block: { l: 290, w: 140, h: 90, joint: 10 },
       t: 300, footing: { b: 300, d: 150, topBelowGL: 50 },
@@ -309,7 +317,7 @@ const SPEC = {
              { name: "Skirt footing (concrete, option)", colour: "#c4b391", groups: ["pstrip"] },
              { name: "Phase B strip, masonry + slab base", colour: "#8d8f93", groups: ["strip", "bskin", "bblock", "bcelcon", "bcore", "bstone", "bsand", "bhardcore"] } ],
     src: "Omar 9 Dec: show concrete vs blockwork, each part toggleable" },
-  exteriorFinish: { cladColour: 0xa9744a, sameAsCladding: { groups: ["deckboards"], labels: ["^External feature truss"] }, lit: 0.3, glow: 0.6, // share of the colour from the light vs constant, so sunlit tops don't blow out against the (vertical, semi-transparent) cladding
+  exteriorFinish: { cladColour: 0xa9744a, sameAsCladding: { groups: ["deckboards", "skirtCap"], labels: ["^External feature truss"] }, lit: 0.3, glow: 0.6, // share of the colour from the light vs constant, so sunlit tops don't blow out against the (vertical, semi-transparent) cladding
     src: "Omar 9 Dec: exterior feature truss and deck boards in the same colour as the cladding" },
   interior: {
     src: "FA GA100 / GA101 (Stage 4 initial, 23 Jun 25), traced from vectors; Folia building ~1.5% larger than JV frame, fitted to frame faces",

@@ -270,15 +270,15 @@ function generate(S) {
   // ---- Stone skirt round the Phase A platform edge (Omar 30 Nov, G-45) ----
   const PL = F.plinth;
   if (PL) {
-    const stoneSk = PL.material !== "earth blocks", T = PL.t, deckSoffit = -(S.deck.boardT + S.deck.beam.d), obst = S.posts.list.map(([x, y]) => ({ x, y, sx: 215, sy: 215 })); // stone runs past the ground-beam piers (built round them); stops either side of the post piers so the posts stay clear of the stone
+    const proud = PL.layout === "proud" && PL.proudRuns, RUNS = proud ? PL.proudRuns : PL.runs, stoneSk = PL.material !== "earth blocks", T = PL.t, deckSoffit = -(S.deck.boardT + S.deck.beam.d), obst = proud ? [] : S.posts.list.map(([x, y]) => ({ x, y, sx: 215, sy: 215 })); // stone runs past the ground-beam piers (built round them); stops either side of the post piers so the posts stay clear of the stone
     const vents = [];
-    PL.runs.forEach(R => {
-      const lo = R.at - T / 2, hi = R.at + T / 2, topZ = R.top === "deck" ? deckSoffit : R.top === "joists" ? -(S.deck.boardT + S.deck.joist.d) : beamSoffit;
-      const obR = R.top === "floor" ? [...obst, ...pierList.map(p => ({ x: p.x, y: p.y, sx: p.s[0], sy: p.s[1] }))] : obst; // under the house the brick piers are part of the wall line
+    RUNS.forEach(R => {
+      const Tr = R.t || T, lo = R.at - Tr / 2, hi = R.at + Tr / 2, topZ = R.top === "deck" ? deckSoffit : R.top === "joists" ? -(S.deck.boardT + S.deck.joist.d) : beamSoffit;
+      const obR = R.top === "floor" && !proud ? [...obst, ...pierList.map(p => ({ x: p.x, y: p.y, sx: p.s[0], sy: p.s[1] }))] : obst; // under the house the brick piers are part of the wall line
       const blk = obR.filter(p => R.ax === "X" ? Math.abs(p.y - R.at) < p.sy / 2 + T / 2 && p.x + p.sx / 2 > R.from && p.x - p.sx / 2 < R.to : Math.abs(p.x - R.at) < p.sx / 2 + T / 2 && p.y + p.sy / 2 > R.from && p.y - p.sy / 2 < R.to)
         .map(p => R.ax === "X" ? [p.x - p.sx / 2, p.x + p.sx / 2] : [p.y - p.sy / 2, p.y + p.sy / 2]).sort((u, v) => u[0] - v[0]);
       let pieces = [], s0 = R.from; blk.forEach(([p0, p1]) => { if (p0 > s0) pieces.push([s0, p0]); s0 = Math.max(s0, p1); }); if (R.to > s0) pieces.push([s0, R.to]);
-      const inward = Math.sign(R.ax === "X" ? 4600 - R.at : 6700 - R.at), fc = R.top === "joists" ? R.at + inward * (PL.footing.b - T) / 2 : R.at; // under the deck the footing steps inward, clear of the post piers
+      const inward = Math.sign(R.ax === "X" ? 4600 - R.at : 6700 - R.at), fc = R.top === "joists" && !proud ? R.at + inward * (PL.footing.b - T) / 2 : R.at; // under the deck the footing steps inward, clear of the post piers
       const bx = (z0, z1, w0, w1, q, w) => R.ax === "X" ? [q, w0, z0, w, w1, z1] : [w0, q, z0, w1, w, z1];
       const glAt = u => R.ax === "X" ? GL(u, R.at) : GL(R.at, u);
       pieces.forEach(([p0, p1]) => { for (let u = p0; u < p1 - 1; u += 1000) { const v = Math.min(p1, u + 1000), gl = glAt((u + v) / 2);
@@ -291,7 +291,12 @@ function generate(S) {
           add({ layer: "skin", group: "pstone", label: stoneSk ? "Stone over access door (on a lintel)" : "Earth blocks over access door (on a lintel)", box: bx(dTop, topZ, lo, hi, d0, d1), len: d1 - d0, src: PL.src, status: "stated", face: (d1 - d0) * (topZ - dTop) / 1e6 });
           add({ layer: "skin", group: stoneSk ? "pstone" : "pbase", label: "Stone under access door", box: bx(fTop, glH + 50, lo, hi, d0, d1), len: d1 - d0, src: PL.src, status: "stated", face: (d1 - d0) * Math.max(0, glH + 50 - fTop) / 1e6 });
           if (hz.x0 >= u && hz.x0 < v) add({ layer: "skin", group: "hatch", label: `Locked steel access door ${hz.x1 - hz.x0}x${Math.round(dTop - glH - 50)} (Omar's way under)`, box: bx(glH + 50, dTop, lo - 5, lo + 35, hz.x0, hz.x1), src: hz.src, status: "stated" }); }
-        if (stoneSk) { segs.forEach(([q, w]) => add({ layer: "skin", group: "pstone", label: `Herefordshire stone skirt, ${R.side}, ${T} thick`, box: bx(fTop, topZ, lo, hi, q, w), len: w - q, h: topZ - fTop, src: PL.stoneSrc || PL.src, status: "stated", face: (w - q) * (topZ - fTop) / 1e6, vol: (w - q) * T * (topZ - fTop) / 1e9 })); vents.push({ R, u, v, out: R.ax === "X" ? (R.at < 4000 ? lo : hi) : hi, h: topZ - gl, topZ }); continue; }
+        if (proud && PL.flashing) { const FL = PL.flashing, out = R.ax === "X" ? (R.at < 4000 ? -1 : 1) : (R.at < 14000 ? -1 : 1), inn = R.flashTo !== undefined ? R.flashTo : (out < 0 ? hi : lo), w0 = out < 0 ? lo - FL.over : Math.min(lo, inn), w1 = out < 0 ? Math.max(hi, inn) : hi + FL.over;
+          const CAP = PL.cap, deckCap = CAP && R.top !== "floor"; // Omar 27 Dec: the shelf is deck boards (as the deck), falling slightly outwards over a hidden flashing; under the house wall the plain flashing stays
+          segs.forEach(([q, w]) => { if (!deckCap) return add({ layer: "skin", group: "flashing", label: `Skirt top ${R.side}: metal flashing, drip on the outside`, box: bx(topZ, topZ + FL.t, w0, w1, q, w), len: w - q, src: FL.src, status: "stated" });
+            const zIn = topZ + CAP.t, zOut = zIn - (w1 - w0) * CAP.fall, axis = R.ax === "X" ? "y" : "x", lowFirst = out < 0; // slope runs across the shelf, low at the outer edge
+            add({ layer: "skin", group: "skirtCap", label: `Skirt top ${R.side}: deck boards (as the deck) on battens over a hidden flashing/DPC, falling ~1:${Math.round(1 / CAP.fall)} outwards`, box: bx(topZ, zIn, w0, w1, q, w), slope: [axis, lowFirst ? zOut : zIn, lowFirst ? zIn : zOut], len: w - q, src: CAP.src, status: "stated" }); }); }
+        if (stoneSk) { segs.forEach(([q, w]) => add({ layer: "skin", group: "pstone", label: `Herefordshire stone skirt, ${R.side}, ${Tr} thick`, box: bx(fTop, topZ, lo, hi, q, w), len: w - q, h: topZ - fTop, src: PL.stoneSrc || PL.src, status: "stated", face: (w - q) * (topZ - fTop) / 1e6, vol: (w - q) * Tr * (topZ - fTop) / 1e9 })); vents.push({ R, u, v, out: R.ax === "X" ? (R.at < 4000 ? lo : hi) : hi, h: topZ - gl, topZ }); continue; }
         const zb = Math.min(topZ, gl + (PL.baseAboveGL || 0));
         segs.forEach(([q, w]) => { if (zb - fTop > 5) add({ layer: "skin", group: "pbase", label: `Skirt stone base course + DPC, ${R.side}`, box: bx(fTop, zb, lo, hi, q, w), len: w - q, h: zb - fTop, src: PL.src, status: "assumed", face: (w - q) * Math.max(0, zb - gl) / 1e6, vol: (w - q) * T * (zb - fTop) / 1e9 });
           if (topZ - zb > 5) add({ layer: "skin", group: "pstone", label: `Earth-block skirt, ${R.side}, ${T} thick (2 blocks wide)`, box: bx(zb, topZ, lo, hi, q, w), len: w - q, h: topZ - zb, src: PL.earthSrc || PL.src, status: "stated", face: (w - q) * (topZ - zb) / 1e6, vol: (w - q) * T * (topZ - zb) / 1e9 }); });
@@ -1115,6 +1120,8 @@ function generate(S) {
   row("A", "Skin", "External decking", "20 Chestnut or Douglas fir, gapped/falls", sum(by("deckboards"), area), "m²", 10, D.boardSrc, "drawn");
   row("A", "Site", "Ground cover under floor", "compacted gravel, ground laid to fall (75 ASM)", 13.197 * 8.678 * 0.075, "m³", 10, "FA DD100", "drawn", "≈115 m² × 75 mm");
   if (F.plinth) { const P = F.plinth, T = P.t, fa = by("pstone").reduce((s, m) => s + (m.face || 0), 0);
+    if (by("flashing").some(m => m.phase !== "B")) row("A", "Skin", "Stone skirt top: metal flashing (north, under the house wall)", "folded metal (black), drip on the outside, as Phase B", sum(by("flashing").filter(m => m.phase !== "B"), m => m.len || 0) / 1000, "m", 10, P.flashing.src, "stated", "elsewhere the top is the deck-board shelf");
+    if (by("skirtCap").length) row("A", "Skin", "Stone skirt top: deck-board shelf", "deck boards as the deck, on battens over a hidden flashing/DPC, falling outwards", sum(by("skirtCap"), m => m.len || 0) / 1000, "m", 10, P.cap.src, "stated", `≈${r(sum(by("skirtCap"), m => (m.len || 0) * Math.abs((m.box[3] - m.box[0]) * (m.box[4] - m.box[1]) / Math.max(m.box[3] - m.box[0], m.box[4] - m.box[1])) / 1e6), 1)} m² of boards`);
     row("A", "Site", "Excavation – skirt footing trench (option, G-45)", `${P.footing.b} wide, footing top ${P.footing.topBelowGL} below ground`, sum(by("pstrip"), m => m.len * P.footing.b * (P.footing.d + P.footing.topBelowGL)) / 1e9, "m³ (solid)", 0, P.footSrc, "assumed", `${r(sum(by("pstrip"), m => m.len) / 1000, 1)} m of trench`);
     row("A", "Site", "Skirt wall footing", `${P.footing.b}x${P.footing.d} paving slab or small strip, top ${P.footing.topBelowGL} below ground`, sum(by("pstrip"), vol), "m³", 5, P.footSrc, "assumed", `${r(sum(by("pstrip"), m => m.len) / 1000, 1)} m run`);
     const ev = by("pstone").reduce((s, m) => s + (m.vol || (m.face || 0) * T / 1000), 0), bv = by("pbase").reduce((s, m) => s + (m.vol || 0), 0), bl = sum(by("pbase").filter(m => /^Skirt/.test(m.label)), m => m.len) / 1000;
