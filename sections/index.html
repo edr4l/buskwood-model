@@ -171,7 +171,7 @@ const SPEC = {
         { side: "N, under deck (NE)", ax: "X", at: 9276, from: 13547, to: 15865, top: "joists" },
         { side: "N house wall", ax: "X", at: 9178, from: 270, to: 13547, top: "floor" } ],
       vents: { n: 10, w: 215, h: 140, net: 6500, src: "Approved Doc C 1.12: ≥1500 mm²/m of wall or ≥500 mm²/m² of floor, whichever greater → ≈63,500 mm²; 10 No. 215x140 SS louvre + 3 mm mesh ASM" },
-      hatch: { side: "N house wall", x0: 11700, x1: 12400, h: 650, src: "Omar 30 Nov: locked access door for Omar; steel, size/position ASM" },
+      hatch: { on: false /* Omar 28 Dec: no door in the skirt; if he ever needs under the house he takes out some stone */, side: "N house wall", x0: 11700, x1: 12400, h: 650, src: "Omar 30 Nov: locked access door for Omar; steel, size/position ASM" },
       src: "Omar 30 Nov / 4 Dec: stone skirt from ground to underside of the deck/floor, set 175 in from the deck edge, replaces Tricoya fascia (fire safety, G-45)",
       footSrc: "Omar, proposed (26 Dec): very basic footing, carries only a few courses of stone; paving slabs or a small 300x150 strip, laid after the house", gap: "G-45" },
     hangerPerJoistEnd: 1
@@ -966,8 +966,8 @@ function generate(S) {
         const fTop = gl - PL.footing.topBelowGL, fBot = fTop - PL.footing.d;
         add({ layer: "site", group: "pstrip", label: `Skirt footing ${R.side} ${PL.footing.b}x${PL.footing.d} (Omar, proposed: basic, laid after the house)`, box: bx(fBot, fTop, fc - PL.footing.b / 2, fc + PL.footing.b / 2, u, v), len: v - u, src: PL.footSrc, status: "assumed" });
         if (topZ - fTop < 20) continue;
-        const hz = PL.hatch; let segs = [[u, v]];
-        if (R.side === hz.side && hz.x1 > u && hz.x0 < v) { const d0 = Math.max(u, hz.x0), d1 = Math.min(v, hz.x1), glH = glAt((hz.x0 + hz.x1) / 2), dTop = Math.min(topZ - 150, glH + 50 + hz.h);
+        const hz = PL.hatch && PL.hatch.on !== false ? PL.hatch : null; let segs = [[u, v]];
+        if (hz && R.side === hz.side && hz.x1 > u && hz.x0 < v) { const d0 = Math.max(u, hz.x0), d1 = Math.min(v, hz.x1), glH = glAt((hz.x0 + hz.x1) / 2), dTop = Math.min(topZ - 150, glH + 50 + hz.h);
           segs = [[u, d0], [d1, v]].filter(([q, w]) => w - q > 5);
           add({ layer: "skin", group: "pstone", label: stoneSk ? "Stone over access door (on a lintel)" : "Earth blocks over access door (on a lintel)", box: bx(dTop, topZ, lo, hi, d0, d1), len: d1 - d0, src: PL.src, status: "stated", face: (d1 - d0) * (topZ - dTop) / 1e6 });
           add({ layer: "skin", group: stoneSk ? "pstone" : "pbase", label: "Stone under access door", box: bx(fTop, glH + 50, lo, hi, d0, d1), len: d1 - d0, src: PL.src, status: "stated", face: (d1 - d0) * Math.max(0, glH + 50 - fTop) / 1e6 });
@@ -984,7 +984,7 @@ function generate(S) {
         vents.push({ R, u, v, out: R.ax === "X" ? (R.at < 4000 ? lo : hi) : hi, h: topZ - gl, topZ });
       } });
     });
-    const hz = PL.hatch, vc = vents.filter(v => v.h > PL.vents.h + 150 && !(v.R.side === hz.side && v.v > hz.x0 - 300 && v.u < hz.x1 + 300)), step = vc.length / PL.vents.n;
+    const hz = PL.hatch && PL.hatch.on !== false ? PL.hatch : null, vc = vents.filter(v => v.h > PL.vents.h + 150 && !(hz && v.R.side === hz.side && v.v > hz.x0 - 300 && v.u < hz.x1 + 300)), step = vc.length / PL.vents.n;
     for (let i = 0; i < PL.vents.n && vc.length; i++) { const v = vc[Math.floor(i * step + step / 2)], m = (v.u + v.v) / 2, w = PL.vents.w / 2, z1 = v.topZ - 60, z0 = z1 - PL.vents.h;
       add({ layer: "skin", group: "pvent", label: "215x140 stainless louvre vent + 3 mm mesh", box: v.R.ax === "X" ? [m - w, v.out - 15, z0, m + w, v.out + 15, z1] : [v.out - 15, m - w, z0, v.out + 15, m + w, z1], src: PL.vents.src, status: "assumed" }); }
   }
@@ -1810,7 +1810,7 @@ function generate(S) {
     else row("A", "Skin", "Plinth earth-block skirt (option, G-45)", "300 thick, two stabilised earth blocks wide, earth-lime mortar, base course to underside of deck/floor", ev, "m³", 10, P.earthSrc || P.src, "assumed", `${r(fa, 1)} m² face`);
     if (bv > 0) row("A", "Skin", "Plinth skirt stone base course (option, G-45)", "300 wide stone base 200 above ground, DPC on top", bv, "m³", 10, P.src, "assumed", `${r(bl, 1)} m run`);
     row("A", "Skin", "Plinth vents", "215x140 stainless louvre + 3 mm mesh", by("pvent").length, "No.", 0, P.vents.src, "assumed", "net ≈" + by("pvent").length * P.vents.net + " mm²");
-    row("A", "Skin", "Plinth access door", "steel, lockable", by("hatch").length, "No.", 0, P.hatch.src, "stated", ""); }
+    if (by("hatch").length) row("A", "Skin", "Plinth access door", "steel, lockable", by("hatch").length, "No.", 0, P.hatch.src, "stated", ""); }
   else row("A", "Skin", "Plinth fascia", "Medite Tricoya Extreme, painted, + SS insect mesh", 13.497 * 2 + 9.278 + 2.62, "m", 10, "FA DD100", "drawn", "exposed perimeter; height varies with ground");
   row("A", "Space plan", "Solid ash flooring", "20mm (less the concrete-look areas)", sum(by("finish"), area) - M.filter(m => m.group === "floorConc" && m.phase === "A").reduce((s, m) => s + m.area, 0), "m²", 10, F.build[0].src, "stated");
   row("A", "Space plan", "Concrete-look floor (kitchen + bathrooms)", "microcement / polished screed, 20mm zone", M.filter(m => m.group === "floorConc" && m.phase === "A").reduce((s, m) => s + m.area, 0), "m²", 10, S.interior.concreteFloors.src, "assumed");

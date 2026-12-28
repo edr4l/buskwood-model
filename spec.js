@@ -139,7 +139,7 @@ const SPEC = {
         { side: "N, under deck (NE)", ax: "X", at: 9276, from: 13547, to: 15865, top: "joists" },
         { side: "N house wall", ax: "X", at: 9178, from: 270, to: 13547, top: "floor" } ],
       vents: { n: 10, w: 215, h: 140, net: 6500, src: "Approved Doc C 1.12: ≥1500 mm²/m of wall or ≥500 mm²/m² of floor, whichever greater → ≈63,500 mm²; 10 No. 215x140 SS louvre + 3 mm mesh ASM" },
-      hatch: { side: "N house wall", x0: 11700, x1: 12400, h: 650, src: "Omar 30 Nov: locked access door for Omar; steel, size/position ASM" },
+      hatch: { on: false /* Omar 28 Dec: no door in the skirt; if he ever needs under the house he takes out some stone */, side: "N house wall", x0: 11700, x1: 12400, h: 650, src: "Omar 30 Nov: locked access door for Omar; steel, size/position ASM" },
       src: "Omar 30 Nov / 4 Dec: stone skirt from ground to underside of the deck/floor, set 175 in from the deck edge, replaces Tricoya fascia (fire safety, G-45)",
       footSrc: "Omar, proposed (26 Dec): very basic footing, carries only a few courses of stone; paving slabs or a small 300x150 strip, laid after the house", gap: "G-45" },
     hangerPerJoistEnd: 1
